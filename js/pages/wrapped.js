@@ -1,8 +1,16 @@
 // wrapped.js - Estadísticas globales de BitRevs
 
-// Datos cargados una vez; al cambiar de año solo se vuelve a pintar.
+// Datos cargados una vez; al cambiar de periodo o tipo solo se vuelve a pintar.
+// El filtro va en la URL (wrapped.html?year=2025&month=03&type=movies) para poder volver o compartirlo.
 let wrappedData = null;
-let wrappedYear = 'all';
+const _wq = new URLSearchParams(window.location.search);
+let wrappedYear  = /^\d{4}$/.test(_wq.get('year') || '') ? _wq.get('year') : 'all';
+let wrappedMonth = /^(0[1-9]|1[0-2])$/.test(_wq.get('month') || '') && wrappedYear !== 'all' ? _wq.get('month') : 'all';
+let wrappedType  = ['music', 'movies', 'series'].includes(_wq.get('type')) ? _wq.get('type') : 'all';
+
+const MONTH_NAMES      = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const MONTH_NAMES_LONG = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const WRAPPED_TYPES    = [['all', 'Todo'], ['music', 'Música'], ['movies', 'Películas'], ['series', 'Series']];
 
 // Fecha que cuenta para el filtro por año de cada tipo de elemento (YYYY-MM-DD)
 const itemDate = {
@@ -30,22 +38,72 @@ function rangeSample(label) {
     return (min + Math.min(max, 10)) / 2;
 }
 
-function renderYearSelector() {
-    const bar = document.getElementById('wrapped-years');
-    if (!bar || !wrappedData) return;
-    const years = new Set();
-    wrappedData.albums.forEach(a => { const d = itemDate.album(a);  if (d) years.add(d.slice(0, 4)); });
-    wrappedData.movies.forEach(m => { const d = itemDate.movie(m);  if (d) years.add(d.slice(0, 4)); });
-    wrappedData.series.forEach(s => { const d = itemDate.series(s); if (d) years.add(d.slice(0, 4)); });
-    const sorted = [...years].filter(y => /^\d{4}$/.test(y)).sort().reverse();
-    if (sorted.length === 0) { bar.innerHTML = ''; return; }
-    bar.innerHTML = ['all', ...sorted].map(y =>
-        `<button type="button" class="wrapped-year-btn${y === wrappedYear ? ' active' : ''}" data-year="${y}">${y === 'all' ? 'Todo' : y}</button>`
-    ).join('');
-    bar.querySelectorAll('.wrapped-year-btn').forEach(btn => btn.addEventListener('click', () => {
-        wrappedYear = btn.dataset.year;
-        loadWrapped();
-    }));
+// Fechas de los elementos del tipo elegido (para saber qué años y meses tienen datos)
+function datesForType() {
+    const d = [];
+    if (wrappedType === 'all' || wrappedType === 'music')  wrappedData.albums.forEach(a => d.push(itemDate.album(a)));
+    if (wrappedType === 'all' || wrappedType === 'movies') wrappedData.movies.forEach(m => d.push(itemDate.movie(m)));
+    if (wrappedType === 'all' || wrappedType === 'series') wrappedData.series.forEach(s => d.push(itemDate.series(s)));
+    return d.filter(x => /^\d{4}-\d{2}/.test(x || ''));
+}
+
+function setWrappedFilter(patch) {
+    if ('type'  in patch) wrappedType  = patch.type;
+    if ('year'  in patch) { wrappedYear = patch.year; wrappedMonth = 'all'; }
+    if ('month' in patch) wrappedMonth = patch.month;
+    const q = new URLSearchParams();
+    if (wrappedYear !== 'all')  q.set('year', wrappedYear);
+    if (wrappedMonth !== 'all') q.set('month', wrappedMonth);
+    if (wrappedType !== 'all')  q.set('type', wrappedType);
+    const qs = q.toString();
+    history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : ''));
+    loadWrapped();
+}
+
+function renderPeriodSelectors() {
+    if (!wrappedData) return;
+    const typeBar  = document.getElementById('wrapped-types');
+    const yearBar  = document.getElementById('wrapped-years');
+    const monthBar = document.getElementById('wrapped-months');
+
+    if (typeBar) {
+        typeBar.innerHTML = WRAPPED_TYPES.map(([v, label]) =>
+            `<button type="button" class="wrapped-type-btn${v === wrappedType ? ' active' : ''}" data-type="${v}" aria-pressed="${v === wrappedType}">${label}</button>`).join('');
+        typeBar.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setWrappedFilter({ type: b.dataset.type })));
+    }
+
+    const dates = datesForType();
+    const years = [...new Set(dates.map(d => d.slice(0, 4)))].sort().reverse();
+    if (yearBar) {
+        if (years.length === 0) yearBar.innerHTML = '';
+        else {
+            if (wrappedYear !== 'all' && !years.includes(wrappedYear)) years.unshift(wrappedYear);
+            yearBar.innerHTML = ['all', ...years].map(y =>
+                `<button type="button" class="wrapped-year-btn${y === wrappedYear ? ' active' : ''}" data-year="${y}" aria-pressed="${y === wrappedYear}">${y === 'all' ? 'Siempre' : y}</button>`).join('');
+            yearBar.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setWrappedFilter({ year: b.dataset.year })));
+        }
+    }
+
+    if (monthBar) {
+        if (wrappedYear === 'all') { monthBar.innerHTML = ''; monthBar.hidden = true; }
+        else {
+            const withData = new Set(dates.filter(d => d.startsWith(wrappedYear)).map(d => d.slice(5, 7)));
+            monthBar.hidden = false;
+            monthBar.innerHTML = [`<button type="button" class="wrapped-year-btn wrapped-month-btn${wrappedMonth === 'all' ? ' active' : ''}" data-month="all">Todo ${wrappedYear}</button>`,
+                ...MONTH_NAMES.map((name, i) => {
+                    const m = String(i + 1).padStart(2, '0');
+                    const has = withData.has(m);
+                    return `<button type="button" class="wrapped-year-btn wrapped-month-btn${m === wrappedMonth ? ' active' : ''}" data-month="${m}"${has || m === wrappedMonth ? '' : ' disabled'} title="${has ? '' : 'Sin reviews con fecha este mes'}">${name}</button>`;
+                })].join('');
+            monthBar.querySelectorAll('button:not([disabled])').forEach(b => b.addEventListener('click', () => setWrappedFilter({ month: b.dataset.month })));
+        }
+    }
+}
+
+// "marzo de 2025", "2025" o "siempre"
+function periodText() {
+    if (wrappedYear === 'all') return null;
+    return wrappedMonth === 'all' ? wrappedYear : `${MONTH_NAMES_LONG[parseInt(wrappedMonth) - 1]} de ${wrappedYear}`;
 }
 
 async function loadWrapped() {
@@ -56,18 +114,24 @@ async function loadWrapped() {
         ]);
         wrappedData = { albums: allAlbums || [], movies: allMovies || [], series: allSeries || [] };
     }
-    renderYearSelector();
+    renderPeriodSelectors();
 
-    // Filtro por año: solo cuentan los elementos con fecha de ese año
-    const inYear = d => wrappedYear === 'all' || (d || '').startsWith(wrappedYear);
-    const albums = wrappedData.albums.filter(a => inYear(itemDate.album(a)));
-    const movies = wrappedData.movies.filter(m => inYear(itemDate.movie(m)));
-    const series = wrappedData.series.filter(s => inYear(itemDate.series(s)));
+    // Filtro por periodo (año o mes) y por tipo de contenido
+    const prefix   = wrappedYear === 'all' ? '' : wrappedYear + (wrappedMonth === 'all' ? '' : '-' + wrappedMonth);
+    const inPeriod = d => !prefix || (d || '').startsWith(prefix);
+    const showMusic  = wrappedType === 'all' || wrappedType === 'music';
+    const showMovies = wrappedType === 'all' || wrappedType === 'movies';
+    const showSeries = wrappedType === 'all' || wrappedType === 'series';
+    const albums = showMusic  ? wrappedData.albums.filter(a => inPeriod(itemDate.album(a)))  : [];
+    const movies = showMovies ? wrappedData.movies.filter(m => inPeriod(itemDate.movie(m)))  : [];
+    const series = showSeries ? wrappedData.series.filter(s => inPeriod(itemDate.series(s))) : [];
 
+    const period   = periodText();
+    const typeName = { all: '', music: ' en música', movies: ' en películas', series: ' en series' }[wrappedType];
     const subtitle = document.getElementById('wrapped-subtitle');
-    if (subtitle) subtitle.textContent = wrappedYear === 'all'
-        ? 'Un vistazo a todo lo que has puntuado en BitRevs'
-        : `Lo que puntuaste en ${wrappedYear} (según la fecha de cada review)`;
+    if (subtitle) subtitle.textContent = period
+        ? `Lo que puntuaste${typeName} en ${period} (según la fecha de cada review)`
+        : (wrappedType === 'all' ? 'Un vistazo a todo lo que has puntuado en BitRevs' : `Todo lo que has puntuado${typeName}`);
 
     const allTracks = [];
     albums.forEach(album => {
@@ -97,9 +161,9 @@ async function loadWrapped() {
         grid.innerHTML = `
             <div class="stat-card col-12 wrapped-empty">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="var(--border-color)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:48px;height:48px;margin-bottom:16px;"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-                <p>${wrappedYear === 'all'
-                    ? 'Todavía no tienes suficientes valoraciones.<br>Añade álbumes y puntúa canciones para ver tu Wrapped.'
-                    : `No hay valoraciones con fecha en ${wrappedYear}.`}</p>
+                <p>${period
+                    ? `No hay valoraciones${typeName} con fecha en ${period}.`
+                    : 'Todavía no tienes suficientes valoraciones.<br>Añade álbumes y puntúa canciones para ver tu Wrapped.'}</p>
             </div>`;
         return;
     }
@@ -165,7 +229,6 @@ async function loadWrapped() {
     // Solo álbumes que tienen reviewDate
     const albumsWithDate = albums.filter(a => a.reviewDate);
     const monthMap = {};
-    const MONTH_NAMES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 
     albumsWithDate.forEach(a => {
         // Parsear la fecha como local (YYYY-MM-DD) para evitar problemas de timezone
@@ -182,6 +245,16 @@ async function loadWrapped() {
 
     // ── HTML ──────────────────────────────────────────────────────────────
     let html = '';
+    const hasMusic = uniqueTracks.length > 0 || scoredAlbums.length > 0;
+
+    // Resumen del periodo con todo junto (solo en "Todo")
+    if (wrappedType === 'all') html += wrappedSummaryHtml(scoredAlbums, ratedMoviesAll, ratedSeriesAll, prefix);
+    if (wrappedType === 'all' && hasMusic && (ratedMoviesAll.length || ratedSeriesAll.length)) {
+        html += `
+            <div class="stat-card col-12 wrapped-section-title">
+                <h2>Música</h2>
+            </div>`;
+    }
 
     html += `
         <div class="stat-card col-4">
@@ -312,8 +385,8 @@ async function loadWrapped() {
             <div class="chart-container">${barsHtml}</div>
         </div>`;
 
-    // Gráfica LINEAL de álbumes por mes
-    if (monthEntries.length > 0) {
+    // Gráfica LINEAL de álbumes por mes (con un mes elegido no tiene sentido)
+    if (monthEntries.length > 1 && wrappedMonth === 'all') {
         const W = 500, H = 120, PAD = 24;
         const n = monthEntries.length;
         const counts = monthEntries.map(([, v]) => v.count);
@@ -357,8 +430,8 @@ async function loadWrapped() {
             </div>`;
     }
 
-    // Sin música en este periodo: no enseñar tarjetas de música vacías
-    if (uniqueTracks.length === 0 && scoredAlbums.length === 0) html = '';
+    // Sin música en este periodo: no enseñar tarjetas de música vacías (el resumen sí)
+    if (!hasMusic) html = wrappedType === 'all' ? wrappedSummaryHtml(scoredAlbums, ratedMoviesAll, ratedSeriesAll, prefix) : '';
 
     // ── SECCIÓN PELÍCULAS ─────────────────────────────────────────────────
     const ratedMovies = (movies || []).filter(m => parseFloat(m.rating) > 0);
@@ -404,7 +477,7 @@ async function loadWrapped() {
         const movieMaxCount = Math.max(...movieDist.map(d => d.count), 1);
 
         // ── Cabecera de sección ──
-        html += `
+        if (wrappedType === 'all') html += `
             <div class="stat-card col-12 wrapped-section-title">
                 <h2>Películas</h2>
             </div>`;
@@ -525,10 +598,11 @@ async function loadWrapped() {
         });
         const topSeriesGenre = Object.entries(seriesGenreCount).sort((a, b) => b[1] - a[1])[0];
 
-        html += `
+        if (wrappedType === 'all') html += `
             <div class="stat-card col-12 wrapped-section-title">
                 <h2>Series</h2>
-            </div>
+            </div>`;
+        html += `
             <div class="stat-card col-4">
                 <div class="stat-label">Series vistas</div>
                 <div class="stat-value-big">${ratedSeriesAll.length}</div>
@@ -588,6 +662,45 @@ async function loadWrapped() {
             }
         });
     });
+}
+
+// ── RESUMEN DEL PERIODO (todo junto) ──────────────────────────────────────
+function wrappedSummaryHtml(albums, movies, series, prefix) {
+    const total = albums.length + movies.length + series.length;
+    if (!total) return '';
+    const parts = [
+        albums.length ? releaseCountText(albums) : null,
+        movies.length ? `${movies.length} película${movies.length !== 1 ? 's' : ''}` : null,
+        series.length ? `${series.length} serie${series.length !== 1 ? 's' : ''}` : null,
+    ].filter(Boolean);
+    const all = [...albums, ...movies, ...series].map(x => parseFloat(x.rating)).filter(v => v > 0);
+    const avg = all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0;
+
+    // Mes con más reviews (si el periodo es un año o "siempre")
+    let busiest = '';
+    if (prefix.length !== 7) {
+        const byMonth = {};
+        albums.forEach(a => { const d = itemDate.album(a);  if (/^\d{4}-\d{2}/.test(d)) byMonth[d.slice(0, 7)] = (byMonth[d.slice(0, 7)] || 0) + 1; });
+        movies.forEach(m => { const d = itemDate.movie(m);  if (/^\d{4}-\d{2}/.test(d)) byMonth[d.slice(0, 7)] = (byMonth[d.slice(0, 7)] || 0) + 1; });
+        series.forEach(s => { const d = itemDate.series(s); if (/^\d{4}-\d{2}/.test(d)) byMonth[d.slice(0, 7)] = (byMonth[d.slice(0, 7)] || 0) + 1; });
+        const top = Object.entries(byMonth).sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0];
+        if (top) {
+            const [y, m] = top[0].split('-');
+            busiest = `
+                <div class="stat-card col-4 wrapped-clickable" onclick="setWrappedFilter({ year: '${y}', month: '${m}' })">
+                    <div class="stat-label">Mes más activo</div>
+                    <div class="stat-value-big" style="font-size:1.8rem;letter-spacing:-1px;">${MONTH_NAMES_LONG[parseInt(m) - 1]} ${y}</div>
+                    <div class="stat-value-sub">${top[1]} review${top[1] !== 1 ? 's' : ''}</div>
+                </div>`;
+        }
+    }
+    return `
+        <div class="stat-card ${busiest ? 'col-8' : 'col-12'}">
+            <div class="stat-label">Resumen</div>
+            <div class="stat-value-big">${total}</div>
+            <div class="stat-value-sub">${parts.length > 1 ? parts.slice(0, -1).join(', ') + ' y ' + parts[parts.length - 1] : parts[0]} · media ${formatRating(avg)}</div>
+        </div>
+        ${busiest}`;
 }
 
 // ── HELPER: canción destacada con botón "Más" ─────────────────────────────

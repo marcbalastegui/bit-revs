@@ -82,6 +82,7 @@ async function getAllItemsFromDB(storeName) {
         return snap.docs.map(d => d.data());
     } catch (err) {
         console.error(`getAllItemsFromDB(${storeName}) falló:`, err);
+        brReportDbError(err);
         return [];
     }
 }
@@ -95,7 +96,7 @@ async function getItemByIdFromDB(storeName, id) {
         else                             docId = String(id);
         const doc = await userCol(storeName).doc(docId).get();
         return doc.exists ? doc.data() : null;
-    } catch { return null; }
+    } catch (err) { brReportDbError(err); return null; }
 }
 
 async function deleteItemFromDB(storeName, id) {
@@ -138,7 +139,7 @@ async function getArtistFromDB(name) {
         await waitForAuth();
         const doc = await userCol('artists').doc(artistDocId(name)).get();
         return doc.exists ? doc.data() : null;
-    } catch { return null; }
+    } catch (err) { brReportDbError(err); return null; }
 }
 
 async function saveArtistToDB(artistData) {
@@ -411,6 +412,70 @@ function getColorByRating(rating, paletteId = setting('display.palette', 'classi
     if (r >= 4)   return c[6];
     if (r >= 2)   return c[7];
     return c[8];
+}
+
+// ── TARJETAS: qué se muestra (Ajustes → Tarjetas) ────────────────────────
+// kind: 'albums' | 'movies' | 'series'. cardOn('albums', 'bestTrack') → true/false
+function cardOn(kind, key) {
+    const v = setting(`cards.${kind}.${key}`, undefined);
+    if (v !== undefined) return !!v;
+    const f = window.brSettings?.CARD_FIELDS?.[kind];
+    const def = f ? [...f.base, ...f.extra].find(([k]) => k === key) : null;
+    return def ? def[2] : true;
+}
+
+// Oculta por CSS lo desactivado: <div class="album-grid" data-hide="rating year">.
+// Cada elemento de la tarjeta lleva la clase cf-<clave> (cf-rating, cf-year…).
+function applyCardPrefs(grid, kind) {
+    const f = window.brSettings?.CARD_FIELDS?.[kind];
+    if (!grid || !f) return;
+    grid.dataset.cardKind = kind;
+    grid.dataset.hide = f.base.map(([k]) => k).filter(k => !cardOn(kind, k)).join(' ');
+}
+
+// Mejor y peor canción de un álbum (para los extras de la tarjeta)
+function albumTrackExtremes(album) {
+    const rated = (album.tracks || []).filter(t => t && t.title && !isNaN(parseFloat(t.rating)));
+    if (!rated.length) return { best: null, worst: null };
+    const byRating = [...rated].sort((a, b) => parseFloat(b.rating) - parseFloat(a.rating)
+        || (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0));
+    return { best: byRating[0], worst: byRating[byRating.length - 1] };
+}
+
+function formatShortDate(iso) {
+    if (!iso) return '';
+    const [y, m, d] = String(iso).split('-').map(Number);
+    if (!y || !m) return '';
+    const date = new Date(y, m - 1, d || 1);
+    return date.toLocaleDateString('es-ES', d ? { day: 'numeric', month: 'short', year: 'numeric' } : { month: 'short', year: 'numeric' });
+}
+
+// ── ERRORES DE LECTURA: avisar en vez de mostrar "no hay nada" ───────────
+// Si Firestore rechaza las lecturas, las páginas verían listas vacías ("No se encontraron
+// álbumes"). Este aviso dice el motivo real.
+let _dbErrorShown = false;
+function brReportDbError(err) {
+    if (_dbErrorShown || !document.body) return;
+    const code = err && err.code;
+    let msg;
+    if (code === 'permission-denied') {
+        msg = 'Firebase ha rechazado la lectura de tus datos (permiso denegado). Lo más probable: las reglas de Firestore ' +
+              'tenían fecha de caducidad (modo prueba). Revisa Firestore → Reglas en la consola de Firebase.';
+    } else if (code === 'resource-exhausted') {
+        msg = 'Se ha superado el límite diario gratuito de Firebase (lecturas). Tus datos están bien; vuelve a funcionar ' +
+              'cuando se reinicie el cupo (medianoche hora del Pacífico, sobre las 9:00 en España).';
+    } else if (code === 'unavailable' || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        msg = 'Sin conexión con Firebase. Comprueba tu conexión a internet y recarga.';
+    } else {
+        return;   // otros errores: solo consola
+    }
+    _dbErrorShown = true;
+    const bar = document.createElement('div');
+    bar.className = 'db-error-banner';
+    bar.setAttribute('role', 'alert');
+    bar.innerHTML = `<span>${esc(msg)}</span><button type="button" aria-label="Cerrar">×</button>`;
+    bar.querySelector('button').onclick = () => bar.remove();
+    document.body.prepend(bar);
 }
 
 // ── AJUSTES: traer los de la nube en segundo plano ───────────────────────

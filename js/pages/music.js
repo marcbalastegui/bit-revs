@@ -291,6 +291,7 @@ async function processAndRenderAlbums() {
 
 function renderAlbums(albumsToRender, gridElement) {
     gridElement.innerHTML = '';
+    applyCardPrefs(gridElement, 'albums');
     if (albumsToRender.length === 0) {
         gridElement.innerHTML = '<p style="color: var(--text-muted); grid-column: 1 / -1; margin-top: 20px;">No se encontraron álbumes.</p>';
         return;
@@ -303,16 +304,17 @@ function renderAlbums(albumsToRender, gridElement) {
         card.onclick = () => window.location.href = `album.html?id=${album.id}`;
 
         const badgeColor   = typeof getColorByRating === 'function' ? getColorByRating(album.rating) : '#b3b3b3';
-        const tagHtml      = (album.type && album.type !== "") ? `<div class="album-tag">${album.type}</div>` : '';
+        const tagHtml      = (album.type && album.type !== "") ? `<div class="album-tag cf-type">${esc(album.type)}</div>` : '';
         const isFav        = album.favorite || false;
         const genresHtml   = (album.genres && album.genres.length > 0)
-            ? `<div class="card-genres">${album.genres.map(g => `<span class="card-genre-tag">${esc(g)}</span>`).join('')}</div>`
+            ? `<div class="card-genres cf-genres">${album.genres.map(g => `<span class="card-genre-tag">${esc(g)}</span>`).join('')}</div>`
             : '';
         let displayRating = "-";
         if (album.tracks && album.tracks.length > 0) {
             displayRating = typeof formatRating === 'function' ? formatRating(album.rating) : album.rating;
         }
         const artistLinks = getArtistLinks(album);
+        const extrasHtml  = albumCardExtras(album);
 
         card.innerHTML = `
             <div class="card-actions">
@@ -320,7 +322,7 @@ function renderAlbums(albumsToRender, gridElement) {
                 <button class="action-btn btn-delete" onclick="deleteAlbum(event, ${album.id})" title="Borrar">✖</button>
                 <button class="action-btn" onclick="addAlbumToCollection(event, ${album.id})" title="Añadir a colección" style="background:rgba(100,100,100,0.8); font-size:0.7rem;">+C</button>
             </div>
-            <button class="card-fav-btn${isFav ? ' active' : ''}" data-id="${album.id}" onclick="toggleAlbumFavoriteCard(event, ${album.id})" title="${isFav ? 'Quitar de favoritos' : 'Añadir a favoritos'}">${heartSVG()}</button>
+            <button class="card-fav-btn cf-fav${isFav ? ' active' : ''}" data-id="${album.id}" onclick="toggleAlbumFavoriteCard(event, ${album.id})" title="${isFav ? 'Quitar de favoritos' : 'Añadir a favoritos'}">${heartSVG()}</button>
             <div class="cover-container">
                 ${album.coverBase64
                     ? `<img src="${album.coverBase64}" alt="${esc(album.title || 'Álbum')}" loading="lazy" onerror="this.style.display='none'; this.parentElement.classList.add('no-cover')">`
@@ -331,15 +333,37 @@ function renderAlbums(albumsToRender, gridElement) {
             <div class="album-info">
                 <div class="title-row">
                     <h3>${esc(album.title || 'Sin Título')}</h3>
-                    <span class="rating-badge" style="background-color: ${badgeColor};">${displayRating}</span>
+                    <span class="rating-badge cf-rating" style="background-color: ${badgeColor};">${displayRating}</span>
                 </div>
-                <p>${artistLinks} • ${album.year || 'N/A'}</p>
+                <p><span class="cf-artist">${artistLinks}</span><span class="cf-sep"> • </span><span class="cf-year">${album.year || 'N/A'}</span></p>
                 ${tagHtml}
                 ${genresHtml}
+                ${extrasHtml}
             </div>
         `;
         gridElement.appendChild(card);
     });
+}
+
+// Extras de la tarjeta (Ajustes → Tarjetas; apagados por defecto)
+function albumCardExtras(album) {
+    const rows = [];
+    const trackRow = (label, t) => t
+        ? `<div class="card-extra"><span class="card-extra-dot" style="background:${getColorByRating(t.rating)}">${formatRating(t.rating)}</span><span class="card-extra-label">${label}</span><span class="card-extra-value">${esc(t.title)}</span></div>`
+        : '';
+    if (cardOn('albums', 'bestTrack') || cardOn('albums', 'worstTrack')) {
+        const { best, worst } = albumTrackExtremes(album);
+        if (cardOn('albums', 'bestTrack'))  rows.push(trackRow('Mejor', best));
+        if (cardOn('albums', 'worstTrack') && worst !== best) rows.push(trackRow('Peor', worst));
+    }
+    if (cardOn('albums', 'trackCount') && album.tracks?.length) {
+        rows.push(`<div class="card-extra"><span class="card-extra-label">Canciones</span><span class="card-extra-value">${album.tracks.length}</span></div>`);
+    }
+    if (cardOn('albums', 'reviewDate') && album.reviewDate) {
+        rows.push(`<div class="card-extra"><span class="card-extra-label">Puntuado</span><span class="card-extra-value">${formatShortDate(album.reviewDate)}</span></div>`);
+    }
+    const html = rows.filter(Boolean).join('');
+    return html ? `<div class="card-extras">${html}</div>` : '';
 }
 
 async function populateGenreFilter() {

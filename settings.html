@@ -27,6 +27,7 @@
             <a href="#sec-album">Nota del álbum</a>
             <a href="#sec-defaults">Orden por defecto</a>
             <a href="#sec-display">Vista</a>
+            <a href="#sec-cards">Tarjetas</a>
             <a href="#sec-home">Inicio</a>
             <a href="#sec-data">Datos</a>
             <a href="#sec-account">Cuenta</a>
@@ -76,6 +77,22 @@
                 <div class="palette-grid" id="palette-grid"></div>
             </section>
 
+            <section class="settings-card" id="sec-cards">
+                <h2>Tarjetas</h2>
+                <p class="settings-card-desc">Elige qué se ve en cada tarjeta de Música, Películas y Series. Los extras vienen apagados: actívalos si los quieres.</p>
+                <div class="segmented card-kind-tabs" id="card-kind-tabs" role="tablist"></div>
+                <div class="card-editor">
+                    <div class="card-editor-options" id="card-options"></div>
+                    <div class="card-editor-preview" aria-label="Vista previa">
+                        <div class="card-preview-label">Vista previa</div>
+                        <div class="card-preview-pair">
+                            <div class="album-grid card-preview-normal" id="card-preview-normal"></div>
+                            <div class="album-grid mini-grid card-preview-mini" id="card-preview-mini"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <section class="settings-card" id="sec-home">
                 <h2>Inicio</h2>
                 <div class="settings-rows" id="rows-home"></div>
@@ -98,6 +115,16 @@
                     </div>
                 </div>
                 <div class="settings-rows" id="rows-data"></div>
+
+                <div class="settings-row" id="letterboxd">
+                    <div class="settings-row-text">
+                        <div class="settings-row-label">Importar desde Letterboxd</div>
+                        <div class="settings-row-desc">Trae tus películas con su nota, fecha y review. Con una clave gratuita de TMDB también portada, director, género, país y duración.</div>
+                    </div>
+                    <div class="settings-row-control">
+                        <button type="button" class="secondary-btn" id="btn-letterboxd">Importar</button>
+                    </div>
+                </div>
 
                 <div class="settings-row">
                     <div class="settings-row-text">
@@ -180,6 +207,7 @@
 <script src="js/core/bitrevs-ui.js"></script>
 <script src="js/core/db.js"></script>
 <script src="js/spotify/spotify-auth.js"></script>
+<script src="js/pages/letterboxd-import.js"></script>
 <script src="js/pages/settings.js"></script>
 </body>
 </html>

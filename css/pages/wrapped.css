@@ -321,3 +321,28 @@
     font-size: 1.5rem; font-weight: 900; letter-spacing: -0.5px; color: var(--text-main);
     border-top: 1px solid var(--border-color); padding-top: 20px;
 }
+
+/* ── FILTRO POR TIPO Y MES ── */
+.wrapped-type-bar {
+    display: inline-flex; gap: 3px; padding: 3px; margin-top: 20px; border-radius: 12px;
+    background: var(--bg-secondary); border: 1px solid var(--border-color);
+}
+.wrapped-type-btn {
+    border: none; background: transparent; padding: 7px 16px; border-radius: 9px; cursor: pointer;
+    font-family: 'Inter', sans-serif; font-size: 0.86rem; font-weight: 700; color: var(--text-muted);
+}
+.wrapped-type-btn:hover { color: var(--text-main); }
+.wrapped-type-btn.active { background: var(--text-main); color: var(--bg-primary); }
+.wrapped-month-bar { margin-top: 10px; }
+.wrapped-month-bar[hidden] { display: none; }
+.wrapped-month-btn { padding: 4px 12px; font-size: 0.78rem; }
+.wrapped-month-btn:disabled { opacity: 0.35; cursor: default; }
+.wrapped-month-btn:disabled:hover { border-color: var(--border-color); color: var(--text-muted); }
+.wrapped-clickable { cursor: pointer; }
+@media (max-width: 600px) {
+    .wrapped-type-bar { display: flex; width: 100%; }
+    .wrapped-type-btn { flex: 1; padding: 7px 4px; }
+    .wrapped-year-bar { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    .wrapped-year-bar::-webkit-scrollbar { display: none; }
+    .wrapped-year-btn { flex-shrink: 0; }
+}

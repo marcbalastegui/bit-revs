@@ -27,6 +27,62 @@
         ['countries',    'Países'],
     ];
 
+    // Qué se ve en cada tarjeta de Música, Películas y Series (Ajustes → Tarjetas).
+    // [clave, etiqueta, por defecto]. Los "extra" vienen apagados.
+    const CARD_FIELDS = {
+        albums: {
+            label: 'Álbumes',
+            base: [
+                ['rating',     'Nota',                          true],
+                ['miniRating', 'Nota en la mini-cuadrícula',    true],
+                ['artist',     'Artista',                       true],
+                ['year',       'Año',                           true],
+                ['type',       'Etiqueta (Deluxe, EP, Single)', true],
+                ['genres',     'Géneros',                       true],
+                ['fav',        'Botón de favorito',             true],
+            ],
+            extra: [
+                ['bestTrack',  'Mejor canción',                 false],
+                ['worstTrack', 'Peor canción',                  false],
+                ['trackCount', 'Número de canciones',           false],
+                ['reviewDate', 'Fecha de puntuación',           false],
+            ],
+        },
+        movies: {
+            label: 'Películas',
+            base: [
+                ['rating',     'Nota',                          true],
+                ['miniRating', 'Nota en la mini-cuadrícula',    true],
+                ['year',       'Año',                           true],
+                ['director',   'Director',                      true],
+                ['meta',       'Género y duración',             true],
+                ['country',    'País',                          true],
+                ['details',    'Botón de detalles',             true],
+            ],
+            extra: [
+                ['watchDate',  'Fecha en que la viste',         false],
+                ['actors',     'Actores',                       false],
+            ],
+        },
+        series: {
+            label: 'Series',
+            base: [
+                ['rating',     'Nota',                          true],
+                ['miniRating', 'Nota en la mini-cuadrícula',    true],
+                ['year',       'Año',                           true],
+                ['creator',    'Creador',                       true],
+                ['meta',       'Género, duración y temporadas', true],
+                ['details',    'Botón de detalles',             true],
+            ],
+            extra: [
+                ['favSeason',  'Temporada favorita',            false],
+                ['dates',      'Fechas en que la viste',        false],
+            ],
+        },
+    };
+    const cardDefaults = kind => Object.fromEntries(
+        [...CARD_FIELDS[kind].base, ...CARD_FIELDS[kind].extra].map(([k, , d]) => [k, d]));
+
     const DEFAULTS = {
         ranking: {
             trackTiebreaker:    'album-rating',   // album-rating | alphabetical | added
@@ -59,8 +115,14 @@
             moviesView: legacy('bitrevs_movies_view') || 'normal',
             seriesView: legacy('bitrevs_series_view') || 'normal',
         },
+        cards: {
+            albums: cardDefaults('albums'),
+            movies: cardDefaults('movies'),
+            series: cardDefaults('series'),
+        },
         home: {
             sections: HOME_SECTIONS.map(([id]) => ({ id, visible: true })),
+            tips:     true,                       // tarjeta "¿Sabías que...?"
         },
         backup: {
             lastBackupAt: null,                   // ISO de la última exportación
@@ -126,6 +188,7 @@
     window.brSettings = {
         DEFAULTS,
         HOME_SECTIONS,
+        CARD_FIELDS,
 
         get(path) {
             const v = getPath(current, path);

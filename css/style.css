@@ -426,6 +426,54 @@ h1 { font-size: 2.8rem; font-weight: 900; margin-bottom: 30px; letter-spacing: -
     .album-grid.mini-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
 }
 
+/* ── TARJETAS PERSONALIZABLES (Ajustes → Tarjetas) ────────────────────── */
+/* db.js → applyCardPrefs() pone en la cuadrícula data-hide="rating year…" */
+[data-hide~="rating"]     .cf-rating,
+[data-hide~="miniRating"] .card-mini-badge,
+[data-hide~="artist"]     .cf-artist,
+[data-hide~="year"]       .cf-year,
+[data-hide~="type"]       .cf-type,
+[data-hide~="genres"]     .cf-genres,
+[data-hide~="fav"]        .cf-fav,
+[data-hide~="director"]   .cf-director,
+[data-hide~="creator"]    .cf-creator,
+[data-hide~="meta"]       .cf-meta,
+[data-hide~="country"]    .cf-country,
+[data-hide~="details"]    .cf-details,
+[data-hide~="artist"]     .cf-sep,
+[data-hide~="year"]       .cf-sep { display: none !important; }
+.card-extras {
+    display: flex; flex-direction: column; gap: 3px;
+    margin-top: 6px; padding-top: 6px;
+    border-top: 1px dashed var(--border-color);
+}
+.card-extra {
+    display: flex; align-items: center; gap: 6px; min-width: 0;
+    font-size: 0.74rem; color: var(--text-muted);
+}
+.card-extra-label { font-weight: 700; flex-shrink: 0; }
+.card-extra-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.card-extra-dot {
+    flex-shrink: 0; min-width: 22px; padding: 0 5px; border-radius: 5px;
+    font-size: 0.68rem; font-weight: 900; color: #fff; text-align: center; line-height: 1.5;
+}
+
+/* ── AVISO DE ERROR DE FIREBASE ───────────────────────────────────────── */
+.db-error-banner {
+    position: sticky; top: 0; z-index: 2000;
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 18px;
+    background: #fff4e5; color: #7a3e00;
+    border-bottom: 1px solid #f5c58a;
+    font-size: 0.88rem; font-weight: 600; line-height: 1.45;
+}
+.db-error-banner span { flex: 1; }
+.db-error-banner button {
+    border: none; background: transparent; color: inherit;
+    font-size: 1.3rem; line-height: 1; cursor: pointer; padding: 0 4px;
+}
+:root[data-theme="dark"] .db-error-banner { background: #3a2410; color: #ffd8a8; border-bottom-color: #6b4418; }
+
 .card-actions {
     position: absolute; top: 10px; right: 10px;
     display: flex; gap: 6px; opacity: 0; transition: 0.2s; z-index: 10;

@@ -470,8 +470,21 @@ async function processAndRenderMedia() {
     renderMediaGrid(items, sort);
 }
 
+// Extras de la tarjeta (Ajustes → Tarjetas; apagados por defecto)
+function movieCardExtras(item) {
+    const rows = [];
+    if (cardOn('movies', 'watchDate') && item.watchDate) {
+        rows.push(`<div class="card-extra"><span class="card-extra-label">Vista</span><span class="card-extra-value">${formatShortDate(item.watchDate)}</span></div>`);
+    }
+    if (cardOn('movies', 'actors') && item.actors) {
+        rows.push(`<div class="card-extra"><span class="card-extra-label">Con</span><span class="card-extra-value">${esc(item.actors)}</span></div>`);
+    }
+    return rows.length ? `<div class="card-extras">${rows.join('')}</div>` : '';
+}
+
 function renderMediaGrid(items, sort) {
     _currentItems = items;
+    applyCardPrefs(mediaGrid, 'movies');
     const showDrag = sort === 'rating-desc' || sort === 'rating-asc';
 
     mediaGrid.innerHTML = items.length
@@ -492,17 +505,17 @@ function renderMediaGrid(items, sort) {
         const badgeColor = getColorByRating(item.rating);
 
         const directorHtml = item.director
-            ? `<p style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">Dir. <a href="director.html?name=${encodeURIComponent(item.director)}" onclick="event.stopPropagation()" style="color:inherit;font-weight:700;text-decoration:none;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">${esc(item.director)}</a></p>`
+            ? `<p class="cf-director" style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">Dir. <a href="director.html?name=${encodeURIComponent(item.director)}" onclick="event.stopPropagation()" style="color:inherit;font-weight:700;text-decoration:none;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">${esc(item.director)}</a></p>`
             : '';
 
         const metaParts = [item.genre, item.duration ? `${item.duration} min` : null].filter(Boolean);
         const metaLine  = metaParts.length
-            ? `<p style="font-size:0.75rem;color:var(--text-muted);margin-top:3px;">${metaParts.join(' · ')}</p>`
+            ? `<p class="cf-meta" style="font-size:0.75rem;color:var(--text-muted);margin-top:3px;">${metaParts.map(esc).join(' · ')}</p>`
             : '';
 
         const flag = item.country ? flagImg(item.country, 16) : '';
         const countryBadge = item.country
-            ? `<span style="display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:2px 8px;border-radius:6px;background:var(--bg-secondary);border:1px solid var(--border-color);font-size:0.7rem;font-weight:700;color:var(--text-muted);">${flag}${esc(item.country)}</span>`
+            ? `<span class="cf-country" style="display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:2px 8px;border-radius:6px;background:var(--bg-secondary);border:1px solid var(--border-color);font-size:0.7rem;font-weight:700;color:var(--text-muted);">${flag}${esc(item.country)}</span>`
             : '';
 
         const hasDetails = item.country || item.actors || item.watchDate || item.review;
@@ -520,13 +533,14 @@ function renderMediaGrid(items, sort) {
             <div class="album-info">
                 <div class="title-row">
                     <h3>${esc(item.title)}</h3>
-                    <span class="rating-badge" style="background-color:${badgeColor};">${formatRating(item.rating)}</span>
+                    <span class="rating-badge cf-rating" style="background-color:${badgeColor};">${formatRating(item.rating)}</span>
                 </div>
-                <p>${item.year}</p>
+                <p class="cf-year">${esc(item.year)}</p>
                 ${directorHtml}
                 ${metaLine}
                 ${countryBadge}
-                <button onclick="openDetails(event, ${item.id})"
+                ${movieCardExtras(item)}
+                <button class="cf-details" onclick="openDetails(event, ${item.id})"
                     style="margin-top:8px;background:${hasDetails ? 'rgba(230,57,70,0.08)' : 'var(--bg-secondary)'};border:1px solid ${hasDetails ? 'rgba(230,57,70,0.3)' : 'var(--border-color)'};color:${hasDetails ? 'var(--accent-red)' : 'var(--text-muted)'};padding:4px 10px;border-radius:8px;font-size:0.72rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:all 0.2s;">
                     ${hasDetails ? '★ Ver detalles' : '+ Más detalles'}
                 </button>

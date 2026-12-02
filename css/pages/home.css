@@ -462,3 +462,66 @@
     width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border-color);
     background: var(--bg-card); color: var(--text-muted); cursor: pointer;
 }
+
+/* ── CONSEJOS "¿SABÍAS QUE...?" ───────────────────────────────────────── */
+.home-tip {
+    width: calc(100% - 40px); max-width: 1360px; margin: 0 auto 40px; box-sizing: border-box;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    padding: 18px 20px; border-radius: 16px;
+    background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: var(--shadow-subtle);
+}
+.home-tip-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.home-tip-eyebrow {
+    font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: var(--accent-red);
+}
+.home-tip-count { color: var(--text-muted); font-weight: 700; margin-left: 6px; letter-spacing: 0; }
+.home-tip-text { font-size: 1rem; font-weight: 600; color: var(--text-main); line-height: 1.45; margin: 0; }
+.home-tip-visual:empty { display: none; }
+.home-tip-link {
+    align-self: flex-start; font-size: 0.85rem; font-weight: 800; color: var(--text-main); text-decoration: none;
+    border-bottom: 2px solid var(--accent-red); padding-bottom: 1px;
+}
+.home-tip-link:hover { color: var(--accent-red); }
+.home-tip-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.home-tip-btn {
+    width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border-color);
+    background: var(--bg-secondary); color: var(--text-main); cursor: pointer; font-size: 1rem; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.home-tip-btn:hover { border-color: var(--text-muted); }
+
+/* Visuales de los consejos */
+.tip-palettes { display: flex; flex-direction: column; gap: 6px; }
+.tip-palette-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tip-palette-name { width: 78px; flex-shrink: 0; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); }
+.tip-chips { display: flex; gap: 3px; flex-wrap: wrap; }
+.tip-chip {
+    display: inline-block; min-width: 26px; padding: 1px 5px; border-radius: 5px; text-align: center;
+    font-size: 0.66rem; font-weight: 900; color: #fff; line-height: 1.6;
+}
+.tip-factors, .tip-card-demo { display: flex; gap: 8px; flex-wrap: wrap; }
+.tip-factor, .tip-extra {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px;
+    background: var(--bg-secondary); border: 1px solid var(--border-color);
+    font-size: 0.78rem; font-weight: 600; color: var(--text-muted);
+}
+.tip-factor b { color: var(--text-main); }
+.tip-factor.accent { border-color: var(--accent-red); color: var(--accent-red); }
+.tip-factor.accent b { color: var(--accent-red); }
+.tip-mini-wall { display: flex; gap: 4px; }
+.tip-mini-wall span { width: 26px; height: 26px; border-radius: 5px; }
+.tip-themes { display: flex; gap: 6px; }
+.tip-theme {
+    width: 44px; height: 30px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 0.8rem; border: 1px solid var(--border-color);
+}
+.tip-theme.light { background: #ffffff; color: #111; }
+.tip-theme.dark  { background: #121212; color: #f2f2f2; }
+
+@media (max-width: 860px) {
+    .home-tip { position: relative; width: calc(100% - 32px); padding: 16px; }
+    .home-tip-actions { position: absolute; top: 10px; right: 10px; gap: 4px; }
+    .home-tip-btn { width: 30px; height: 30px; }
+    .home-tip-eyebrow { padding-right: 104px; line-height: 30px; margin-top: -6px; }
+    .tip-palette-row { flex-direction: column; align-items: flex-start; gap: 4px; }
+}

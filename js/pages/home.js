@@ -118,6 +118,114 @@ function showBackupReminder(totalItems) {
     });
 }
 
+// ── CONSEJOS "¿SABÍAS QUE...?" (Ajustes → Inicio) ─────────────────────────
+// "BitRevs has no personality, you personalize BitRevs": cada consejo enseña algo que
+// puedes cambiar para que tu BitRevs sea tuyo.
+const HOME_TIPS = [
+    {
+        text: 'Puedes elegir con qué colores salen las notas.',
+        href: 'settings.html#sec-display', cta: 'Elegir colores',
+        visual: () => {
+            const current = setting('display.palette', 'classic');
+            const others  = Object.keys(RATING_PALETTES).filter(id => id !== current).slice(0, 2);
+            const samples = [10, 9.5, 8.5, 7.5, 6.5, 5.5, 4.5, 3, 1];
+            return `<div class="tip-palettes">${others.map(id => `
+                <div class="tip-palette-row">
+                    <span class="tip-palette-name">${esc(RATING_PALETTES[id].name)}</span>
+                    <span class="tip-chips">${samples.map(r =>
+                        `<span class="tip-chip" style="background:${getColorByRating(r, id)}">${formatRating(r)}</span>`).join('')}</span>
+                </div>`).join('')}</div>`;
+        },
+    },
+    {
+        text: 'Puedes crear tus propios criterios para la nota de un álbum, como "Concepto" o "Producción", y decidir cuánto cuentan.',
+        href: 'settings.html#sec-album', cta: 'Crear un factor',
+        visual: () => `<div class="tip-factors">
+            <span class="tip-factor">Canciones <b>80%</b></span>
+            <span class="tip-factor accent">Concepto <b>20%</b></span></div>`,
+    },
+    {
+        text: 'Puedes elegir qué se ve en cada tarjeta: quitar la nota, el artista o el año, o mostrar tu mejor y tu peor canción.',
+        href: 'settings.html#sec-cards', cta: 'Personalizar tarjetas',
+        visual: () => `<div class="tip-card-demo">
+            <span class="tip-extra"><span class="tip-chip" style="background:${getColorByRating(10)}">10</span>Mejor canción</span>
+            <span class="tip-extra"><span class="tip-chip" style="background:${getColorByRating(5.5)}">${formatRating(5.5)}</span>Peor canción</span></div>`,
+    },
+    {
+        text: 'La mini-cuadrícula puede ser solo portadas, sin notas. Tu colección como un muro de discos.',
+        href: 'settings.html#sec-cards', cta: 'Ver opciones',
+        visual: () => `<div class="tip-mini-wall">${['#e63946', '#6d28d9', '#0f766e', '#ca8a04', '#1d4ed8', '#be185d']
+            .map(c => `<span style="background:${c}"></span>`).join('')}</div>`,
+    },
+    {
+        text: 'Hay modo oscuro, y también automático: sigue el de tu dispositivo.',
+        href: 'settings.html#sec-display', cta: 'Cambiar tema',
+        visual: () => `<div class="tip-themes"><span class="tip-theme light">Aa</span><span class="tip-theme dark">Aa</span></div>`,
+    },
+    {
+        text: 'Puedes ordenar y ocultar las secciones de esta página, y elegir qué página se abre al entrar.',
+        href: 'settings.html#sec-home', cta: 'Ordenar Inicio',
+    },
+    {
+        text: 'Las canciones con estrella suben por encima de las demás con la misma nota en el Top 100 y en el Wrapped.',
+        href: 'settings.html#sec-ranking', cta: 'Ajustar el orden',
+    },
+    {
+        text: 'Puedes mirar tu Wrapped de un mes concreto, o solo de películas, series o música.',
+        href: 'wrapped.html', cta: 'Abrir Wrapped',
+    },
+    {
+        text: 'Puedes traer todas tus películas de Letterboxd con su nota, fecha y review.',
+        href: 'settings.html#sec-data', cta: 'Importar',
+    },
+];
+
+function showHomeTip() {
+    if (!setting('home.tips', true)) return;
+    try { if (sessionStorage.getItem('bitrevs_tip_closed')) return; } catch {}
+    const hero = document.querySelector('.home-hero');
+    if (!hero) return;
+
+    // Cada visita, el siguiente consejo
+    let index = 0;
+    try { index = (parseInt(localStorage.getItem('bitrevs_tip_index')) + 1) || 0; } catch {}
+    const show = i => {
+        index = ((i % HOME_TIPS.length) + HOME_TIPS.length) % HOME_TIPS.length;
+        try { localStorage.setItem('bitrevs_tip_index', String(index)); } catch {}
+        const tip = HOME_TIPS[index];
+        box.querySelector('.home-tip-text').textContent = tip.text;
+        box.querySelector('.home-tip-visual').innerHTML = tip.visual ? tip.visual() : '';
+        const link = box.querySelector('.home-tip-link');
+        link.href = tip.href;
+        link.textContent = tip.cta + ' →';
+        box.querySelector('.home-tip-count').textContent = `${index + 1}/${HOME_TIPS.length}`;
+    };
+
+    const anchor = document.getElementById('backup-reminder') || hero;
+    anchor.insertAdjacentHTML('afterend', `
+        <aside class="home-tip" id="home-tip" aria-label="Consejo">
+            <div class="home-tip-body">
+                <div class="home-tip-eyebrow">¿Sabías que...? <span class="home-tip-count"></span></div>
+                <p class="home-tip-text"></p>
+                <div class="home-tip-visual"></div>
+                <a class="home-tip-link" href="#"></a>
+            </div>
+            <div class="home-tip-actions">
+                <button type="button" class="home-tip-btn" data-step="-1" aria-label="Consejo anterior">‹</button>
+                <button type="button" class="home-tip-btn" data-step="1" aria-label="Siguiente consejo">›</button>
+                <button type="button" class="home-tip-btn" data-close aria-label="Cerrar consejos">✕</button>
+            </div>
+        </aside>`);
+    const box = document.getElementById('home-tip');
+    box.querySelectorAll('[data-step]').forEach(b =>
+        b.addEventListener('click', () => show(index + parseInt(b.dataset.step))));
+    box.querySelector('[data-close]').addEventListener('click', () => {
+        box.remove();
+        try { sessionStorage.setItem('bitrevs_tip_closed', '1'); } catch {}
+    });
+    show(index);
+}
+
 async function loadHome() {
     applyHomeLayout();
     const albums = await getAllAlbumsFromDB();
@@ -320,6 +428,7 @@ async function loadHome() {
 
     refreshHomeDividers();
     showBackupReminder(allReviews.length);
+    showHomeTip();
 }
 
 // ── HELPERS DE RENDER ─────────────────────────────────────────────────────

@@ -169,7 +169,21 @@ async function processAndRenderMedia() {
     renderMediaGrid(items);
 }
 
+// Extras de la tarjeta (Ajustes → Tarjetas; apagados por defecto)
+function seriesCardExtras(item) {
+    const rows = [];
+    if (cardOn('series', 'favSeason') && item.favSeason) {
+        rows.push(`<div class="card-extra"><span class="card-extra-label">Temporada favorita</span><span class="card-extra-value">${esc(item.favSeason)}</span></div>`);
+    }
+    if (cardOn('series', 'dates') && (item.startDate || item.endDate)) {
+        const range = [formatShortDate(item.startDate), formatShortDate(item.endDate)].filter(Boolean).join(' – ');
+        rows.push(`<div class="card-extra"><span class="card-extra-label">Vista</span><span class="card-extra-value">${range}</span></div>`);
+    }
+    return rows.length ? `<div class="card-extras">${rows.join('')}</div>` : '';
+}
+
 function renderMediaGrid(items) {
+    applyCardPrefs(mediaGrid, 'series');
     mediaGrid.innerHTML = items.length ? '' : '<p style="color:var(--text-muted)">No hay series todavía.</p>';
 
     items.forEach(item => {
@@ -180,17 +194,17 @@ function renderMediaGrid(items) {
         const badgeColor = getColorByRating(item.rating);
 
         const creatorHtml = item.creator
-            ? `<p style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">Cr. ${esc(item.creator)}</p>`
+            ? `<p class="cf-creator" style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">Cr. ${esc(item.creator)}</p>`
             : '';
 
         const metaHtml = [
-            item.genre    ? item.genre : null,
+            item.genre    ? esc(item.genre) : null,
             item.duration ? `${item.duration} min/ep` : null,
             item.seasons  ? `${item.seasons} temp.` : null
         ].filter(Boolean).join(' · ');
 
         const metaLine = metaHtml
-            ? `<p style="font-size:0.75rem; color:var(--text-muted); margin-top:3px;">${metaHtml}</p>`
+            ? `<p class="cf-meta" style="font-size:0.75rem; color:var(--text-muted); margin-top:3px;">${metaHtml}</p>`
             : '';
 
         const hasDetails = item.seasons || item.favSeason || item.startDate || item.endDate || item.quote || item.review;
@@ -205,12 +219,13 @@ function renderMediaGrid(items) {
             <div class="album-info">
                 <div class="title-row">
                     <h3>${esc(item.title)}</h3>
-                    <span class="rating-badge" style="background-color: ${badgeColor};">${formatRating(item.rating)}</span>
+                    <span class="rating-badge cf-rating" style="background-color: ${badgeColor};">${formatRating(item.rating)}</span>
                 </div>
-                <p>${item.year}</p>
+                <p class="cf-year">${esc(item.year)}</p>
                 ${creatorHtml}
                 ${metaLine}
-                <button onclick="openDetails(event, ${item.id})"
+                ${seriesCardExtras(item)}
+                <button class="cf-details" onclick="openDetails(event, ${item.id})"
                     style="margin-top:8px; background:${hasDetails ? 'rgba(230,57,70,0.08)' : 'var(--bg-secondary)'}; border:1px solid ${hasDetails ? 'rgba(230,57,70,0.3)' : 'var(--border-color)'}; color:${hasDetails ? 'var(--accent-red)' : 'var(--text-muted)'}; padding:4px 10px; border-radius:8px; font-size:0.72rem; font-weight:700; cursor:pointer; font-family:'Inter',sans-serif; transition:all 0.2s;">
                     ${hasDetails ? '★ Ver detalles' : '+ Más detalles'}
                 </button>

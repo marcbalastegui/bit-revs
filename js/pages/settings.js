@@ -310,18 +310,127 @@ function renderPalettes() {
     grid.querySelectorAll('.palette-card').forEach(btn => btn.addEventListener('click', async () => {
         await saveSetting('display.palette', btn.dataset.palette);
         renderPalettes();
+        if (document.getElementById('card-preview-normal')) renderCardPreview();
     }));
+}
+
+// ── TARJETAS ──────────────────────────────────────────────────────────────
+let cardKind = 'albums';
+
+// Ejemplos para la vista previa (no son datos tuyos)
+const CARD_SAMPLES = {
+    albums: { title: 'Tu álbum', artist: 'Artista', year: 2024, type: 'Deluxe', genres: ['Rap', 'Soul'],
+              rating: 8.4, tracks: 12, best: ['Canción favorita', 10], worst: ['Interludio', 6], reviewDate: '2026-03-14',
+              cover: 'linear-gradient(135deg, #e63946 0%, #6d28d9 100%)' },
+    movies: { title: 'Tu película', year: 2019, director: 'Directora', meta: 'Drama · 128 min', country: 'Japón',
+              rating: 9, watchDate: '2026-01-20', actors: 'Actor Uno, Actriz Dos',
+              cover: 'linear-gradient(160deg, #0f766e 0%, #1d4ed8 100%)' },
+    series: { title: 'Tu serie', year: 2021, creator: 'Creador', meta: 'Thriller · 50 min/ep · 3 temp.',
+              rating: 7.5, favSeason: '2', start: '2025-10-02', end: '2025-11-15',
+              cover: 'linear-gradient(160deg, #ca8a04 0%, #be185d 100%)' },
+};
+
+function cardPreviewHtml(kind) {
+    const s   = CARD_SAMPLES[kind];
+    const on  = key => cardOn(kind, key);
+    const dot = r => `<span class="card-extra-dot" style="background:${getColorByRating(r)}">${formatRating(r)}</span>`;
+    const extra = (label, value, lead = '') =>
+        `<div class="card-extra">${lead}<span class="card-extra-label">${esc(label)}</span><span class="card-extra-value">${esc(value)}</span></div>`;
+    const badge = `background-color:${getColorByRating(s.rating)}`;
+    const vertical = kind === 'albums' ? '' : ' vertical';
+    let info = '', extras = [];
+
+    if (kind === 'albums') {
+        info = `<p><span class="cf-artist">${esc(s.artist)}</span><span class="cf-sep"> • </span><span class="cf-year">${s.year}</span></p>
+                <div class="album-tag cf-type">${esc(s.type)}</div>
+                <div class="card-genres cf-genres">${s.genres.map(g => `<span class="card-genre-tag">${esc(g)}</span>`).join('')}</div>`;
+        if (on('bestTrack'))  extras.push(extra('Mejor', s.best[0], dot(s.best[1])));
+        if (on('worstTrack')) extras.push(extra('Peor', s.worst[0], dot(s.worst[1])));
+        if (on('trackCount')) extras.push(extra('Canciones', s.tracks));
+        if (on('reviewDate')) extras.push(extra('Puntuado', formatShortDate(s.reviewDate)));
+    } else if (kind === 'movies') {
+        info = `<p class="cf-year">${s.year}</p>
+                <p class="cf-director card-preview-sub">Dir. <strong>${esc(s.director)}</strong></p>
+                <p class="cf-meta card-preview-sub">${esc(s.meta)}</p>
+                <span class="cf-country card-preview-country">${esc(s.country)}</span>`;
+        if (on('watchDate')) extras.push(extra('Vista', formatShortDate(s.watchDate)));
+        if (on('actors'))    extras.push(extra('Con', s.actors));
+    } else {
+        info = `<p class="cf-year">${s.year}</p>
+                <p class="cf-creator card-preview-sub">Cr. ${esc(s.creator)}</p>
+                <p class="cf-meta card-preview-sub">${esc(s.meta)}</p>`;
+        if (on('favSeason')) extras.push(extra('Temporada favorita', s.favSeason));
+        if (on('dates'))     extras.push(extra('Vista', `${formatShortDate(s.start)} – ${formatShortDate(s.end)}`));
+    }
+    const details = kind === 'albums' ? '' : `<span class="cf-details card-preview-details">+ Más detalles</span>`;
+    const fav     = kind === 'albums' ? `<span class="card-fav-btn cf-fav active" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></span>` : '';
+
+    return `
+        <div class="album-card card-preview">
+            ${fav}
+            <div class="cover-container${vertical}" style="background:${s.cover}"></div>
+            <span class="card-mini-badge" style="${badge}">${formatRating(s.rating)}</span>
+            <div class="album-info">
+                <div class="title-row">
+                    <h3>${esc(s.title)}</h3>
+                    <span class="rating-badge cf-rating" style="${badge}">${formatRating(s.rating)}</span>
+                </div>
+                ${info}
+                ${extras.length ? `<div class="card-extras">${extras.join('')}</div>` : ''}
+                ${details}
+            </div>
+        </div>`;
+}
+
+function renderCardPreview() {
+    ['card-preview-normal', 'card-preview-mini'].forEach(id => {
+        const grid = document.getElementById(id);
+        grid.innerHTML = cardPreviewHtml(cardKind);
+        applyCardPrefs(grid, cardKind);
+    });
+}
+
+function renderCards() {
+    const fields = brSettings.CARD_FIELDS;
+    const tabs = document.getElementById('card-kind-tabs');
+    tabs.innerHTML = Object.entries(fields).map(([k, f]) =>
+        `<button type="button" role="tab" data-kind="${k}" class="${k === cardKind ? 'active' : ''}" aria-selected="${k === cardKind}">${esc(f.label)}</button>`).join('');
+    tabs.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { cardKind = b.dataset.kind; renderCards(); }));
+
+    const box = document.getElementById('card-options');
+    const group = (title, list) => `
+        <div class="card-option-group">
+            <div class="card-option-title">${esc(title)}</div>
+            ${list.map(([key, label]) => `
+                <label class="card-option">
+                    <input type="checkbox" data-key="${key}"${cardOn(cardKind, key) ? ' checked' : ''}>
+                    <span>${esc(label)}</span>
+                </label>`).join('')}
+        </div>`;
+    box.innerHTML = group('Básico', fields[cardKind].base) + group('Extras', fields[cardKind].extra);
+    box.querySelectorAll('input[data-key]').forEach(input => input.addEventListener('change', async () => {
+        await saveSetting(`cards.${cardKind}.${input.dataset.key}`, input.checked);
+        renderCardPreview();
+    }));
+    renderCardPreview();
 }
 
 // ── INICIO ────────────────────────────────────────────────────────────────
 function renderHome() {
     const box = document.getElementById('rows-home');
     box.innerHTML = '';
-    box.append(row({
-        label: 'Página al entrar',
-        desc: 'La que se abre al ir a la web o al iniciar sesión.',
-        control: selectControl('defaults.startPage', brSettings.START_PAGES),
-    }));
+    box.append(
+        row({
+            label: 'Página al entrar',
+            desc: 'La que se abre al ir a la web o al iniciar sesión.',
+            control: selectControl('defaults.startPage', brSettings.START_PAGES),
+        }),
+        row({
+            label: 'Consejos "¿Sabías que...?"',
+            desc: 'Una tarjeta en Inicio con ideas para personalizar tu BitRevs.',
+            control: toggleControl('home.tips'),
+        }),
+    );
     renderHomeSections();
 }
 
@@ -630,6 +739,7 @@ function renderAll() {
     renderAlbumRating();
     renderDefaults();
     renderDisplay();
+    renderCards();
     renderHome();
     renderDataRows();
     renderLastBackup();
@@ -659,6 +769,7 @@ document.querySelectorAll('[data-csv]').forEach(b => b.addEventListener('click',
 document.getElementById('btn-clear-local').addEventListener('click', clearLocalData);
 document.getElementById('btn-reset-settings').addEventListener('click', resetSettings);
 document.getElementById('btn-logout').addEventListener('click', logout);
+document.getElementById('btn-letterboxd').addEventListener('click', () => window.openLetterboxdImport());
 document.getElementById('btn-spotify').addEventListener('click', toggleSpotify);
 
 renderAll();
