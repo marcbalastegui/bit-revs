@@ -113,16 +113,16 @@ function renderCollectionsList() {
 
         card.innerHTML = `
             <div class="collection-card-actions">
-                <button class="action-btn btn-edit" onclick="event.stopPropagation();editCollection(${col.id})" title="Editar">✎</button>
-                <button class="action-btn btn-delete" onclick="event.stopPropagation();deleteCollection(${col.id})" title="Borrar">✖</button>
+                <button class="action-btn btn-edit" onclick="event.stopPropagation();editCollection(${col.id})" title="Editar"><span class="icon icon-pencil" aria-hidden="true"></span></button>
+                <button class="action-btn btn-delete" onclick="event.stopPropagation();deleteCollection(${col.id})" title="Borrar"><span class="icon icon-x" aria-hidden="true"></span></button>
             </div>
             ${buildCollageHtml(covers, accent)}
             <div class="collection-card-info">
-                <div class="collection-card-name">${col.favorite ? '★ ' : ''}${esc(col.name)}</div>
+                <div class="collection-card-name">${col.favorite ? '<span class="icon icon-star-filled" aria-hidden="true"></span> ' : ''}${esc(col.name)}</div>
                 ${col.quote ? `<div class="collection-card-quote">"${esc(col.quote)}"</div>` : ''}
                 <div class="collection-card-footer">
                     <span class="collection-card-count">${itemCount} elemento${itemCount !== 1 ? 's' : ''}</span>
-                    <button class="collection-fav-star" onclick="event.stopPropagation();toggleFavorite(${col.id})">${col.favorite ? '★' : '☆'}</button>
+                    <button class="collection-fav-star" onclick="event.stopPropagation();toggleFavorite(${col.id})">${col.favorite ? '<span class="icon icon-star-filled" aria-hidden="true"></span>' : '<span class="icon icon-star" aria-hidden="true"></span>'}</button>
                 </div>
             </div>`;
         grid.appendChild(card);
@@ -192,11 +192,11 @@ function renderMediaItem(item, ref, index, fmt, grid, col) {
     const meta = item.artist || item.director || item.creator || '';
 
     card.innerHTML = `
-        <button class="col-item-menu-btn" title="Opciones">⋯</button>
+        <button class="col-item-menu-btn" title="Opciones" aria-label="Opciones"><span class="icon icon-dots" aria-hidden="true"></span></button>
         <div class="col-item-dropdown">
             ${mediaFormatOptions(fmt)}
             <div class="fmt-option-divider"></div>
-            <button class="fmt-option fmt-option-remove">✖ Quitar de la colección</button>
+            <button class="fmt-option fmt-option-remove"><span class="icon icon-x" aria-hidden="true"></span> Quitar de la colección</button>
         </div>
         <img src="${item.coverBase64}" alt="${esc(item.title)}">
         <div class="col-item-info">
@@ -278,11 +278,11 @@ function renderArtistItem(ref, index, fmt, grid, col) {
     }
 
     card.innerHTML = `
-        <button class="col-item-menu-btn" title="Opciones">⋯</button>
+        <button class="col-item-menu-btn" title="Opciones" aria-label="Opciones"><span class="icon icon-dots" aria-hidden="true"></span></button>
         <div class="col-item-dropdown">
             ${artistFormatOptions(artistFmt)}
             <div class="fmt-option-divider"></div>
-            <button class="fmt-option fmt-option-remove">✖ Quitar de la colección</button>
+            <button class="fmt-option fmt-option-remove"><span class="icon icon-x" aria-hidden="true"></span> Quitar de la colección</button>
         </div>
         ${innerHtml}`;
 
@@ -447,7 +447,7 @@ function renderSearchResults(query) {
                     <div class="collection-search-item-meta">${esc(meta)}</div>
                 </div>
                 <span class="collection-search-item-type">${item._typeLabel || 'Artista'}</span>
-                ${isAdded ? '<span style="font-size:0.7rem;color:var(--accent-red);font-weight:700;flex-shrink:0;">✓</span>' : ''}
+                ${isAdded ? '<span style="font-size:0.7rem;color:var(--accent-red);font-weight:700;flex-shrink:0;"><span class="icon icon-check" aria-hidden="true"></span></span>' : ''}
             </div>`;
     }).join('');
 }

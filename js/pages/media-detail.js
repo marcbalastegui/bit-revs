@@ -70,12 +70,12 @@ function renderDetail() {
 
     container.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; max-width:1100px; margin:0 auto 24px;">
-            <button class="album-review-btn" onclick="goBack()">← Volver</button>
+            <button class="album-review-btn has-chevron back" onclick="goBack()"><span class="icon icon-chevron-left" aria-hidden="true"></span>Volver</button>
             <div class="scenes-grid-selector" style="display:flex; gap:8px; align-items:center;">
                 <span style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted);">Columnas</span>
-                <button class="grid-size-btn active" data-cols="3" onclick="setGridCols(3)" title="3 columnas">▣▣▣</button>
-                <button class="grid-size-btn" data-cols="2" onclick="setGridCols(2)" title="2 columnas">▣▣</button>
-                <button class="grid-size-btn" data-cols="1" onclick="setGridCols(1)" title="1 columna">▣</button>
+                <button class="grid-size-btn active" data-cols="3" onclick="setGridCols(3)" title="3 columnas" aria-label="3 columnas"><span class="icon icon-cols-3" aria-hidden="true"></span></button>
+                <button class="grid-size-btn" data-cols="2" onclick="setGridCols(2)" title="2 columnas" aria-label="2 columnas"><span class="icon icon-cols-2" aria-hidden="true"></span></button>
+                <button class="grid-size-btn" data-cols="1" onclick="setGridCols(1)" title="1 columna" aria-label="1 columna"><span class="icon icon-cols-1" aria-hidden="true"></span></button>
             </div>
         </div>
         <div class="media-header-banner">
@@ -120,8 +120,8 @@ function renderScenes() {
             return `
                 <div class="scene-card">
                     <div class="scene-card-actions">
-                        <button class="action-btn btn-edit" onclick="event.stopPropagation(); editScene(${index})" title="Editar">✎</button>
-                        <button class="action-btn btn-delete" onclick="event.stopPropagation(); deleteScene(${index})" title="Borrar">✖</button>
+                        <button class="action-btn btn-edit" onclick="event.stopPropagation(); editScene(${index})" title="Editar"><span class="icon icon-pencil" aria-hidden="true"></span></button>
+                        <button class="action-btn btn-delete" onclick="event.stopPropagation(); deleteScene(${index})" title="Borrar"><span class="icon icon-x" aria-hidden="true"></span></button>
                     </div>
                     <div class="scene-quote" style="background:var(--bg-card);">
                         <div class="scene-quote-text" style="font-family:'${scene.font || 'Playfair Display'}', serif;">${esc(scene.text)}</div>
@@ -133,8 +133,8 @@ function renderScenes() {
                 <div class="scene-card">
                     <div class="scene-frame" style="position:relative;">
                         <div style="position:absolute; top:8px; right:8px; z-index:20; display:flex; gap:6px;">
-                            <button class="action-btn btn-edit" onclick="event.stopPropagation(); editScene(${index})" title="Editar">✎</button>
-                            <button class="action-btn btn-delete" onclick="event.stopPropagation(); deleteScene(${index})" title="Borrar">✖</button>
+                            <button class="action-btn btn-edit" onclick="event.stopPropagation(); editScene(${index})" title="Editar"><span class="icon icon-pencil" aria-hidden="true"></span></button>
+                            <button class="action-btn btn-delete" onclick="event.stopPropagation(); deleteScene(${index})" title="Borrar"><span class="icon icon-x" aria-hidden="true"></span></button>
                         </div>
                         <img src="${scene.image}" alt="Escena" style="pointer-events:none;">
                         ${scene.subtitle ? `<div class="scene-frame-subtitle">${esc(scene.subtitle)}</div>` : ''}

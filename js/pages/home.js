@@ -110,7 +110,7 @@ function showBackupReminder(totalItems) {
         <div class="backup-reminder" id="backup-reminder">
             <span>${last ? `Hace ${age} días de tu último backup.` : 'Todavía no has hecho ningún backup de tus reviews.'}</span>
             <a href="settings.html#sec-data" class="backup-reminder-link">Hacer backup</a>
-            <button type="button" class="backup-reminder-close" aria-label="Cerrar aviso">✕</button>
+            <button type="button" class="backup-reminder-close" aria-label="Cerrar aviso"><span class="icon icon-x" aria-hidden="true"></span></button>
         </div>`);
     document.querySelector('.backup-reminder-close').addEventListener('click', () => {
         document.getElementById('backup-reminder')?.remove();
@@ -197,7 +197,9 @@ function showHomeTip() {
         box.querySelector('.home-tip-visual').innerHTML = tip.visual ? tip.visual() : '';
         const link = box.querySelector('.home-tip-link');
         link.href = tip.href;
-        link.textContent = tip.cta + ' →';
+        link.textContent = tip.cta + ' ';
+        link.insertAdjacentHTML('beforeend', '<span class="icon icon-chevron-right" aria-hidden="true"></span>');
+        link.classList.add('has-chevron');
         box.querySelector('.home-tip-count').textContent = `${index + 1}/${HOME_TIPS.length}`;
     };
 
@@ -211,9 +213,9 @@ function showHomeTip() {
                 <a class="home-tip-link" href="#"></a>
             </div>
             <div class="home-tip-actions">
-                <button type="button" class="home-tip-btn" data-step="-1" aria-label="Consejo anterior">‹</button>
-                <button type="button" class="home-tip-btn" data-step="1" aria-label="Siguiente consejo">›</button>
-                <button type="button" class="home-tip-btn" data-close aria-label="Cerrar consejos">✕</button>
+                <button type="button" class="home-tip-btn" data-step="-1" aria-label="Consejo anterior"><span class="icon icon-chevron-left" aria-hidden="true"></span></button>
+                <button type="button" class="home-tip-btn" data-step="1" aria-label="Siguiente consejo"><span class="icon icon-chevron-right" aria-hidden="true"></span></button>
+                <button type="button" class="home-tip-btn" data-close aria-label="Cerrar consejos"><span class="icon icon-x" aria-hidden="true"></span></button>
             </div>
         </aside>`);
     const box = document.getElementById('home-tip');

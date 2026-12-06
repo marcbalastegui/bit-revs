@@ -242,7 +242,7 @@ function sectionTitle(text) {
 function statCell(label, value, isWinner) {
     return `
         <div class="compare-cell${isWinner ? ' winner' : ''}">
-            <span class="compare-winner-badge" style="visibility:${isWinner ? 'visible' : 'hidden'};">▲ Mejor</span>
+            <span class="compare-winner-badge" style="visibility:${isWinner ? 'visible' : 'hidden'};"><span class="icon icon-caret-up" aria-hidden="true"></span> Mejor</span>
             <div class="compare-stat-label">${label}</div>
             <div class="compare-stat-value accent">${value ?? '–'}</div>
         </div>`;
@@ -250,11 +250,11 @@ function statCell(label, value, isWinner) {
 
 function bestAlbumCell(album, other) {
     const isWinner = album && other ? parseFloat(album.rating) > parseFloat(other.rating) : !!album;
-    if (!album) return `<div class="compare-cell"><span class="compare-winner-badge" style="visibility:hidden;">▲ Mejor</span><div class="compare-stat-label">Mejor álbum</div><div style="color:var(--text-muted);">Sin álbumes</div></div>`;
+    if (!album) return `<div class="compare-cell"><span class="compare-winner-badge" style="visibility:hidden;"><span class="icon icon-caret-up" aria-hidden="true"></span> Mejor</span><div class="compare-stat-label">Mejor álbum</div><div style="color:var(--text-muted);">Sin álbumes</div></div>`;
     const color = getColorByRating(album.rating);
     return `
         <div class="compare-cell${isWinner ? ' winner' : ''}">
-            <span class="compare-winner-badge" style="visibility:${isWinner ? 'visible' : 'hidden'};">▲ Mejor</span>
+            <span class="compare-winner-badge" style="visibility:${isWinner ? 'visible' : 'hidden'};"><span class="icon icon-caret-up" aria-hidden="true"></span> Mejor</span>
             <div class="compare-stat-label">Mejor álbum</div>
             <div class="compare-track-item" style="gap:10px;">
                 <img src="${album.coverBase64 || ''}" alt="${esc(album.title)}" onerror="this.style.display='none'" loading="lazy"
@@ -271,11 +271,11 @@ function bestAlbumCell(album, other) {
 function worstAlbumCell(album, other) {
     // "Ganador" = el que tiene el peor álbum menos malo (nota más alta)
     const isWinner = album && other ? parseFloat(album.rating) > parseFloat(other.rating) : !!album;
-    if (!album) return `<div class="compare-cell"><span class="compare-winner-badge" style="visibility:hidden;">▲ Mejor</span><div class="compare-stat-label">Peor álbum</div><div style="color:var(--text-muted);">Sin álbumes</div></div>`;
+    if (!album) return `<div class="compare-cell"><span class="compare-winner-badge" style="visibility:hidden;"><span class="icon icon-caret-up" aria-hidden="true"></span> Mejor</span><div class="compare-stat-label">Peor álbum</div><div style="color:var(--text-muted);">Sin álbumes</div></div>`;
     const color = getColorByRating(album.rating);
     return `
         <div class="compare-cell${isWinner ? ' winner' : ''}">
-            <span class="compare-winner-badge" style="visibility:${isWinner ? 'visible' : 'hidden'};">▲ Mejor</span>
+            <span class="compare-winner-badge" style="visibility:${isWinner ? 'visible' : 'hidden'};"><span class="icon icon-caret-up" aria-hidden="true"></span> Mejor</span>
             <div class="compare-stat-label">Peor álbum</div>
             <div class="compare-track-item" style="gap:10px;">
                 <img src="${album.coverBase64 || ''}" alt="${esc(album.title)}" onerror="this.style.display='none'" loading="lazy"
@@ -291,11 +291,11 @@ function worstAlbumCell(album, other) {
 
 function bestTrackCell(track, other) {
     const isWinner = track && other ? parseFloat(track.rating) > parseFloat(other.rating) : !!track;
-    if (!track) return `<div class="compare-cell"><span class="compare-winner-badge" style="visibility:hidden;">▲ Mejor</span><div class="compare-stat-label">Mejor canción</div><div style="color:var(--text-muted);">Sin canciones</div></div>`;
+    if (!track) return `<div class="compare-cell"><span class="compare-winner-badge" style="visibility:hidden;"><span class="icon icon-caret-up" aria-hidden="true"></span> Mejor</span><div class="compare-stat-label">Mejor canción</div><div style="color:var(--text-muted);">Sin canciones</div></div>`;
     const color = getColorByRating(track.rating);
     return `
         <div class="compare-cell${isWinner ? ' winner' : ''}">
-            <span class="compare-winner-badge" style="visibility:${isWinner ? 'visible' : 'hidden'};">▲ Mejor</span>
+            <span class="compare-winner-badge" style="visibility:${isWinner ? 'visible' : 'hidden'};"><span class="icon icon-caret-up" aria-hidden="true"></span> Mejor</span>
             <div class="compare-stat-label">Mejor canción</div>
             <div class="compare-track-item">
                 <div class="compare-track-info">

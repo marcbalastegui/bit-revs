@@ -80,7 +80,7 @@ function albumFactorsHtml() {
     const inputs = active.map(f => {
         const v = values[f.id];
         const removable = f.scope === 'selected'
-            ? `<button type="button" class="album-factor-remove" onclick="removeAlbumFactor('${f.id}')" title="Quitar de este álbum" aria-label="Quitar ${esc(f.name)} de este álbum">✕</button>` : '';
+            ? `<button type="button" class="album-factor-remove" onclick="removeAlbumFactor('${f.id}')" title="Quitar de este álbum" aria-label="Quitar ${esc(f.name)} de este álbum"><span class="icon icon-x" aria-hidden="true"></span></button>` : '';
         return `
             <label class="album-factor">
                 <span class="album-factor-name">${esc(f.name)} <small>${f.weight}%</small></span>
@@ -262,8 +262,8 @@ function renderAlbumContent() {
         const trackHasReview = track.review && track.review.length > 0;
         const artistDisplay  = buildTrackArtistDisplay(track);
         const dragHandle     = isSorted
-            ? `<span class="drag-handle" style="opacity:0.2;cursor:default;" title="Desactiva el orden por nota para reordenar">⠿</span>`
-            : `<span class="drag-handle" title="Arrastra para reordenar">⠿</span>`;
+            ? `<span class="drag-handle" style="opacity:0.2;cursor:default;" title="Desactiva el orden por nota para reordenar"><span class="icon icon-grip" aria-hidden="true"></span></span>`
+            : `<span class="drag-handle" title="Arrastra para reordenar"><span class="icon icon-grip" aria-hidden="true"></span></span>`;
         const isPerfect   = !track.isInterlude && parseFloat(track.rating) >= 9.99;
         const favBtnHtml  = isPerfect
             ? `<button class="track-fav-btn${track.favorite ? ' active' : ''}" onclick="toggleTrackFavorite(${realIndex})" title="${track.favorite ? 'Quitar de favoritos' : 'Marcar como favorito'}">${starSVG(!!track.favorite)}</button>`
@@ -279,8 +279,8 @@ function renderAlbumContent() {
                 <div class="track-actions">
                     <button class="track-review-btn${trackHasReview ? ' has-review' : ''}" onclick="openReview('track', ${realIndex})" title="${trackHasReview ? 'Ver review' : 'Escribir review'}">${reviewPenSVG(trackHasReview)}</button>
                     <button class="track-credits-btn track-review-btn" onclick="openCredits('track', ${realIndex})" title="Créditos">${creditsSVG(false)}</button>
-                    <button class="track-btn edit"   onclick="editTrack(${realIndex})"   title="Editar">✎</button>
-                    <button class="track-btn delete" onclick="deleteTrack(${realIndex})" title="Borrar">✖</button>
+                    <button class="track-btn edit"   onclick="editTrack(${realIndex})"   title="Editar" aria-label="Editar"><span class="icon icon-pencil" aria-hidden="true"></span></button>
+                    <button class="track-btn delete" onclick="deleteTrack(${realIndex})" title="Borrar" aria-label="Borrar"><span class="icon icon-x" aria-hidden="true"></span></button>
                 </div>
                 ${favBtnHtml}
                 <span class="${badgeClass}" style="background-color: ${trackColor}; font-size: ${track.isInterlude ? '0.7rem' : '1rem'}">${displayRating}</span>
@@ -377,7 +377,7 @@ function renderCreditsModal(target, editMode) {
         // VISTA DE SOLO LECTURA
         body.innerHTML = `
             <div class="credits-view">
-                <button class="credits-edit-trigger" id="btn-credits-edit" title="Editar créditos">✎</button>
+                <button class="credits-edit-trigger" id="btn-credits-edit" title="Editar créditos" aria-label="Editar créditos"><span class="icon icon-pencil" aria-hidden="true"></span></button>
                 <div class="credits-view-row">
                     ${credits.produced ? `
                         <div class="credits-view-item">
@@ -480,7 +480,7 @@ function renderReviewEditor() {
         wrapper.className = 'review-block-wrapper';
         const deleteBtn = document.createElement('button');
         deleteBtn.className = 'review-block-delete';
-        deleteBtn.innerHTML = '✖';
+        deleteBtn.innerHTML = '<span class="icon icon-x" aria-hidden="true"></span>';
         deleteBtn.addEventListener('click', () => {
             if (reviewBlocks.length === 1) { reviewBlocks[0].content = ''; renderReviewEditor(); return; }
             reviewBlocks.splice(i, 1);
@@ -503,7 +503,7 @@ function renderReviewEditor() {
         insertBar.className = 'review-insert-bar';
         insertBar.innerHTML = `
             <button class="review-insert-btn" data-type="text" data-after="${i}">+ Texto</button>
-            <button class="review-insert-btn lyrics" data-type="lyrics" data-after="${i}">♪ Lyrics</button>
+            <button class="review-insert-btn lyrics" data-type="lyrics" data-after="${i}"><span class="icon icon-music" aria-hidden="true"></span> Lyrics</button>
         `;
         insertBar.querySelectorAll('.review-insert-btn').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -617,7 +617,7 @@ function buildRatingHistoryHtml() {
                 <div style="position:relative; margin-left:auto;">
                     <button class="history-dots-btn" data-idx="${idx}"
                         style="background:none; border:1px solid var(--border-color); border-radius:8px; padding:3px 9px; cursor:pointer; font-size:0.85rem; font-weight:900; color:var(--text-muted); font-family:'Inter',sans-serif; line-height:1; transition:all 0.15s;"
-                        onmouseover="this.style.background='var(--bg-secondary)'" onmouseout="this.style.background='none'">···</button>
+                        onmouseover="this.style.background='var(--bg-secondary)'" onmouseout="this.style.background='none'" aria-label="Ver canción modificada"><span class="icon icon-dots" aria-hidden="true"></span></button>
                     <div class="history-popover hidden" id="popover-${idx}"
                         style="position:absolute; right:0; top:calc(100% + 6px); background:var(--bg-card); border:1px solid var(--border-color); border-radius:12px; padding:14px 16px; box-shadow:0 8px 24px rgba(0,0,0,0.1); z-index:100; min-width:220px; white-space:nowrap;">
                         <div style="font-size:0.7rem; font-weight:800; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:10px;">Canción modificada</div>

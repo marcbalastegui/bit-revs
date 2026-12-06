@@ -47,10 +47,10 @@
         <input type="file" id="input-banner" accept="image/*" style="display:none;">
 
         <div class="collection-detail-actions">
-            <button onclick="backToList()" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:0.88rem;font-weight:700;font-family:'Inter',sans-serif;padding:0;display:flex;align-items:center;gap:4px;transition:color 0.2s;" onmouseover="this.style.color='var(--accent-red)'" onmouseout="this.style.color='var(--text-muted)'">← Volver</button>
+            <button onclick="backToList()" class="has-chevron back" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:0.88rem;font-weight:700;font-family:'Inter',sans-serif;padding:0;display:flex;align-items:center;gap:4px;transition:color 0.2s;" onmouseover="this.style.color='var(--accent-red)'" onmouseout="this.style.color='var(--text-muted)'"><span class="icon icon-chevron-left" aria-hidden="true"></span>Volver</button>
             <div style="display:flex;gap:10px;align-items:center;">
                 <button class="album-review-btn" id="btn-add-to-collection">+ Añadir</button>
-                <button class="album-review-btn" id="btn-edit-collection">✎ Editar</button>
+                <button class="album-review-btn" id="btn-edit-collection"><span class="icon icon-pencil" aria-hidden="true"></span> Editar</button>
             </div>
         </div>
 

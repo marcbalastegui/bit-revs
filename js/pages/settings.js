@@ -187,7 +187,7 @@ function renderFactors() {
                 <option value="all"${f.scope !== 'selected' ? ' selected' : ''}>Todos los álbumes</option>
                 <option value="selected"${f.scope === 'selected' ? ' selected' : ''}>Solo algunos álbumes</option>
             </select>
-            <button type="button" class="factor-delete" title="Borrar factor" aria-label="Borrar factor">✕</button>
+            <button type="button" class="factor-delete" title="Borrar factor" aria-label="Borrar factor"><span class="icon icon-x" aria-hidden="true"></span></button>
         </div>`).join('');
 
     const update = async (i, patch) => {
@@ -447,8 +447,8 @@ function renderHomeSections() {
                 <span>${esc(names[s.id] || s.id)}</span>
             </label>
             <div class="home-section-move">
-                <button type="button" data-move="-1" title="Subir" aria-label="Subir"${i === 0 ? ' disabled' : ''}>↑</button>
-                <button type="button" data-move="1" title="Bajar" aria-label="Bajar"${i === sections.length - 1 ? ' disabled' : ''}>↓</button>
+                <button type="button" data-move="-1" title="Subir" aria-label="Subir"${i === 0 ? ' disabled' : ''}><span class="icon icon-arrow-up" aria-hidden="true"></span></button>
+                <button type="button" data-move="1" title="Bajar" aria-label="Bajar"${i === sections.length - 1 ? ' disabled' : ''}><span class="icon icon-arrow-down" aria-hidden="true"></span></button>
             </div>
         </div>`).join('');
 

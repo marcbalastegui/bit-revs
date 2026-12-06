@@ -219,7 +219,7 @@ function renderComparison(a, b) {
         ${statCell('Consistencia (desviación)', formatRating(devA), devA < devB && devA !== devB)}
         ${statCell('Consistencia (desviación)', formatRating(devB), devB < devA && devA !== devB)}
     </div>`;
-    html += `<p style="font-size:0.75rem; color:var(--text-muted); margin-top:6px; margin-bottom:12px;">▲ Mejor = menor desviación (notas más consistentes entre canciones)</p>`;
+    html += `<p style="font-size:0.75rem; color:var(--text-muted); margin-top:6px; margin-bottom:12px;"><span class="icon icon-caret-up" aria-hidden="true"></span> Mejor = menor desviación (notas más consistentes entre canciones)</p>`;
     html += `<div class="compare-row" style="margin-top:6px;">
         ${statCell('Racha máxima ≥ 7', `${streakA}%`, streakA > streakB)}
         ${statCell('Racha máxima ≥ 7', `${streakB}%`, streakB > streakA)}
@@ -282,7 +282,7 @@ function sectionTitle(text) {
 }
 
 function winnerBadgeHtml(isWinner) {
-    return `<span class="compare-winner-badge" style="visibility:${isWinner ? 'visible' : 'hidden'}">▲ Mejor</span>`;
+    return `<span class="compare-winner-badge" style="visibility:${isWinner ? 'visible' : 'hidden'}"><span class="icon icon-caret-up" aria-hidden="true"></span> Mejor</span>`;
 }
 
 function statCell(label, value, isWinner) {

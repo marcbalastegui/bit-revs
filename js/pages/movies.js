@@ -525,8 +525,8 @@ function renderMediaGrid(items, sort) {
                 <div></div><div></div><div></div>
             </div>
             <div class="card-actions">
-                <button class="action-btn btn-edit" onclick="editMedia(event, ${item.id})">✎</button>
-                <button class="action-btn btn-delete" onclick="deleteMedia(event, ${item.id})">✖</button>
+                <button class="action-btn btn-edit" onclick="editMedia(event, ${item.id})"><span class="icon icon-pencil" aria-hidden="true"></span></button>
+                <button class="action-btn btn-delete" onclick="deleteMedia(event, ${item.id})"><span class="icon icon-x" aria-hidden="true"></span></button>
             </div>
             <div class="cover-container vertical"><img src="${item.coverBase64 || ''}" alt="${esc(item.title)}"></div>
             <span class="card-mini-badge" style="background-color:${badgeColor};">${formatRating(item.rating)}</span>
@@ -542,7 +542,7 @@ function renderMediaGrid(items, sort) {
                 ${movieCardExtras(item)}
                 <button class="cf-details" onclick="openDetails(event, ${item.id})"
                     style="margin-top:8px;background:${hasDetails ? 'rgba(230,57,70,0.08)' : 'var(--bg-secondary)'};border:1px solid ${hasDetails ? 'rgba(230,57,70,0.3)' : 'var(--border-color)'};color:${hasDetails ? 'var(--accent-red)' : 'var(--text-muted)'};padding:4px 10px;border-radius:8px;font-size:0.72rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:all 0.2s;">
-                    ${hasDetails ? '★ Ver detalles' : '+ Más detalles'}
+                    ${hasDetails ? '<span class="icon icon-star-filled" aria-hidden="true"></span> Ver detalles' : '+ Más detalles'}
                 </button>
             </div>
         `;

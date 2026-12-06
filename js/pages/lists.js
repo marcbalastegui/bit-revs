@@ -51,7 +51,7 @@ function renderListsSidebar() {
     }
     container.innerHTML = allLists.map(list => `
         <div class="list-sidebar-item${list.id === currentListId ? ' active' : ''}" data-id="${list.id}">
-            <span class="list-sidebar-name">${list.isTop ? '▲ ' : ''}${esc(list.name)}</span>
+            <span class="list-sidebar-name">${list.isTop ? '<span class="icon icon-caret-up" aria-hidden="true"></span> ' : ''}${esc(list.name)}</span>
             <span class="list-sidebar-count">${(list.items || []).length}</span>
         </div>`).join('');
 
@@ -83,7 +83,7 @@ function renderListDetail(list) {
     const topBadge = list.isTop
         ? `<span style="display:inline-block; margin-left:8px; padding:2px 8px; border-radius:20px; background:var(--accent-red); color:white; font-size:0.7rem; font-weight:800; letter-spacing:0.5px; vertical-align:middle;">TOP</span>`
         : '';
-    const typePill = `<span style="display:inline-block; margin-top:6px; padding:2px 9px; border-radius:20px; background:var(--bg-secondary); border:1px solid var(--border-color); font-size:0.72rem; font-weight:700; color:var(--text-muted);">${isTrack ? '🎵 Canciones' : '💿 Álbumes'}</span>`;
+    const typePill = `<span style="display:inline-block; margin-top:6px; padding:2px 9px; border-radius:20px; background:var(--bg-secondary); border:1px solid var(--border-color); font-size:0.72rem; font-weight:700; color:var(--text-muted);">${isTrack ? '<span class="icon icon-music" aria-hidden="true"></span> Canciones' : '<span class="icon icon-album" aria-hidden="true"></span> Álbumes'}</span>`;
 
     let itemsHtml;
     if (isTrack) {
@@ -105,7 +105,7 @@ function renderListDetail(list) {
                             <div class="list-row-meta">${esc(album?.artist || '')} · ${esc(album?.title || '')}</div>
                         </div>
                         <span class="rating-badge" style="background:${badgeColor}; font-size:0.85rem;">${formatRating(ref.trackRating) || '–'}</span>
-                        <button class="list-row-remove" data-idx="${idx}" title="Quitar de la lista">✖</button>
+                        <button class="list-row-remove" data-idx="${idx}" title="Quitar de la lista"><span class="icon icon-x" aria-hidden="true"></span></button>
                     </div>`;
             }).join('');
     } else {
@@ -126,7 +126,7 @@ function renderListDetail(list) {
                             <div class="list-row-meta">${esc(item.artist || item.director || '')} · ${item.year || ''} · <span style="font-size:0.75rem; opacity:0.7;">${item._label}</span></div>
                         </div>
                         <span class="rating-badge" style="background:${badgeColor}; font-size:0.85rem;">${rating || '–'}</span>
-                        <button class="list-row-remove" data-idx="${idx}" title="Quitar de la lista">✖</button>
+                        <button class="list-row-remove" data-idx="${idx}" title="Quitar de la lista"><span class="icon icon-x" aria-hidden="true"></span></button>
                     </div>`;
             }).join('');
     }
@@ -143,8 +143,8 @@ function renderListDetail(list) {
             </div>
             <div style="display:flex; gap:8px;">
                 <button class="save-btn" id="btn-add-item">+ Añadir</button>
-                <button class="action-btn btn-edit" id="btn-edit-list" title="Editar lista">✎</button>
-                <button class="action-btn btn-delete" id="btn-delete-list" title="Borrar lista">✖</button>
+                <button class="action-btn btn-edit" id="btn-edit-list" title="Editar lista"><span class="icon icon-pencil" aria-hidden="true"></span></button>
+                <button class="action-btn btn-delete" id="btn-delete-list" title="Borrar lista"><span class="icon icon-x" aria-hidden="true"></span></button>
             </div>
         </div>
         <div id="list-items-container">${itemsHtml}</div>`;
@@ -349,7 +349,7 @@ function renderAddItemResults() {
                     allLists = await getAllListsFromDB();
                     renderListsSidebar();
                 }
-                row.querySelector('button').textContent = '✔ Añadido';
+                row.querySelector('button').innerHTML = '<span class="icon icon-check" aria-hidden="true"></span> Añadido';
                 row.querySelector('button').disabled = true;
             });
         });
@@ -401,7 +401,7 @@ function renderAddItemResults() {
                 allLists = await getAllListsFromDB();
                 renderListsSidebar();
             }
-            row.querySelector('button').textContent = '✔ Añadido';
+            row.querySelector('button').innerHTML = '<span class="icon icon-check" aria-hidden="true"></span> Añadido';
             row.querySelector('button').disabled = true;
         });
     });

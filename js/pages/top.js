@@ -163,8 +163,8 @@ function renderRanking(tracks, filterQuery) {
         const movement = calcMovement(track._uid, globalRank);
 
         let arrowHtml = '<span class="top-arrow"></span>';
-        if (movement === 'up')   arrowHtml = '<span class="top-arrow up">▲</span>';
-        if (movement === 'down') arrowHtml = '<span class="top-arrow down">▼</span>';
+        if (movement === 'up')   arrowHtml = '<span class="top-arrow up"><span class="icon icon-caret-up" aria-hidden="true"></span></span>';
+        if (movement === 'down') arrowHtml = '<span class="top-arrow down"><span class="icon icon-caret-down" aria-hidden="true"></span></span>';
         if (movement === 'new')  arrowHtml = '<span class="top-arrow new">NEW</span>';
 
         const badgeColor    = typeof getColorByRating === 'function' ? getColorByRating(track.rating) : '#666';
@@ -209,7 +209,7 @@ function updateDirButton() {
         btn.style.visibility = 'hidden';
     } else {
         btn.style.visibility = 'visible';
-        btn.textContent = tiebreakerDir === 'asc' ? '↓' : '↑';
+        btn.innerHTML = tiebreakerDir === 'asc' ? '<span class="icon icon-arrow-down" aria-hidden="true"></span>' : '<span class="icon icon-arrow-up" aria-hidden="true"></span>';
         btn.title = tiebreakerDir === 'asc' ? 'Orden ascendente (A→Z / primero→último)' : 'Orden descendente (Z→A / último→primero)';
     }
 }
