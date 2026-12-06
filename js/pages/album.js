@@ -66,6 +66,22 @@ function recalculateAlbumRating(recordHistory = false, trackChange = null) {
     currentAlbum.rating = newRating;
 }
 
+// ── REPRODUCCIONES DE SPOTIFY (historial importado desde el menú de Spotify) ──
+function albumSpotifyStatsHtml() {
+    const st = currentAlbum.spotifyStats;
+    if (!st || !st.plays) return '';
+    const parts = [
+        `<strong>${Number(st.plays).toLocaleString('es-ES')}</strong> reproducciones`,
+        `${formatPlayTime(st.msPlayed)} escuchadas`,
+    ];
+    if (st.firstPlayed) parts.push(`primera vez ${formatShortDate(st.firstPlayed)}`);
+    if (st.lastPlayed)  parts.push(`última ${formatShortDate(st.lastPlayed)}`);
+    return `<div class="album-spotify-stats" title="Según tu historial de Spotify">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 10.3c3-1 6.2-1 9.2.2"/><path d="M8 13.4c2.5-.8 5-.8 7.4.1"/><path d="M8.6 16.3c1.8-.5 3.6-.5 5.3.1"/></svg>
+        <span>${parts.join(' · ')}</span>
+    </div>`;
+}
+
 // ── FACTORES PERSONALIZADOS (Ajustes → Nota del álbum) ───────────────────
 // album.factors = { [idFactor]: nota 0-10 | null (activado en este álbum pero sin nota) }
 function albumFactorsHtml() {
@@ -274,7 +290,7 @@ function renderAlbumContent() {
                 ${dragHandle}
                 <div class="track-info">
                     <h4>${esc(track.title)}</h4>
-                    <p>${artistDisplay}</p>
+                    <p>${artistDisplay}${track.plays ? `<span class="track-plays" title="${formatPlayTime(track.msPlayed)} en Spotify">${artistDisplay ? ' · ' : ''}${Number(track.plays).toLocaleString('es-ES')} repr.</span>` : ''}</p>
                 </div>
                 <div class="track-actions">
                     <button class="track-review-btn${trackHasReview ? ' has-review' : ''}" onclick="openReview('track', ${realIndex})" title="${trackHasReview ? 'Ver review' : 'Escribir review'}">${reviewPenSVG(trackHasReview)}</button>
@@ -313,6 +329,7 @@ function renderAlbumContent() {
                         ${creditsSVG(albumHasCredits)} ${albumHasCredits ? 'Créditos' : 'Créditos'}
                     </button>
                 </div>
+                ${albumSpotifyStatsHtml()}
                 ${albumFactorsHtml()}
             </div>
         </div>

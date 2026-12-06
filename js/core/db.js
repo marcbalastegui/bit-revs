@@ -442,6 +442,16 @@ function albumTrackExtremes(album) {
     return { best: byRating[0], worst: byRating[byRating.length - 1] };
 }
 
+// Reproducciones de Spotify (historial importado): "412 · 23 h", "38 · 52 min"
+function formatPlayTime(ms) {
+    const min = Math.round((ms || 0) / 60000);
+    return min < 60 ? `${min} min` : `${Math.round(min / 60).toLocaleString('es-ES')} h`;
+}
+function formatPlays(stats) {
+    if (!stats || !stats.plays) return '';
+    return `${Number(stats.plays).toLocaleString('es-ES')} · ${formatPlayTime(stats.msPlayed)}`;
+}
+
 // Escucha del álbum según los días en que has cambiado notas de canciones (ratingHistory).
 // El día en que lo añadiste no cuenta: 1st listen = sin cambios en otro día,
 // 2nd listen = cambios en un segundo día (uno o varios ese mismo día), 3rd = en un tercero...

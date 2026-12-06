@@ -320,7 +320,7 @@ let cardKind = 'albums';
 // Ejemplos para la vista previa (no son datos tuyos)
 const CARD_SAMPLES = {
     albums: { title: 'Tu álbum', artist: 'Artista', year: 2024, type: 'Deluxe', genres: ['Rap', 'Soul'],
-              rating: 8.4, tracks: 12, best: ['Canción favorita', 10], worst: ['Interludio', 6], reviewDate: '2026-03-14', listen: '2nd listen',
+              rating: 8.4, tracks: 12, best: ['Canción favorita', 10], worst: ['Interludio', 6], reviewDate: '2026-03-14', listen: '2nd listen', plays: '412 · 23 h',
               cover: 'linear-gradient(135deg, #e63946 0%, #6d28d9 100%)' },
     movies: { title: 'Tu película', year: 2019, director: 'Directora', meta: 'Drama · 128 min', country: 'Japón',
               rating: 9, watchDate: '2026-01-20', actors: 'Actor Uno, Actriz Dos',
@@ -349,6 +349,7 @@ function cardPreviewHtml(kind) {
         if (on('trackCount')) extras.push(extra('Canciones', s.tracks));
         if (on('reviewDate')) extras.push(extra('Puntuado', formatShortDate(s.reviewDate)));
         if (on('listen'))     extras.push(extra('Escucha', s.listen));
+        if (on('plays'))      extras.push(extra('Reproducciones', s.plays));
     } else if (kind === 'movies') {
         info = `<p class="cf-year">${s.year}</p>
                 <p class="cf-director card-preview-sub">Dir. <strong>${esc(s.director)}</strong></p>
@@ -491,6 +492,16 @@ function renderDataRows() {
 }
 
 // ── DATOS: LETTERBOXD ─────────────────────────────────────────────────────
+function renderSpotifyHistory() {
+    const el   = document.getElementById('spotify-history-last');
+    const last = brSettings.get('spotifyHistory.lastImportAt');
+    if (!el) return;
+    if (!last) { el.textContent = 'Todavía no has importado tu historial.'; return; }
+    const days = Math.floor((Date.now() - new Date(last).getTime()) / 86400000);
+    el.textContent = `Última importación: ${new Date(last).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}` +
+        (days === 0 ? ' (hoy).' : ` (hace ${days} día${days !== 1 ? 's' : ''}).`);
+}
+
 function renderLetterboxd() {
     const el   = document.getElementById('letterboxd-last-import');
     const last = brSettings.get('letterboxd.lastImportAt');
@@ -767,6 +778,7 @@ function renderAll() {
     renderDataRows();
     renderLastBackup();
     renderLetterboxd();
+    renderSpotifyHistory();
     renderAccount();
 }
 
@@ -794,6 +806,7 @@ document.getElementById('btn-clear-local').addEventListener('click', clearLocalD
 document.getElementById('btn-reset-settings').addEventListener('click', resetSettings);
 document.getElementById('btn-logout').addEventListener('click', logout);
 document.getElementById('btn-letterboxd').addEventListener('click', () => window.openLetterboxdImport());
+document.getElementById('btn-spotify-history').addEventListener('click', () => window.openSpotifyImport());
 document.getElementById('btn-spotify').addEventListener('click', toggleSpotify);
 
 renderAll();
@@ -802,6 +815,7 @@ initSectionNav();
 // Al terminar una importación de Letterboxd, actualizar "Última importación"
 document.addEventListener('br-settings-changed', e => {
     if (e.detail && e.detail.path === 'letterboxd.lastImportAt') renderLetterboxd();
+    if (e.detail && e.detail.path === 'spotifyHistory.lastImportAt') renderSpotifyHistory();
 });
 
 // Si los ajustes de la nube eran distintos a los de este navegador, repintar con ellos
@@ -813,4 +827,12 @@ if (new URLSearchParams(window.location.search).get('letterboxd') === 'import') 
     const lbRow = document.getElementById('letterboxd');
     if (lbRow) lbRow.scrollIntoView({ block: 'center' });
     if (typeof window.openLetterboxdImport === 'function') window.openLetterboxdImport();
+}
+
+// Desde el menú de Spotify de la cabecera (settings.html?spotify=import), abrir el importador del historial
+if (new URLSearchParams(window.location.search).get('spotify') === 'import') {
+    history.replaceState(null, '', window.location.pathname + '#spotify-history');
+    const shRow = document.getElementById('spotify-history');
+    if (shRow) shRow.scrollIntoView({ block: 'center' });
+    if (typeof window.openSpotifyImport === 'function') window.openSpotifyImport();
 }

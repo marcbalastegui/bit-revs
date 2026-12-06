@@ -128,6 +128,17 @@
                 </div>
                 <div class="settings-rows" id="rows-letterboxd"></div>
 
+                <div class="settings-row" id="spotify-history">
+                    <div class="settings-row-text">
+                        <div class="settings-row-label">Importar historial de Spotify</div>
+                        <div class="settings-row-desc">Reproducciones y minutos de cada álbum y canción, desde tu historial de streaming ampliado.</div>
+                        <div class="settings-row-desc" id="spotify-history-last"></div>
+                    </div>
+                    <div class="settings-row-control">
+                        <button type="button" class="secondary-btn" id="btn-spotify-history">Importar</button>
+                    </div>
+                </div>
+
                 <div class="settings-row">
                     <div class="settings-row-text">
                         <div class="settings-row-label">Optimizar imágenes</div>
@@ -210,6 +221,7 @@
 <script src="js/core/db.js"></script>
 <script src="js/spotify/spotify-auth.js"></script>
 <script src="js/pages/letterboxd-import.js"></script>
+<script src="js/spotify/history-import.js"></script>
 <script src="js/pages/settings.js"></script>
 </body>
 </html>

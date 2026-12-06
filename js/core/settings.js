@@ -47,6 +47,7 @@
                 ['trackCount', 'Número de canciones',           false],
                 ['reviewDate', 'Fecha de puntuación',           false],
                 ['listen',     'Escucha (1st, 2nd, 3rd listen)', false],
+                ['plays',      'Reproducciones en Spotify',     false],
             ],
         },
         movies: {
@@ -128,6 +129,9 @@
         backup: {
             lastBackupAt: null,                   // ISO de la última exportación
             reminderDays: 14,                     // 0 = sin aviso
+        },
+        spotifyHistory: {
+            lastImportAt: null,                   // ISO de la última importación del historial ampliado
         },
         letterboxd: {
             lastImportAt: null,                   // ISO de la última importación terminada

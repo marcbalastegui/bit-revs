@@ -297,9 +297,7 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
     async function runAction(action, btn) {
         if (action === 'import') {
             if (typeof window.openSpotifyImport === 'function') window.openSpotifyImport();
-            else if (typeof brAlert === 'function') {
-                await brAlert('El importador del historial de Spotify está en camino: llegará en cuanto revisemos el formato de tus archivos.', 'Importar datos de Spotify');
-            }
+            else window.location.href = 'settings.html?spotify=import';
         } else if (action === 'connect') {
             // El Redirect URI de Spotify es music.html: el login tiene que empezar allí
             if (typeof spotifyLogin === 'function' && /music\.html$/i.test(window.location.pathname)) spotifyLogin();

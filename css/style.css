@@ -1324,3 +1324,16 @@ div.album-tag {
 .has-chevron:hover .icon-chevron-right { transform: translateX(2px); }
 .has-chevron.back:hover .icon-chevron-left { transform: translateX(-2px); }
 .slider-arrow-btn .icon, .home-tip-btn .icon { width: 18px; height: 18px; }
+
+/* ── HISTORIAL DE SPOTIFY ─────────────────────────────────────────────── */
+.album-spotify-stats {
+    display: flex; align-items: center; gap: 8px; margin-top: 14px;
+    font-size: 0.85rem; color: var(--text-muted); font-weight: 500;
+}
+.album-spotify-stats svg { width: 16px; height: 16px; color: #1DB954; flex-shrink: 0; }
+.album-spotify-stats strong { color: var(--text-main); font-weight: 800; }
+.track-plays { font-size: 0.85em; color: var(--text-muted); white-space: nowrap; }
+.lb-item-rating.sh-plays { background: rgba(29,185,84,0.12); color: #1DB954; min-width: 0; padding: 2px 8px; }
+.lb-progress-bar.sh-progress-bar { background: #1DB954; }
+#sh-list .lb-item { grid-template-columns: 18px 1fr auto auto; }
+#sh-list .lb-item input { accent-color: #1DB954; }
