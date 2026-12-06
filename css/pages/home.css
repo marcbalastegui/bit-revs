@@ -100,9 +100,20 @@
 .home-section-header {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
+    align-items: center;
     margin-bottom: 20px;
 }
+
+.home-section-heading { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.home-section-icon {
+    width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--accent-red);
+    background: color-mix(in srgb, var(--accent-red) 12%, transparent);
+    transition: transform 0.25s ease;
+}
+.home-section-icon .icon { width: 22px; height: 22px; }
+.home-section:hover .home-section-icon { transform: rotate(-6deg) scale(1.05); }
 
 .home-section-title {
     font-size: 1.4rem;
@@ -389,20 +400,11 @@
     color: white;
 }
 
-.slider-arrow-btn {
-    width: 32px; height: 32px;
-    border-radius: 50%;
-    border: 1.5px solid var(--border-color);
-    background: var(--bg-secondary);
-    color: var(--text-main);
-    font-size: 1rem; font-weight: 700;
-    cursor: pointer; display: flex; align-items: center; justify-content: center;
-    transition: all 0.15s; flex-shrink: 0;
-}
-.slider-arrow-btn:hover:not(:disabled) { background: var(--text-main); color: var(--bg-primary); border-color: var(--text-main); }
-.slider-arrow-btn:disabled { opacity: 0.3; cursor: default; }
 
 @media (max-width: 768px) {
+    .home-section-heading { gap: 10px; }
+    .home-section-icon { width: 36px; height: 36px; border-radius: 10px; }
+    .home-section-icon .icon { width: 18px; height: 18px; }
     .home-hero { flex-direction: column; align-items: flex-start; padding: 40px 20px 40px; }
     .home-hero-stats { flex-direction: row; gap: 24px; }
     .hero-stat { text-align: left; }
