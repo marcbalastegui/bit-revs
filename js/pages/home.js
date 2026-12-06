@@ -235,6 +235,8 @@ async function loadHome() {
 
     const allReviews = [...albums, ...movies, ...series];
 
+    renderHeroWall([...albums, ...movies, ...series]);
+
     // ── HERO STATS ────────────────────────────────────────────────────────
     const heroStats = document.getElementById('hero-stats');
     if (heroStats) {
@@ -543,4 +545,30 @@ function renderTimeline(items, filter) {
     }).join('');
 
     container.innerHTML = `<div class="timeline-strip" id="timeline-strip">${html}</div>`;
+}
+
+// ── HERO: muro de portadas ────────────────────────────────────────────────
+// Portadas de álbumes, películas y series mezcladas, en filas que se desplazan
+// hacia la derecha sin fin. Solo decoración: baja opacidad y sin enlaces.
+function renderHeroWall(items) {
+    const wall = document.getElementById('hero-wall');
+    if (!wall) return;
+    const covers = items.map(i => i.coverBase64).filter(Boolean);
+    if (covers.length < 6) { wall.remove(); return; }
+
+    // Barajar (Fisher-Yates) para que cada visita se vea distinta
+    for (let i = covers.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [covers[i], covers[j]] = [covers[j], covers[i]];
+    }
+    const ROWS = 3, PER_ROW = 12;
+    const pick = covers.slice(0, ROWS * PER_ROW);
+    while (pick.length < ROWS * PER_ROW) pick.push(...covers.slice(0, ROWS * PER_ROW - pick.length));
+
+    wall.innerHTML = Array.from({ length: ROWS }, (_, r) => {
+        const row = pick.slice(r * PER_ROW, (r + 1) * PER_ROW);
+        const tiles = row.map(src => `<img src="${src}" alt="" draggable="false">`).join('');
+        // Dos copias seguidas: al llegar a la mitad, la animación vuelve al inicio sin salto
+        return `<div class="hero-wall-row" style="--wall-speed:${70 + r * 18}s"><div class="hero-wall-track">${tiles}${tiles}</div></div>`;
+    }).join('');
 }
