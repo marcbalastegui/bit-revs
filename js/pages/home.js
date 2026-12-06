@@ -373,6 +373,14 @@ async function loadHome() {
         });
     });
 
+    // Flechas: desplazan la tira casi una pantalla
+    const scrollTimeline = dir => {
+        const strip = document.getElementById('timeline-strip');
+        if (strip) strip.scrollBy({ left: dir * strip.clientWidth * 0.8, behavior: 'smooth' });
+    };
+    document.getElementById('btn-timeline-prev')?.addEventListener('click', () => scrollTimeline(-1));
+    document.getElementById('btn-timeline-next')?.addEventListener('click', () => scrollTimeline(1));
+
     // ── GÉNEROS MUSICALES ─────────────────────────────────────────────────
     const musicGenreCount = {};
     albums.forEach(a => {
@@ -493,6 +501,8 @@ loadHome();
 
 
 // ── TIMELINE ──────────────────────────────────────────────────────────────
+// Una sola fila deslizable, de lo más reciente a lo más antiguo, con un separador
+// vertical en cada mes (y el año cuando cambia). Ocupa siempre la misma altura.
 function renderTimeline(items, filter) {
     const container = document.getElementById('timeline-container');
     if (!container) return;
@@ -506,52 +516,45 @@ function renderTimeline(items, filter) {
         return;
     }
 
-    const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    const MONTHS      = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+    const MONTHS_LONG = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 
-    // Agrupar por año → mes
-    const grouped = {};
+    // Reviews de cada mes, para el tooltip del separador
+    const perMonth = {};
     items.forEach(item => {
-        const parts = item.reviewDate.split('-');
-        const year  = parts[0];
-        const month = parseInt(parts[1]) - 1;
-        if (!grouped[year]) grouped[year] = {};
-        if (!grouped[year][month]) grouped[year][month] = [];
-        grouped[year][month].push(item);
+        const ym = item.reviewDate.slice(0, 7);
+        perMonth[ym] = (perMonth[ym] || 0) + 1;
     });
 
-    const years = Object.keys(grouped).sort((a, b) => b - a);
-
-    container.innerHTML = years.map(year => {
-        const months = Object.keys(grouped[year]).sort((a, b) => b - a);
-        const monthsHtml = months.map(month => {
-            const monthItems = grouped[year][month];
-            const cardsHtml  = monthItems.map(item => {
-                const isVertical = item._type !== 'album';
-                const badgeColor = getColorByRating(item.rating);
-                const href = item._type === 'album'
-                    ? `album.html?id=${item.id}`
-                    : `media-detail.html?type=${item._type === 'movie' ? 'movies' : 'series'}&id=${item.id}`;
-                return `
-                    <div class="timeline-card${isVertical ? ' vertical' : ''}" onclick="window.location.href='${href}'">
-                        <img src="${item.coverBase64}" alt="${esc(item.title)}">
-                        <div class="timeline-card-info">
-                            <div class="timeline-card-title">${esc(item.title)}</div>
-                            <span class="timeline-card-badge" style="background:${badgeColor}">${formatRating(item.rating)}</span>
-                        </div>
-                    </div>`;
-            }).join('');
-
-            return `
-                <div class="timeline-month-group">
-                    <div class="timeline-month-label">${MONTHS[parseInt(month)]} · ${monthItems.length} review${monthItems.length !== 1 ? 's' : ''}</div>
-                    <div class="timeline-row">${cardsHtml}</div>
-                </div>`;
-        }).join('');
-
-        return `
-            <div class="timeline-year-group">
-                <div class="timeline-year-label">${year}</div>
-                ${monthsHtml}
+    let lastMonth = '', lastYear = '';
+    const html = items.map(item => {
+        const ym    = item.reviewDate.slice(0, 7);
+        const year  = ym.slice(0, 4);
+        const month = parseInt(ym.slice(5, 7)) - 1;
+        let sep = '';
+        if (ym !== lastMonth) {
+            const n = perMonth[ym];
+            const showYear = year !== lastYear;
+            sep = `<div class="timeline-sep${showYear ? ' with-year' : ''}" title="${MONTHS_LONG[month]} ${year} · ${n} review${n !== 1 ? 's' : ''}">
+                       <span>${MONTHS[month]}${showYear ? ` ${year}` : ''}</span>
+                   </div>`;
+            lastMonth = ym;
+            lastYear  = year;
+        }
+        const isVertical = item._type !== 'album';
+        const badgeColor = getColorByRating(item.rating);
+        const href = item._type === 'album'
+            ? `album.html?id=${item.id}`
+            : `media-detail.html?type=${item._type === 'movie' ? 'movies' : 'series'}&id=${item.id}`;
+        return `${sep}
+            <div class="timeline-card${isVertical ? ' vertical' : ''}" onclick="window.location.href='${href}'">
+                <img src="${item.coverBase64}" alt="${esc(item.title)}" loading="lazy">
+                <div class="timeline-card-info">
+                    <div class="timeline-card-title">${esc(item.title)}</div>
+                    <span class="timeline-card-badge" style="background:${badgeColor}">${formatRating(item.rating)}</span>
+                </div>
             </div>`;
     }).join('');
+
+    container.innerHTML = `<div class="timeline-strip" id="timeline-strip">${html}</div>`;
 }
