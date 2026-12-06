@@ -4,7 +4,6 @@
 // ── SLIDER DE ARTISTAS ─────────────────────────────────────────────────────
 let allTopArtists = [];
 let artistPage    = 0; // kept for compat but unused
-const ARTIST_SCROLL_PX = 800;
 
 async function renderArtistsPage() {
     const artistGrid = document.getElementById('grid-artists');
@@ -316,13 +315,6 @@ async function loadHome() {
     artistPage = 0;
     await renderArtistsPage();
 
-    document.getElementById('btn-artists-prev')?.addEventListener('click', () => {
-        document.getElementById('grid-artists')?.scrollBy({ left: -ARTIST_SCROLL_PX, behavior: 'smooth' });
-    });
-    document.getElementById('btn-artists-next')?.addEventListener('click', () => {
-        document.getElementById('grid-artists')?.scrollBy({ left: ARTIST_SCROLL_PX, behavior: 'smooth' });
-    });
-
     // ── DIRECTORES MEJOR VALORADOS ────────────────────────────────────────
     const directorStats = {};
     movies.forEach(movie => {
@@ -374,14 +366,6 @@ async function loadHome() {
             renderTimeline(filtered, type);
         });
     });
-
-    // Flechas: desplazan la tira casi una pantalla
-    const scrollTimeline = dir => {
-        const strip = document.getElementById('timeline-strip');
-        if (strip) strip.scrollBy({ left: dir * strip.clientWidth * 0.8, behavior: 'smooth' });
-    };
-    document.getElementById('btn-timeline-prev')?.addEventListener('click', () => scrollTimeline(-1));
-    document.getElementById('btn-timeline-next')?.addEventListener('click', () => scrollTimeline(1));
 
     // ── GÉNEROS MUSICALES ─────────────────────────────────────────────────
     const musicGenreCount = {};

@@ -188,7 +188,7 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
 // Arrastrar con el ratón cualquier fila horizontal (en móvil ya se desliza con el dedo).
 // Si se ha arrastrado, el clic que llega al soltar no abre la tarjeta.
 (function initDragScroll() {
-    const ROWS = '.home-scroll-grid, .profile-scroll-row, .timeline-row, [data-drag-scroll]';
+    const ROWS = '.home-scroll-grid, .profile-scroll-row, .timeline-strip, [data-drag-scroll]';
     let row = null, startX = 0, startLeft = 0, moved = false, swallowClick = false;
 
     document.addEventListener('mousedown', e => {
