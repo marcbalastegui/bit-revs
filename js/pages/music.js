@@ -318,15 +318,15 @@ function renderAlbums(albumsToRender, gridElement) {
 
         card.innerHTML = `
             <div class="card-actions">
-                <button class="action-btn btn-edit" onclick="editAlbum(event, ${album.id})" title="Editar">✎</button>
-                <button class="action-btn btn-delete" onclick="deleteAlbum(event, ${album.id})" title="Borrar">✖</button>
+                <button class="action-btn btn-edit" onclick="editAlbum(event, ${album.id})" title="Editar"><span class="icon icon-pencil" aria-hidden="true"></span></button>
+                <button class="action-btn btn-delete" onclick="deleteAlbum(event, ${album.id})" title="Borrar"><span class="icon icon-x" aria-hidden="true"></span></button>
                 <button class="action-btn" onclick="addAlbumToCollection(event, ${album.id})" title="Añadir a colección" style="background:rgba(100,100,100,0.8); font-size:0.7rem;">+C</button>
             </div>
             <button class="card-fav-btn cf-fav${isFav ? ' active' : ''}" data-id="${album.id}" onclick="toggleAlbumFavoriteCard(event, ${album.id})" title="${isFav ? 'Quitar de favoritos' : 'Añadir a favoritos'}">${heartSVG()}</button>
             <div class="cover-container">
                 ${album.coverBase64
                     ? `<img src="${album.coverBase64}" alt="${esc(album.title || 'Álbum')}" loading="lazy" onerror="this.style.display='none'; this.parentElement.classList.add('no-cover')">`
-                    : `<div class="cover-placeholder">🎵</div>`
+                    : `<div class="cover-placeholder"><span class="icon icon-album" aria-hidden="true"></span></div>`
                 }
             </div>
             <span class="card-mini-badge" style="background-color: ${badgeColor};">${displayRating}</span>
@@ -439,28 +439,16 @@ function updateSpotifyHeaderButton() {
     if (!btn) return;
     const connected = typeof isSpotifyConnected === 'function' && isSpotifyConnected();
     btn.classList.toggle('connected', connected);
-    btn.title = connected ? 'Conectado con Spotify' : 'Conectar Spotify';
+    btn.title = connected ? 'Spotify conectado' : 'Spotify';
 }
 
-const spotifyConnectBtn = document.getElementById('spotify-connect-btn');
-if (spotifyConnectBtn) {
-    spotifyConnectBtn.addEventListener('click', async () => {
-        const connected = typeof isSpotifyConnected === 'function' && isSpotifyConnected();
-        if (connected) {
-            const doDisconnect = typeof brConfirm === 'function'
-                ? await brConfirm('Se cerrará la conexión con tu cuenta de Spotify en este navegador.', 'Desconectar Spotify')
-                : confirm('¿Desconectar Spotify?');
-            if (doDisconnect) {
-                spotifyLogout();
-                updateSpotifyHeaderButton();
-                const spotifySuggestionsEl = document.getElementById('spotify-suggestions');
-                if (spotifySuggestionsEl) spotifySuggestionsEl.classList.add('hidden');
-            }
-        } else if (typeof spotifyLogin === 'function') {
-            spotifyLogin();
-        }
-    });
-}
+// El clic del botón lo gestiona el menú de la cabecera (bitrevs-ui.js).
+// Si desconectas desde ahí, esconder las sugerencias del modal.
+document.addEventListener('br-spotify-changed', () => {
+    updateSpotifyHeaderButton();
+    const spotifySuggestionsEl = document.getElementById('spotify-suggestions');
+    if (spotifySuggestionsEl) spotifySuggestionsEl.classList.add('hidden');
+});
 
 // ── Callback OAuth: si la URL trae ?code=..., completar el login ─────────
 (async () => {

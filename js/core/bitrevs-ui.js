@@ -263,15 +263,62 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
         return !!(localStorage.getItem('spotify_refresh_token') || localStorage.getItem('spotify_access_token'));
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-        const connected = spotifyIsConnected();
-        const existing  = document.getElementById('spotify-connect-btn');
+    const SPOTIFY_KEYS = ['spotify_code_verifier', 'spotify_auth_state', 'spotify_access_token',
+                          'spotify_refresh_token', 'spotify_expires_at'];
+    const icon = name => `<span class="icon icon-${name}" aria-hidden="true"></span>`;
 
-        if (existing) {
-            existing.classList.toggle('connected', connected);
-            existing.title = connected ? 'Spotify conectado' : 'Conectar Spotify';
-            return;
+    function refresh(btn) {
+        const connected = spotifyIsConnected();
+        btn.classList.toggle('connected', connected);
+        btn.title = connected ? 'Spotify conectado' : 'Spotify';
+    }
+
+    // Menú: importar datos (historial de reproducción) y conectar / desconectar la cuenta.
+    // Son cosas distintas: importar lee los archivos que exportas de Spotify; conectar usa su API.
+    function menuItems() {
+        const connected = spotifyIsConnected();
+        return `
+            <button type="button" role="menuitem" data-action="import">
+                ${icon('upload')}
+                <span class="spotify-menu-text">Importar datos<span class="spotify-menu-desc">Tu historial de reproducción</span></span>
+            </button>
+            <div class="spotify-menu-sep" role="separator"></div>
+            ${connected
+                ? `<button type="button" role="menuitem" data-action="disconnect" class="danger">
+                       ${icon('unlink')}
+                       <span class="spotify-menu-text">Desconectar cuenta<span class="spotify-menu-desc">Conectada en este navegador</span></span>
+                   </button>`
+                : `<button type="button" role="menuitem" data-action="connect">
+                       ${icon('link')}
+                       <span class="spotify-menu-text">Conectar cuenta de Spotify<span class="spotify-menu-desc">Sugerencias y portadas al añadir</span></span>
+                   </button>`}`;
+    }
+
+    async function runAction(action, btn) {
+        if (action === 'import') {
+            if (typeof window.openSpotifyImport === 'function') window.openSpotifyImport();
+            else if (typeof brAlert === 'function') {
+                await brAlert('El importador del historial de Spotify está en camino: llegará en cuanto revisemos el formato de tus archivos.', 'Importar datos de Spotify');
+            }
+        } else if (action === 'connect') {
+            // El Redirect URI de Spotify es music.html: el login tiene que empezar allí
+            if (typeof spotifyLogin === 'function' && /music\.html$/i.test(window.location.pathname)) spotifyLogin();
+            else window.location.href = 'music.html?spotify=connect';
+        } else if (action === 'disconnect') {
+            const ok = typeof brConfirm === 'function'
+                ? await brConfirm('Se cerrará la conexión con tu cuenta de Spotify en este navegador.', 'Desconectar Spotify')
+                : confirm('¿Desconectar Spotify?');
+            if (!ok) return;
+            if (typeof spotifyLogout === 'function') spotifyLogout();
+            else SPOTIFY_KEYS.forEach(k => localStorage.removeItem(k));
+            refresh(btn);
+            document.dispatchEvent(new CustomEvent('br-spotify-changed', { detail: { connected: false } }));
         }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const existing = document.getElementById('spotify-connect-btn');
+        if (existing) { refresh(existing); return; }
 
         const headerRight = document.querySelector('.header-right');
         if (!headerRight) return;
@@ -279,15 +326,39 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.id = 'spotify-connect-btn';
-        btn.className = 'spotify-connect-btn' + (connected ? ' connected' : '');
-        btn.title = connected ? 'Spotify conectado' : 'Conectar Spotify';
+        btn.className = 'spotify-connect-btn';
         btn.innerHTML = SPOTIFY_SVG;
-        btn.addEventListener('click', () => { window.location.href = 'music.html'; });
+        btn.setAttribute('aria-haspopup', 'menu');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-label', 'Spotify');
+        refresh(btn);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'spotify-menu';
+        const list = document.createElement('div');
+        list.className = 'spotify-menu-list';
+        list.setAttribute('role', 'menu');
+        wrap.append(btn, list);
+
+        const setOpen = open => {
+            if (open) list.innerHTML = menuItems();
+            wrap.classList.toggle('open', open);
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+        btn.addEventListener('click', e => { e.stopPropagation(); setOpen(!wrap.classList.contains('open')); });
+        list.addEventListener('click', e => {
+            const item = e.target.closest('button[data-action]');
+            if (!item) return;
+            setOpen(false);
+            runAction(item.dataset.action, btn);
+        });
+        document.addEventListener('click', e => { if (!wrap.contains(e.target)) setOpen(false); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
 
         const avatarEl = headerRight.querySelector('.header-avatar');
         const avatar   = avatarEl ? (avatarEl.closest('.avatar-menu') || avatarEl) : null;
-        if (avatar) headerRight.insertBefore(btn, avatar);
-        else headerRight.appendChild(btn);
+        if (avatar) headerRight.insertBefore(wrap, avatar);
+        else headerRight.appendChild(wrap);
     });
 })();
 
@@ -350,7 +421,8 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
         document.addEventListener('br-settings-changed', () => refresh(btn));
 
         // Justo antes del de Spotify (o del avatar si aún no está): Letterboxd · Spotify · avatar
-        const spotify  = document.getElementById('spotify-connect-btn');
+        const spotifyBtn = document.getElementById('spotify-connect-btn');
+        const spotify  = spotifyBtn ? (spotifyBtn.closest('.spotify-menu') || spotifyBtn) : null;
         const avatarEl = headerRight.querySelector('.header-avatar');
         const avatar   = avatarEl ? (avatarEl.closest('.avatar-menu') || avatarEl) : null;
         const ref = (spotify && spotify.parentNode === headerRight) ? spotify : avatar;
