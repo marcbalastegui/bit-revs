@@ -320,7 +320,7 @@ let cardKind = 'albums';
 // Ejemplos para la vista previa (no son datos tuyos)
 const CARD_SAMPLES = {
     albums: { title: 'Tu álbum', artist: 'Artista', year: 2024, type: 'Deluxe', genres: ['Rap', 'Soul'],
-              rating: 8.4, tracks: 12, best: ['Canción favorita', 10], worst: ['Interludio', 6], reviewDate: '2026-03-14',
+              rating: 8.4, tracks: 12, best: ['Canción favorita', 10], worst: ['Interludio', 6], reviewDate: '2026-03-14', listen: '2nd listen',
               cover: 'linear-gradient(135deg, #e63946 0%, #6d28d9 100%)' },
     movies: { title: 'Tu película', year: 2019, director: 'Directora', meta: 'Drama · 128 min', country: 'Japón',
               rating: 9, watchDate: '2026-01-20', actors: 'Actor Uno, Actriz Dos',
@@ -348,6 +348,7 @@ function cardPreviewHtml(kind) {
         if (on('worstTrack')) extras.push(extra('Peor', s.worst[0], dot(s.worst[1])));
         if (on('trackCount')) extras.push(extra('Canciones', s.tracks));
         if (on('reviewDate')) extras.push(extra('Puntuado', formatShortDate(s.reviewDate)));
+        if (on('listen'))     extras.push(extra('Escucha', s.listen));
     } else if (kind === 'movies') {
         info = `<p class="cf-year">${s.year}</p>
                 <p class="cf-director card-preview-sub">Dir. <strong>${esc(s.director)}</strong></p>

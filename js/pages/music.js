@@ -362,6 +362,9 @@ function albumCardExtras(album) {
     if (cardOn('albums', 'reviewDate') && album.reviewDate) {
         rows.push(`<div class="card-extra"><span class="card-extra-label">Puntuado</span><span class="card-extra-value">${formatShortDate(album.reviewDate)}</span></div>`);
     }
+    if (cardOn('albums', 'listen') && album.tracks?.length) {
+        rows.push(`<div class="card-extra"><span class="card-extra-label">Escucha</span><span class="card-extra-value">${albumListenLabel(album)}</span></div>`);
+    }
     const html = rows.filter(Boolean).join('');
     return html ? `<div class="card-extras">${html}</div>` : '';
 }

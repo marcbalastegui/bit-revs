@@ -46,6 +46,7 @@
                 ['worstTrack', 'Peor canción',                  false],
                 ['trackCount', 'Número de canciones',           false],
                 ['reviewDate', 'Fecha de puntuación',           false],
+                ['listen',     'Escucha (1st, 2nd, 3rd listen)', false],
             ],
         },
         movies: {

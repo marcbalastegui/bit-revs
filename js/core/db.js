@@ -442,6 +442,33 @@ function albumTrackExtremes(album) {
     return { best: byRating[0], worst: byRating[byRating.length - 1] };
 }
 
+// Escucha del álbum según los días en que has cambiado notas de canciones (ratingHistory).
+// El día en que lo añadiste no cuenta: 1st listen = sin cambios en otro día,
+// 2nd listen = cambios en un segundo día (uno o varios ese mismo día), 3rd = en un tercero...
+function albumListenCount(album) {
+    const firstDay = album && typeof album.id === 'number' && album.id > 1e12
+        ? localDateStr(new Date(album.id))       // id = Date.now() al crearlo
+        : (album && album.reviewDate) || '';
+    const days = new Set();
+    (album?.ratingHistory || []).forEach(h => {
+        if (!h || !h.trackChange || !h.date) return;
+        const day = localDateStr(new Date(h.date));
+        if (day !== firstDay) days.add(day);
+    });
+    return 1 + days.size;
+}
+
+function ordinalEn(n) {
+    const v = n % 100;
+    const suffix = (v >= 11 && v <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] || 'th';
+    return `${n}${suffix}`;
+}
+
+// "1st listen", "2nd listen", "3rd listen"...
+function albumListenLabel(album) {
+    return `${ordinalEn(albumListenCount(album))} listen`;
+}
+
 function formatShortDate(iso) {
     if (!iso) return '';
     const [y, m, d] = String(iso).split('-').map(Number);
