@@ -1081,7 +1081,8 @@ div.album-tag {
 .spotify-connect-btn.connected { color: #1DB954; border-color: #1DB954; background: rgba(29,185,84,0.08); }
 
 /* Botón de Letterboxd en la cabecera: mismo formato que el de Spotify.
-   Apagado (gris) sin importación reciente; encendido, contorno naranja y logo a color. */
+   Apagado (gris) sin importación reciente; encendido o al pasar el ratón,
+   contorno naranja y logo con los colores de Letterboxd. */
 .letterboxd-import-btn {
     width: 38px; height: 38px; border-radius: 50%;
     border: 1px solid var(--border-color); background: var(--bg-secondary);
@@ -1090,12 +1091,14 @@ div.album-tag {
 }
 .letterboxd-import-btn svg { width: 22px; height: 22px; }
 .letterboxd-import-btn .lb-dot { fill: currentColor; transition: fill 0.2s; }
-.letterboxd-import-btn .lb-dot-green { stroke: var(--bg-secondary); stroke-width: 0.8; }
-.letterboxd-import-btn:hover { border-color: #FF8000; color: #FF8000; }
-.letterboxd-import-btn.imported { border-color: #FF8000; background: rgba(255,128,0,0.08); }
-.letterboxd-import-btn.imported .lb-dot-orange { fill: #FF8000; }
-.letterboxd-import-btn.imported .lb-dot-green  { fill: #00E054; }
-.letterboxd-import-btn.imported .lb-dot-blue   { fill: #40BCF4; }
+.letterboxd-import-btn .lb-overlap { fill: currentColor; opacity: 0.55; transition: fill 0.2s, opacity 0.2s; }
+.letterboxd-import-btn:hover,
+.letterboxd-import-btn.imported { border-color: #FF8000; }
+.letterboxd-import-btn.imported { background: rgba(255,128,0,0.08); }
+.letterboxd-import-btn:hover .lb-dot-orange, .letterboxd-import-btn.imported .lb-dot-orange { fill: #FF8000; }
+.letterboxd-import-btn:hover .lb-dot-green,  .letterboxd-import-btn.imported .lb-dot-green  { fill: #00E054; }
+.letterboxd-import-btn:hover .lb-dot-blue,   .letterboxd-import-btn.imported .lb-dot-blue   { fill: #40BCF4; }
+.letterboxd-import-btn:hover .lb-overlap,    .letterboxd-import-btn.imported .lb-overlap    { fill: #556678; opacity: 1; }
 .letterboxd-import-btn:focus-visible { outline: 2px solid #FF8000; outline-offset: 2px; }
 
 .spotify-suggestions {

@@ -297,11 +297,18 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
 // Apagado si nunca has importado o si la última importación tiene más de
 // letterboxd.staleDays días (Ajustes → Datos). Encendido: contorno naranja y logo a color.
 (function injectLetterboxdHeaderBtn() {
-    // Logo de Letterboxd: tres círculos (naranja, verde, azul)
+    // Logo de Letterboxd: tres círculos (naranja, verde, azul) que se solapan;
+    // los solapes van en gris azulado, como en el logo original
     const LETTERBOXD_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
-        <circle class="lb-dot lb-dot-orange" cx="5.6"  cy="12" r="4.2"/>
-        <circle class="lb-dot lb-dot-blue"   cx="18.4" cy="12" r="4.2"/>
-        <circle class="lb-dot lb-dot-green"  cx="12"   cy="12" r="4.2"/>
+        <defs>
+            <clipPath id="lb-clip-orange"><circle cx="4.4"  cy="12" r="4.4"/></clipPath>
+            <clipPath id="lb-clip-blue"><circle   cx="19.6" cy="12" r="4.4"/></clipPath>
+        </defs>
+        <circle class="lb-dot lb-dot-orange" cx="4.4"  cy="12" r="4.4"/>
+        <circle class="lb-dot lb-dot-green"  cx="12"   cy="12" r="4.4"/>
+        <circle class="lb-dot lb-dot-blue"   cx="19.6" cy="12" r="4.4"/>
+        <circle class="lb-overlap" cx="12" cy="12" r="4.4" clip-path="url(#lb-clip-orange)"/>
+        <circle class="lb-overlap" cx="12" cy="12" r="4.4" clip-path="url(#lb-clip-blue)"/>
     </svg>`;
 
     // ¿Hay una importación reciente? Devuelve los días desde la última (o null si no cuenta)
