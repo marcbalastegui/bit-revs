@@ -80,12 +80,15 @@
             </div>`);
 
         const setOpen = open => {
+            // Solo un menú de la cabecera abierto a la vez (el de Spotify escucha este evento)
+            if (open) document.dispatchEvent(new CustomEvent('br-header-menu-open', { detail: wrap }));
             wrap.classList.toggle('open', open);
             avatar.setAttribute('aria-expanded', open ? 'true' : 'false');
         };
         avatar.addEventListener('click', e => { e.preventDefault(); setOpen(!wrap.classList.contains('open')); });
         document.addEventListener('click', e => { if (!wrap.contains(e.target)) setOpen(false); });
         document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+        document.addEventListener('br-header-menu-open', e => { if (e.detail !== wrap) setOpen(false); });
     }
 
     // En móvil el menú se desliza en horizontal: dejar visible la sección activa

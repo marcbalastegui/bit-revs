@@ -278,20 +278,12 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
     function menuItems() {
         const connected = spotifyIsConnected();
         return `
-            <button type="button" role="menuitem" data-action="import">
-                ${icon('upload')}
-                <span class="spotify-menu-text">Importar datos<span class="spotify-menu-desc">Tu historial de reproducción</span></span>
+            <button type="button" role="menuitem" data-action="import" title="Reproducciones y minutos desde tu historial de Spotify">
+                ${icon('upload')}Importar historial
             </button>
-            <div class="spotify-menu-sep" role="separator"></div>
             ${connected
-                ? `<button type="button" role="menuitem" data-action="disconnect" class="danger">
-                       ${icon('unlink')}
-                       <span class="spotify-menu-text">Desconectar cuenta<span class="spotify-menu-desc">Conectada en este navegador</span></span>
-                   </button>`
-                : `<button type="button" role="menuitem" data-action="connect">
-                       ${icon('link')}
-                       <span class="spotify-menu-text">Conectar cuenta de Spotify<span class="spotify-menu-desc">Sugerencias y portadas al añadir</span></span>
-                   </button>`}`;
+                ? `<button type="button" role="menuitem" data-action="disconnect" title="Conectada en este navegador">${icon('unlink')}Desconectar cuenta</button>`
+                : `<button type="button" role="menuitem" data-action="connect" title="Sugerencias y portadas al añadir álbumes">${icon('link')}Conectar cuenta</button>`}`;
     }
 
     async function runAction(action, btn) {
@@ -339,11 +331,16 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
         wrap.append(btn, list);
 
         const setOpen = open => {
-            if (open) list.innerHTML = menuItems();
+            if (open) {
+                list.innerHTML = menuItems();
+                // Solo un menú de la cabecera abierto a la vez
+                document.dispatchEvent(new CustomEvent('br-header-menu-open', { detail: wrap }));
+            }
             wrap.classList.toggle('open', open);
             btn.setAttribute('aria-expanded', open ? 'true' : 'false');
         };
-        btn.addEventListener('click', e => { e.stopPropagation(); setOpen(!wrap.classList.contains('open')); });
+        btn.addEventListener('click', () => setOpen(!wrap.classList.contains('open')));
+        document.addEventListener('br-header-menu-open', e => { if (e.detail !== wrap) setOpen(false); });
         list.addEventListener('click', e => {
             const item = e.target.closest('button[data-action]');
             if (!item) return;
