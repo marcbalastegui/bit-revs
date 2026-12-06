@@ -777,3 +777,11 @@ initSectionNav();
 
 // Si los ajustes de la nube eran distintos a los de este navegador, repintar con ellos
 document.addEventListener('br-settings-changed', e => { if (e.detail && e.detail.fromCloud) renderAll(); });
+
+// Si vienes del botón naranja de la cabecera (settings.html?letterboxd=import), abrir el importador
+if (new URLSearchParams(window.location.search).get('letterboxd') === 'import') {
+    history.replaceState(null, '', window.location.pathname + '#letterboxd');
+    const lbRow = document.getElementById('letterboxd');
+    if (lbRow) lbRow.scrollIntoView({ block: 'center' });
+    if (typeof window.openLetterboxdImport === 'function') window.openLetterboxdImport();
+}

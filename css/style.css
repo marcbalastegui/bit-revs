@@ -1080,6 +1080,17 @@ div.album-tag {
 .spotify-connect-btn:hover { border-color: #1DB954; color: #1DB954; }
 .spotify-connect-btn.connected { color: #1DB954; border-color: #1DB954; background: rgba(29,185,84,0.08); }
 
+/* Botón de Letterboxd en la cabecera (al lado del de Spotify) */
+.letterboxd-import-btn {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid #FF8000; background: #FF8000; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s; flex-shrink: 0;
+}
+.letterboxd-import-btn svg { width: 22px; height: 22px; }
+.letterboxd-import-btn:hover { background: #ff9426; border-color: #ff9426; transform: scale(1.05); }
+.letterboxd-import-btn:focus-visible { outline: 2px solid #FF8000; outline-offset: 2px; }
+
 .spotify-suggestions {
     background: var(--bg-secondary); border: 1px solid var(--border-color);
     border-radius: 14px; padding: 16px; margin-bottom: 20px;
@@ -1160,7 +1171,7 @@ div.album-tag {
     .header-right > .save-btn[style*="visibility:hidden"] { display: none; }
     .header-right > .save-btn { padding: 8px 12px; font-size: 0.8rem; }
     .header-avatar { width: 36px; height: 36px; }
-    .spotify-connect-btn { width: 34px; height: 34px; }
+    .spotify-connect-btn, .letterboxd-import-btn { width: 34px; height: 34px; }
     .gs-wrap { order: 5; flex: 1 1 100%; max-width: none; }
 
     nav {

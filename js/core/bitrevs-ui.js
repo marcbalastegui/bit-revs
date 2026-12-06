@@ -291,6 +291,44 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
     });
 })();
 
+// ── LETTERBOXD BUTTON (todas las páginas) ────────────────────────────────
+// Botón naranja al lado del de Spotify. Abre el importador de Letterboxd
+// (js/pages/letterboxd-import.js). Fuera de Ajustes, lleva a Ajustes y lo abre allí.
+(function injectLetterboxdHeaderBtn() {
+    // Logo de Letterboxd: tres círculos que se solapan
+    const LETTERBOXD_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <circle cx="6" cy="12" r="4" opacity="0.75"/>
+        <circle cx="18" cy="12" r="4" opacity="0.75"/>
+        <circle cx="12" cy="12" r="4"/>
+    </svg>`;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (document.getElementById('letterboxd-import-btn')) return;
+        const headerRight = document.querySelector('.header-right');
+        if (!headerRight) return;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'letterboxd-import-btn';
+        btn.className = 'letterboxd-import-btn';
+        btn.title = 'Importar desde Letterboxd';
+        btn.setAttribute('aria-label', 'Importar desde Letterboxd');
+        btn.innerHTML = LETTERBOXD_SVG;
+        btn.addEventListener('click', () => {
+            if (typeof window.openLetterboxdImport === 'function') window.openLetterboxdImport();
+            else window.location.href = 'settings.html?letterboxd=import';
+        });
+
+        // Justo antes del de Spotify (o del avatar si aún no está): Letterboxd · Spotify · avatar
+        const spotify  = document.getElementById('spotify-connect-btn');
+        const avatarEl = headerRight.querySelector('.header-avatar');
+        const avatar   = avatarEl ? (avatarEl.closest('.avatar-menu') || avatarEl) : null;
+        const ref = (spotify && spotify.parentNode === headerRight) ? spotify : avatar;
+        if (ref) headerRight.insertBefore(btn, ref);
+        else headerRight.appendChild(btn);
+    });
+})();
+
 // ═══════════════════════════════════════════════════════════════════════════
 // BUSCADOR GLOBAL
 // ═══════════════════════════════════════════════════════════════════════════
