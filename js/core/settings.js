@@ -128,6 +128,10 @@
             lastBackupAt: null,                   // ISO de la última exportación
             reminderDays: 14,                     // 0 = sin aviso
         },
+        letterboxd: {
+            lastImportAt: null,                   // ISO de la última importación terminada
+            staleDays:    30,                     // días hasta que el botón se apaga (0 = no caduca)
+        },
     };
 
     const isObj = v => v && typeof v === 'object' && !Array.isArray(v);

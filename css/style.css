@@ -1080,15 +1080,22 @@ div.album-tag {
 .spotify-connect-btn:hover { border-color: #1DB954; color: #1DB954; }
 .spotify-connect-btn.connected { color: #1DB954; border-color: #1DB954; background: rgba(29,185,84,0.08); }
 
-/* Botón de Letterboxd en la cabecera (al lado del de Spotify) */
+/* Botón de Letterboxd en la cabecera: mismo formato que el de Spotify.
+   Apagado (gris) sin importación reciente; encendido, contorno naranja y logo a color. */
 .letterboxd-import-btn {
     width: 38px; height: 38px; border-radius: 50%;
-    border: 1px solid #FF8000; background: #FF8000; color: #fff;
+    border: 1px solid var(--border-color); background: var(--bg-secondary);
     display: flex; align-items: center; justify-content: center;
-    cursor: pointer; transition: all 0.2s; flex-shrink: 0;
+    cursor: pointer; color: var(--text-muted); transition: all 0.2s; flex-shrink: 0;
 }
 .letterboxd-import-btn svg { width: 22px; height: 22px; }
-.letterboxd-import-btn:hover { background: #ff9426; border-color: #ff9426; transform: scale(1.05); }
+.letterboxd-import-btn .lb-dot { fill: currentColor; transition: fill 0.2s; }
+.letterboxd-import-btn .lb-dot-green { stroke: var(--bg-secondary); stroke-width: 0.8; }
+.letterboxd-import-btn:hover { border-color: #FF8000; color: #FF8000; }
+.letterboxd-import-btn.imported { border-color: #FF8000; background: rgba(255,128,0,0.08); }
+.letterboxd-import-btn.imported .lb-dot-orange { fill: #FF8000; }
+.letterboxd-import-btn.imported .lb-dot-green  { fill: #00E054; }
+.letterboxd-import-btn.imported .lb-dot-blue   { fill: #40BCF4; }
 .letterboxd-import-btn:focus-visible { outline: 2px solid #FF8000; outline-offset: 2px; }
 
 .spotify-suggestions {

@@ -423,6 +423,11 @@
         }
 
         running = false;
+        // Importación terminada (aunque no hubiera nada nuevo): enciende el botón de la cabecera
+        if (!cancelled && window.brSettings) {
+            try { await brSettings.set('letterboxd.lastImportAt', new Date().toISOString()); }
+            catch (err) { console.warn('No se pudo guardar la fecha de importación de Letterboxd', err); }
+        }
         $('lb-progress-bar').style.width = '100%';
         $('lb-progress-text').innerHTML =
             `<strong>${saved}</strong> película${saved !== 1 ? 's' : ''} importada${saved !== 1 ? 's' : ''}` +

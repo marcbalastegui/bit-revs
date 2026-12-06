@@ -489,6 +489,28 @@ function renderDataRows() {
     }));
 }
 
+// ── DATOS: LETTERBOXD ─────────────────────────────────────────────────────
+function renderLetterboxd() {
+    const el   = document.getElementById('letterboxd-last-import');
+    const last = brSettings.get('letterboxd.lastImportAt');
+    if (el) {
+        if (!last) el.textContent = 'Todavía no has importado nada desde Letterboxd.';
+        else {
+            const days = Math.floor((Date.now() - new Date(last).getTime()) / 86400000);
+            el.textContent = `Última importación: ${new Date(last).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}` +
+                (days === 0 ? ' (hoy).' : ` (hace ${days} día${days !== 1 ? 's' : ''}).`);
+        }
+    }
+    const box = document.getElementById('rows-letterboxd');
+    if (!box) return;
+    box.innerHTML = '';
+    box.append(row({
+        label: 'Botón de Letterboxd',
+        desc: 'El botón de la cabecera se apaga cuando la última importación tiene más de estos días.',
+        control: selectControl('letterboxd.staleDays', [['7', '7 días'], ['14', '14 días'], ['30', '30 días'], ['60', '60 días'], ['90', '90 días'], ['0', 'No se apaga nunca']]),
+    }));
+}
+
 async function exportData() {
     try {
         showMessage('data-message', 'Preparando backup…');
@@ -743,6 +765,7 @@ function renderAll() {
     renderHome();
     renderDataRows();
     renderLastBackup();
+    renderLetterboxd();
     renderAccount();
 }
 
@@ -774,6 +797,11 @@ document.getElementById('btn-spotify').addEventListener('click', toggleSpotify);
 
 renderAll();
 initSectionNav();
+
+// Al terminar una importación de Letterboxd, actualizar "Última importación"
+document.addEventListener('br-settings-changed', e => {
+    if (e.detail && e.detail.path === 'letterboxd.lastImportAt') renderLetterboxd();
+});
 
 // Si los ajustes de la nube eran distintos a los de este navegador, repintar con ellos
 document.addEventListener('br-settings-changed', e => { if (e.detail && e.detail.fromCloud) renderAll(); });

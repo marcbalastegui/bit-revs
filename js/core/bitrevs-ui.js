@@ -292,15 +292,37 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
 })();
 
 // ── LETTERBOXD BUTTON (todas las páginas) ────────────────────────────────
-// Botón naranja al lado del de Spotify. Abre el importador de Letterboxd
-// (js/pages/letterboxd-import.js). Fuera de Ajustes, lleva a Ajustes y lo abre allí.
+// Al lado del de Spotify y con el mismo formato. Abre el importador de Letterboxd
+// (js/pages/letterboxd-import.js); fuera de Ajustes, lleva a Ajustes y lo abre allí.
+// Apagado si nunca has importado o si la última importación tiene más de
+// letterboxd.staleDays días (Ajustes → Datos). Encendido: contorno naranja y logo a color.
 (function injectLetterboxdHeaderBtn() {
-    // Logo de Letterboxd: tres círculos que se solapan
-    const LETTERBOXD_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <circle cx="6" cy="12" r="4" opacity="0.75"/>
-        <circle cx="18" cy="12" r="4" opacity="0.75"/>
-        <circle cx="12" cy="12" r="4"/>
+    // Logo de Letterboxd: tres círculos (naranja, verde, azul)
+    const LETTERBOXD_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+        <circle class="lb-dot lb-dot-orange" cx="5.6"  cy="12" r="4.2"/>
+        <circle class="lb-dot lb-dot-blue"   cx="18.4" cy="12" r="4.2"/>
+        <circle class="lb-dot lb-dot-green"  cx="12"   cy="12" r="4.2"/>
     </svg>`;
+
+    // ¿Hay una importación reciente? Devuelve los días desde la última (o null si no cuenta)
+    function letterboxdState() {
+        const s    = window.brSettings;
+        const last = s ? s.get('letterboxd.lastImportAt') : null;
+        if (!last) return { fresh: false, days: null };
+        const days  = Math.floor((Date.now() - new Date(last).getTime()) / 86400000);
+        const limit = Number(s.get('letterboxd.staleDays')) || 0;
+        return { fresh: limit === 0 || days <= limit, days };
+    }
+
+    function refresh(btn) {
+        const { fresh, days } = letterboxdState();
+        btn.classList.toggle('imported', fresh);
+        const when = days === null ? '' : days === 0 ? 'hoy' : `hace ${days} día${days !== 1 ? 's' : ''}`;
+        btn.title = days === null ? 'Importar desde Letterboxd'
+            : fresh ? `Letterboxd importado ${when}`
+            : `Última importación de Letterboxd ${when}: vuelve a importar`;
+        btn.setAttribute('aria-label', btn.title);
+    }
 
     document.addEventListener('DOMContentLoaded', () => {
         if (document.getElementById('letterboxd-import-btn')) return;
@@ -311,13 +333,14 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
         btn.type = 'button';
         btn.id = 'letterboxd-import-btn';
         btn.className = 'letterboxd-import-btn';
-        btn.title = 'Importar desde Letterboxd';
-        btn.setAttribute('aria-label', 'Importar desde Letterboxd');
         btn.innerHTML = LETTERBOXD_SVG;
+        refresh(btn);
         btn.addEventListener('click', () => {
             if (typeof window.openLetterboxdImport === 'function') window.openLetterboxdImport();
             else window.location.href = 'settings.html?letterboxd=import';
         });
+        // Al importar, al cambiar los días en Ajustes o al llegar los ajustes de la nube
+        document.addEventListener('br-settings-changed', () => refresh(btn));
 
         // Justo antes del de Spotify (o del avatar si aún no está): Letterboxd · Spotify · avatar
         const spotify  = document.getElementById('spotify-connect-btn');
