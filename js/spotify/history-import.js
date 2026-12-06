@@ -125,6 +125,43 @@
         return { plays: sum.plays, msPlayed: sum.msPlayed, matchedTracks };
     }
 
+    // ── Leer el .zip de Spotify sin descomprimirlo a mano ─────────────────
+    // Lector mínimo de ZIP: busca el directorio central y descomprime (deflate) con
+    // DecompressionStream, que ya traen los navegadores. Devuelve [{ name, text() }].
+    async function zipEntries(file) {
+        const buf  = new Uint8Array(await file.arrayBuffer());
+        const view = new DataView(buf.buffer);
+        let eocd = -1;
+        for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
+            if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+        }
+        if (eocd < 0) throw new Error('No es un .zip válido');
+        const count = view.getUint16(eocd + 10, true);
+        let p = view.getUint32(eocd + 16, true);
+        const utf8 = new TextDecoder();
+        const entries = [];
+        for (let n = 0; n < count && view.getUint32(p, true) === 0x02014b50; n++) {
+            const method = view.getUint16(p + 10, true);
+            const size   = view.getUint32(p + 20, true);
+            const nameLen = view.getUint16(p + 28, true), extraLen = view.getUint16(p + 30, true), commentLen = view.getUint16(p + 32, true);
+            const local  = view.getUint32(p + 42, true);
+            const name   = utf8.decode(buf.subarray(p + 46, p + 46 + nameLen));
+            p += 46 + nameLen + extraLen + commentLen;
+            const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+            const data  = buf.subarray(start, start + size);
+            entries.push({
+                name,
+                text: async () => {
+                    if (method === 0) return utf8.decode(data);
+                    if (method !== 8) throw new Error(`Compresión no soportada en ${name}`);
+                    const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+                    return new Response(stream).text();
+                },
+            });
+        }
+        return entries;
+    }
+
     // ── Formato ────────────────────────────────────────────────────────────
     const fmtInt = n => Number(n || 0).toLocaleString('es-ES');
     const fmtTime = ms => {
@@ -146,12 +183,12 @@
 
                 <div id="sh-step-files">
                     <ol class="lb-steps">
-                        <li>En Spotify ve a <strong>Cuenta → Privacidad → Descargar tus datos</strong> y pide el <strong>Historial de streaming ampliado</strong>. Llega por correo; descomprime el .zip.</li>
-                        <li>Elige aquí todos los <code>Streaming_History_Audio_*.json</code> a la vez. Si tienes varias descargas, puedes elegirlas todas: lo repetido cuenta una sola vez.</li>
+                        <li>En Spotify ve a <strong>Cuenta → Privacidad → Descargar tus datos</strong> y pide el <strong>Historial de streaming ampliado</strong>. Llega por correo como un .zip.</li>
+                        <li>Elige aquí el <code>.zip</code> tal cual, o los <code>Streaming_History_Audio_*.json</code> si ya lo descomprimiste. Si tienes varias descargas, puedes elegirlas todas: lo repetido cuenta una sola vez.</li>
                     </ol>
                     <label class="lb-file-drop" for="sh-files">
-                        <input type="file" id="sh-files" accept=".json,application/json" multiple>
-                        <span id="sh-files-text">Elegir archivos .json</span>
+                        <input type="file" id="sh-files" accept=".zip,.json,application/zip,application/json" multiple>
+                        <span id="sh-files-text">Elegir el .zip o los .json</span>
                     </label>
                     <p class="settings-help">Una reproducción cuenta a partir de 30 segundos, como en Spotify. Los archivos se leen en tu navegador: solo se guardan los totales de tus álbumes.</p>
                     <p class="settings-message" id="sh-files-msg"></p>
@@ -202,7 +239,7 @@
         }
         acc = newAcc(); matches = []; cancelled = false;
         $('sh-files').value = '';
-        $('sh-files-text').textContent = 'Elegir archivos .json';
+        $('sh-files-text').textContent = 'Elegir el .zip o los .json';
         $('sh-files-msg').textContent = '';
         $('sh-files-msg').className = 'settings-message';
         $('sh-next').disabled = true;
@@ -223,26 +260,47 @@
         acc = newAcc();
         const seen = new Set();
         let used = 0, skipped = 0;
+        const errors = [];
         $('sh-next').disabled = true;
-        for (const [i, f] of files.entries()) {
-            $('sh-files-text').textContent = `Leyendo ${i + 1} de ${files.length}…`;
+        msg.textContent = '';
+        msg.className = 'settings-message';
+
+        // Lista de "archivos" a leer: los .json sueltos y los de dentro de cada .zip
+        const sources = [];
+        for (const f of files) {
+            if (/\.zip$/i.test(f.name)) {
+                try {
+                    (await zipEntries(f))
+                        .filter(en => /Streaming_History_Audio_[^/]*\.json$/i.test(en.name))
+                        .forEach(en => sources.push({ name: en.name.split('/').pop(), text: en.text }));
+                } catch (err) { errors.push(`${f.name}: ${err.message || err}`); }
+            } else {
+                sources.push({ name: f.name, text: () => f.text() });
+            }
+        }
+
+        for (const [i, src] of sources.entries()) {
+            $('sh-files-text').textContent = `Leyendo ${i + 1} de ${sources.length}…`;
             let rows;
-            try { rows = JSON.parse(await f.text()); } catch { skipped++; continue; }
-            // Solo el formato ampliado (tiene ts y master_metadata_*). El básico no trae el álbum.
+            try { rows = JSON.parse(await src.text()); } catch { skipped++; continue; }
+            // Solo el formato ampliado (tiene master_metadata_*). El básico no trae el álbum.
             if (!Array.isArray(rows) || !rows.length || !('master_metadata_album_album_name' in rows[0])) { skipped++; continue; }
             aggregate(rows, acc, seen);
             used++;
         }
         if (!used) {
-            $('sh-files-text').textContent = 'Elegir archivos .json';
-            msg.textContent = 'No reconozco esos archivos. Elige los Streaming_History_Audio_*.json del historial ampliado ' +
-                '(los StreamingHistory_music_*.json de la descarga normal no traen el álbum).';
+            $('sh-files-text').textContent = 'Elegir el .zip o los .json';
+            msg.textContent = (errors.length ? errors.join(' · ') + '. ' : '') +
+                'No encuentro el historial ampliado. Elige el .zip "Spotify Extended Streaming History" o sus Streaming_History_Audio_*.json ' +
+                '(la descarga normal, con StreamingHistory_music_*.json, no trae el álbum).';
             msg.className = 'settings-message error';
             return;
         }
-        $('sh-files-text').textContent = `${used} archivo${used !== 1 ? 's' : ''} · ${fmtInt(acc.plays)} reproducciones`;
-        msg.textContent = skipped ? `${skipped} archivo${skipped !== 1 ? 's' : ''} no eran del historial ampliado y se han ignorado.` : '';
-        msg.className = 'settings-message';
+        $('sh-files-text').textContent = `${used} archivo${used !== 1 ? 's' : ''} del historial · ${fmtInt(acc.plays)} reproducciones`;
+        const notes = [];
+        if (skipped) notes.push(`${skipped} archivo${skipped !== 1 ? 's' : ''} no eran del historial ampliado y se han ignorado`);
+        if (errors.length) notes.push(errors.join(' · '));
+        msg.textContent = notes.length ? notes.join('. ') + '.' : '';
         $('sh-next').disabled = false;
     }
 
@@ -357,5 +415,5 @@
 
     window.openSpotifyImport = open;
     // Para pruebas
-    window._spotifyHistory = { norm, loose, trackKey, artistsOf, aggregate, newAcc, matchAlbums, applyStats };
+    window._spotifyHistory = { norm, loose, trackKey, artistsOf, aggregate, newAcc, matchAlbums, applyStats, zipEntries };
 })();
