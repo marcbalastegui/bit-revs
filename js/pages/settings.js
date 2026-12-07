@@ -264,6 +264,7 @@ function renderDefaults() {
             selectControl('defaults.musicSort', [
                 ['default', 'Más recientes primero'], ['rating-desc', 'Nota (mayor a menor)'], ['rating-asc', 'Nota (menor a mayor)'],
                 ['year-desc', 'Año (más reciente)'], ['year-asc', 'Año (más antiguo)'], ['title-asc', 'Título (A-Z)'], ['artist-asc', 'Artista (A-Z)'],
+                ['minutes-desc', 'Minutos escuchados'], ['plays-desc', 'Reproducciones'],
             ]),
             selectControl('defaults.musicType', [['album', 'Álbumes'], ['Single', 'Singles'], ['EP', 'EPs'], ['', 'Todo']]),
             segmentedControl('defaults.musicView', VIEW),

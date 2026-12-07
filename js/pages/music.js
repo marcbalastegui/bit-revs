@@ -277,6 +277,9 @@ async function processAndRenderAlbums() {
                 if (sortMethod === 'year-asc')    return a.year - b.year;
                 if (sortMethod === 'title-asc')   return (a.title || "").localeCompare(b.title || "");
                 if (sortMethod === 'artist-asc')  return (a.artist || "").localeCompare(b.artist || "");
+                // Historial de Spotify: los álbumes sin datos van al final
+                if (sortMethod === 'minutes-desc') return (b.spotifyStats?.msPlayed || 0) - (a.spotifyStats?.msPlayed || 0) || b.rating - a.rating;
+                if (sortMethod === 'plays-desc')   return (b.spotifyStats?.plays || 0) - (a.spotifyStats?.plays || 0) || b.rating - a.rating;
                 return 0;
             });
         } else {

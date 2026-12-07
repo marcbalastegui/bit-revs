@@ -426,6 +426,113 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
     });
 })();
 
+// ── DESPLEGABLES (<select>) CON EL ESTILO DE LOS MENÚS DE BITREVS ─────────
+// El <select> se queda tal cual (aspecto cerrado, valor y eventos 'change' de cada
+// página no cambian); solo se sustituye la lista que se abre por una propia, igual
+// que los menús de la cabecera. En pantallas táctiles se usa la nativa del móvil.
+// Para dejar uno con la lista nativa: <select data-native>.
+(function initCustomSelects() {
+    const fine = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
+    const usable = sel => sel && sel.tagName === 'SELECT' && !sel.multiple && !sel.disabled
+        && !sel.hasAttribute('data-native') && sel.size <= 1 && (!fine || fine.matches);
+    let open = null;   // { sel, menu }
+
+    function close(refocus) {
+        if (!open) return;
+        open.menu.remove();
+        if (refocus) open.sel.focus();
+        open = null;
+    }
+
+    function place(sel, menu) {
+        const r = sel.getBoundingClientRect();
+        menu.style.minWidth = `${Math.max(r.width, 180)}px`;
+        const below = window.innerHeight - r.bottom;
+        const h = Math.min(menu.scrollHeight, 320);
+        menu.style.left = `${Math.min(r.left, window.innerWidth - menu.offsetWidth - 8)}px`;
+        menu.style.top = (below < h + 12 && r.top > below) ? `${r.top - h - 6}px` : `${r.bottom + 6}px`;
+    }
+
+    function choose(sel, value) {
+        close(true);
+        if (sel.value === value) return;
+        sel.value = value;
+        sel.dispatchEvent(new Event('input', { bubbles: true }));
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    function openFor(sel) {
+        close(false);
+        document.dispatchEvent(new CustomEvent('br-header-menu-open', { detail: null }));
+        const menu = document.createElement('div');
+        menu.className = 'br-select-menu';
+        menu.setAttribute('role', 'listbox');
+        [...sel.options].forEach(o => {
+            if (o.hidden) return;
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.setAttribute('role', 'option');
+            item.dataset.value = o.value;
+            item.disabled = o.disabled;
+            item.className = o.selected ? 'selected' : '';
+            item.setAttribute('aria-selected', o.selected ? 'true' : 'false');
+            item.innerHTML = `<span class="br-select-label"></span><span class="icon icon-check" aria-hidden="true"></span>`;
+            item.firstChild.textContent = o.textContent;
+            menu.appendChild(item);
+        });
+        menu.addEventListener('mousedown', e => e.preventDefault());   // no perder el foco del select
+        menu.addEventListener('click', e => {
+            const item = e.target.closest('button[data-value]');
+            if (item && !item.disabled) choose(sel, item.dataset.value);
+        });
+        document.body.appendChild(menu);
+        place(sel, menu);
+        open = { sel, menu };
+        const current = menu.querySelector('.selected') || menu.querySelector('button:not(:disabled)');
+        if (current) { current.classList.add('active'); current.scrollIntoView({ block: 'nearest' }); }
+    }
+
+    function move(dir) {
+        const items = [...open.menu.querySelectorAll('button:not(:disabled)')];
+        const i = items.findIndex(b => b.classList.contains('active'));
+        const next = items[Math.max(0, Math.min(items.length - 1, i + dir))];
+        items.forEach(b => b.classList.remove('active'));
+        if (next) { next.classList.add('active'); next.scrollIntoView({ block: 'nearest' }); }
+    }
+
+    document.addEventListener('mousedown', e => {
+        const sel = e.target.closest('select');
+        if (usable(sel) && e.button === 0) {
+            e.preventDefault();                                     // sin la lista nativa
+            if (open && open.sel === sel) close(true);
+            else { sel.focus(); openFor(sel); }
+            return;
+        }
+        if (open && !open.menu.contains(e.target)) close(false);
+    });
+    document.addEventListener('keydown', e => {
+        if (open) {
+            if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); close(e.key === 'Escape'); }
+            else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); move(e.key === 'ArrowDown' ? 1 : -1); }
+            else if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                const active = open.menu.querySelector('button.active');
+                if (active) choose(open.sel, active.dataset.value);
+            }
+            return;
+        }
+        const sel = e.target;
+        if (usable(sel) && (e.key === 'Enter' || e.key === ' ' || (e.altKey && e.key === 'ArrowDown'))) {
+            e.preventDefault();
+            openFor(sel);
+        }
+    });
+    // Si la página se mueve, la lista se cierra (como la nativa)
+    window.addEventListener('scroll', e => { if (open && !open.menu.contains(e.target)) close(false); }, true);
+    window.addEventListener('resize', () => close(false));
+    document.addEventListener('br-header-menu-open', e => { if (e.detail) close(false); });
+})();
+
 // ═══════════════════════════════════════════════════════════════════════════
 // BUSCADOR GLOBAL
 // ═══════════════════════════════════════════════════════════════════════════

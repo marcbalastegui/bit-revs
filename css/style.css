@@ -1384,3 +1384,25 @@ a.chart-list-row:hover { background: var(--bg-secondary); }
 .chart-list-row .chart-tip-sub { font-size: 0.78rem; }
 .chart-list-row .chart-tip-pos { font-size: 0.75rem; min-width: 18px; }
 .chart-list-row { grid-template-columns: 22px auto 1fr auto; }
+
+/* ── DESPLEGABLES: lista propia con el estilo de los menús de la cabecera ── */
+.br-select-menu {
+    position: fixed; z-index: 2000; max-height: 320px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 2px; padding: 6px;
+    background: var(--bg-card); border: 1px solid var(--border-color);
+    border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    animation: modalFadeIn 0.12s ease;
+}
+.br-select-menu button {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+    padding: 9px 12px; border: none; border-radius: 8px; background: none; cursor: pointer;
+    text-align: left; white-space: nowrap;
+    font-family: 'Inter', sans-serif; font-size: 0.9rem; font-weight: 600; color: var(--text-main);
+    transition: background 0.12s, color 0.12s;
+}
+.br-select-menu button .icon { width: 15px; height: 15px; visibility: hidden; color: var(--accent-red); }
+.br-select-menu button.selected { color: var(--accent-red); }
+.br-select-menu button.selected .icon { visibility: visible; }
+.br-select-menu button:hover, .br-select-menu button.active { background: var(--bg-secondary); }
+.br-select-menu button:hover { color: var(--accent-red); }
+.br-select-menu button:disabled { opacity: 0.4; cursor: default; }
