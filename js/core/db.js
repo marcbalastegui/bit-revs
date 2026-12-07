@@ -442,27 +442,80 @@ function albumTrackExtremes(album) {
     return { best: byRating[0], worst: byRating[byRating.length - 1] };
 }
 
-// ── TOP 3 AL PASAR POR UNA BARRA DE "DISTRIBUCIÓN DE NOTAS" ──────────────
-// items: [{ cover, title, sub, rating, vertical }] ya ordenados (se usan los 3 primeros).
-// i / n: posición de la barra, para que el globo no se salga por los lados de la tarjeta.
+// ── BARRAS DE "DISTRIBUCIÓN DE NOTAS": top 3 al pasar, lista completa al hacer clic ──
+// items: [{ cover, title, sub, rating, vertical, href }] ya ordenados.
+// chartBarAttrs() da los atributos del contenedor de la barra (se puede abrir con clic o Enter);
+// chartBarTipHtml() el globo con los 3 primeros. i / n: posición de la barra, para que el
+// globo no se salga por los lados de la tarjeta.
+const _chartBarLists = [];
+function chartBarAttrs(items, title) {
+    if (!items || !items.length) return '';
+    const key = _chartBarLists.push({ items, title }) - 1;
+    return ` data-chart-key="${key}" tabindex="0" role="button" aria-label="${esc(title)}: ver las ${items.length}"`;
+}
+
+function chartItemRowHtml(it, k, cls) {
+    const cover = it.cover
+        ? `<img class="chart-tip-cover${it.vertical ? ' vertical' : ''}" src="${it.cover}" alt="">`
+        : `<span class="chart-tip-cover${it.vertical ? ' vertical' : ''}"></span>`;
+    const inner = `
+        <span class="chart-tip-pos">${k + 1}</span>
+        ${cover}
+        <span class="chart-tip-text">
+            <span class="chart-tip-title">${esc(it.title || '')}</span>
+            <span class="chart-tip-sub">${esc(it.sub || '')}</span>
+        </span>
+        <span class="chart-tip-rating" style="background:${getColorByRating(it.rating)}">${formatRating(it.rating)}</span>`;
+    return it.href && cls === 'chart-list-row'
+        ? `<a class="chart-tip-row ${cls}" href="${it.href}">${inner}</a>`
+        : `<div class="chart-tip-row ${cls}">${inner}</div>`;
+}
+
 function chartBarTipHtml(items, i, n) {
     const top = (items || []).slice(0, 3);
     if (!top.length) return '';
     const side = i < 2 ? ' tip-left' : i >= n - 2 ? ' tip-right' : '';
-    const rows = top.map((it, k) => `
-        <div class="chart-tip-row">
-            <span class="chart-tip-pos">${k + 1}</span>
-            ${it.cover
-                ? `<img class="chart-tip-cover${it.vertical ? ' vertical' : ''}" src="${it.cover}" alt="">`
-                : `<span class="chart-tip-cover${it.vertical ? ' vertical' : ''}"></span>`}
-            <span class="chart-tip-text">
-                <span class="chart-tip-title">${esc(it.title || '')}</span>
-                <span class="chart-tip-sub">${esc(it.sub || '')}</span>
-            </span>
-            <span class="chart-tip-rating" style="background:${getColorByRating(it.rating)}">${formatRating(it.rating)}</span>
-        </div>`).join('');
-    return `<div class="chart-bar-tip${side}" role="tooltip">${rows}</div>`;
+    const more = items.length > 3 ? `Clic para ver las ${items.length}` : 'Clic para abrir la lista';
+    return `<div class="chart-bar-tip${side}" role="tooltip">
+        ${top.map((it, k) => chartItemRowHtml(it, k, '')).join('')}
+        <div class="chart-tip-more">${more}</div>
+    </div>`;
 }
+
+function openChartBarList(key) {
+    const data = _chartBarLists[key];
+    if (!data) return;
+    document.getElementById('chart-list-modal')?.remove();
+    document.body.insertAdjacentHTML('beforeend', `
+        <div id="chart-list-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="chart-list-title">
+            <div class="modal-content chart-list-modal">
+                <div class="chart-list-head">
+                    <h2 id="chart-list-title">${esc(data.title)}</h2>
+                    <button type="button" class="chart-list-close" aria-label="Cerrar"><span class="icon icon-x" aria-hidden="true"></span></button>
+                </div>
+                <p class="chart-list-count">${data.items.length} en total</p>
+                <div class="chart-list">${data.items.map((it, k) => chartItemRowHtml(it, k, 'chart-list-row')).join('')}</div>
+            </div>
+        </div>`);
+    const modal = document.getElementById('chart-list-modal');
+    const close = () => { modal.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('.chart-list-close')) close(); });
+    document.addEventListener('keydown', onKey);
+    modal.querySelector('.chart-list-close').focus();
+}
+
+// Clic o Enter en cualquier barra con lista
+document.addEventListener('click', e => {
+    const bar = e.target.closest('[data-chart-key]');
+    if (bar) openChartBarList(parseInt(bar.dataset.chartKey));
+});
+document.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-chart-key]')) {
+        e.preventDefault();
+        openChartBarList(parseInt(e.target.dataset.chartKey));
+    }
+});
 
 // Orden para el top 3 de cada barra: nota, favoritas primero y luego la nota del álbum
 function compareTopTracks(a, b) {

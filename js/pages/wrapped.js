@@ -224,8 +224,8 @@ async function loadWrapped() {
         return {
             label: r.label,
             count: inRange.length,
-            top: [...inRange].sort(compareTopTracks).slice(0, 3)
-                .map(t => ({ cover: t.albumCover, title: t.title, sub: t.albumArtist, rating: t.rating })),
+            items: [...inRange].sort(compareTopTracks)
+                .map(t => ({ cover: t.albumCover, title: t.title, sub: t.albumArtist, rating: t.rating, href: `album.html?id=${t.albumId}` })),
         };
     });
     const maxCount = Math.max(...distribution.map(d => d.count), 1);
@@ -376,8 +376,8 @@ async function loadWrapped() {
         const heightPct = Math.round((d.count / maxCount) * 100);
         const barColor = getColorByRating(rangeSample(d.label));   // misma paleta que las notas
         return `
-            <div class="chart-bar-wrap"${d.count ? ' tabindex="0"' : ''}>
-                ${chartBarTipHtml(d.top, i, distribution.length)}
+            <div class="chart-bar-wrap"${chartBarAttrs(d.items, `Canciones con nota ${d.label.replace('-', ' a ')}`)}>
+                ${chartBarTipHtml(d.items, i, distribution.length)}
                 <div class="chart-bar" style="height:${heightPct}%; background:${barColor};">
                     ${d.count > 0 ? `<span class="chart-bar-count">${d.count}</span>` : ''}
                 </div>
@@ -481,8 +481,9 @@ async function loadWrapped() {
             return {
                 label: r.label,
                 count: inRange.length,
-                top: [...inRange].sort((a, b) => parseFloat(b.rating) - parseFloat(a.rating) || compareMediaTiebreak(a, b)).slice(0, 3)
-                    .map(m => ({ cover: m.coverBase64, title: m.title, sub: m.director || m.year || '', rating: m.rating, vertical: true })),
+                items: [...inRange].sort((a, b) => parseFloat(b.rating) - parseFloat(a.rating) || compareMediaTiebreak(a, b))
+                    .map(m => ({ cover: m.coverBase64, title: m.title, sub: m.director || m.year || '', rating: m.rating, vertical: true,
+                                 href: `media-detail.html?type=movies&id=${m.id}` })),
             };
         });
         const movieMaxCount = Math.max(...movieDist.map(d => d.count), 1);
@@ -569,8 +570,8 @@ async function loadWrapped() {
             const h = Math.round((d.count / movieMaxCount) * 100);
             const c = getColorByRating(rangeSample(d.label));
             return `
-                <div class="chart-bar-wrap"${d.count ? ' tabindex="0"' : ''}>
-                    ${chartBarTipHtml(d.top, i, movieDist.length)}
+                <div class="chart-bar-wrap"${chartBarAttrs(d.items, `Películas con nota ${d.label.replace('-', ' a ')}`)}>
+                    ${chartBarTipHtml(d.items, i, movieDist.length)}
                     <div class="chart-bar" style="height:${h}%;background:${c};">
                         ${d.count > 0 ? `<span class="chart-bar-count">${d.count}</span>` : ''}
                     </div>

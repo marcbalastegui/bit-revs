@@ -1364,3 +1364,22 @@ div.album-tag {
 .chart-tip-title { font-size: 0.8rem; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chart-tip-sub { font-size: 0.7rem; font-weight: 500; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chart-tip-rating { font-size: 0.72rem; font-weight: 900; color: #fff; padding: 2px 6px; border-radius: 5px; }
+.chart-bar-wrap[data-chart-key] { cursor: pointer; }
+.chart-tip-more { font-size: 0.68rem; font-weight: 700; color: var(--text-muted); text-align: center; padding: 4px 0 2px; border-top: 1px solid var(--border-color); margin-top: 2px; }
+
+/* Lista completa de una barra (al hacer clic) */
+.chart-list-modal { max-width: 520px; width: 100%; }
+.chart-list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.chart-list-head h2 { margin: 0; }
+.chart-list-close { background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 1.2rem; padding: 4px; display: flex; }
+.chart-list-close:hover { color: var(--accent-red); }
+.chart-list-count { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; margin: 4px 0 14px; }
+.chart-list { max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; margin: 0 -6px; }
+.chart-list-row { text-decoration: none; color: inherit; padding: 6px; transition: background 0.15s; }
+a.chart-list-row:hover { background: var(--bg-secondary); }
+.chart-list-row .chart-tip-cover { width: 44px; height: 44px; }
+.chart-list-row .chart-tip-cover.vertical { width: 32px; height: 48px; }
+.chart-list-row .chart-tip-title { font-size: 0.9rem; }
+.chart-list-row .chart-tip-sub { font-size: 0.78rem; }
+.chart-list-row .chart-tip-pos { font-size: 0.75rem; min-width: 18px; }
+.chart-list-row { grid-template-columns: 22px auto 1fr auto; }

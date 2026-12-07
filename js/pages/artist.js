@@ -270,8 +270,8 @@ async function loadArtistStats() {
         return {
             label: r.label,
             count: inRange.length,
-            top: [...inRange].sort(compareTopTracks).slice(0, 3)
-                .map(t => ({ cover: t.albumCover, title: t.title, sub: t.albumTitle, rating: t.rating })),
+            items: [...inRange].sort(compareTopTracks)
+                .map(t => ({ cover: t.albumCover, title: t.title, sub: t.albumTitle, rating: t.rating, href: `album.html?id=${t.albumId}` })),
         };
     });
 
@@ -445,8 +445,8 @@ async function loadArtistStats() {
                        : d.label === '2-4'  ? '#996600'
                        : '#4D4D4D'; // '0-2'
         return `
-            <div class="chart-bar-wrap"${d.count ? ' tabindex="0"' : ''}>
-                ${chartBarTipHtml(d.top, i, distribution.length)}
+            <div class="chart-bar-wrap"${chartBarAttrs(d.items, `Canciones con nota ${d.label.replace('-', ' a ')}`)}>
+                ${chartBarTipHtml(d.items, i, distribution.length)}
                 <div class="chart-bar" style="height:${heightPct}%; background:${barColor};">
                     ${d.count > 0 ? `<span class="chart-bar-count">${d.count}</span>` : ''}
                 </div>
