@@ -262,13 +262,18 @@ async function loadArtistStats() {
         { label: '9-10', min: 9, max: 10.1 },
     ];
 
-    const distribution = ranges.map(r => ({
-        label: r.label,
-        count: dedupedTracks.filter(t => {
+    const distribution = ranges.map(r => {
+        const inRange = dedupedTracks.filter(t => {
             const v = parseFloat(t.rating);
             return v >= r.min && v < r.max;
-        }).length
-    }));
+        });
+        return {
+            label: r.label,
+            count: inRange.length,
+            top: [...inRange].sort(compareTopTracks).slice(0, 3)
+                .map(t => ({ cover: t.albumCover, title: t.title, sub: t.albumTitle, rating: t.rating })),
+        };
+    });
 
     const maxCount = Math.max(...distribution.map(d => d.count), 1);
 
@@ -429,7 +434,7 @@ async function loadArtistStats() {
     }
 
     // Distribución de notas
-    const barsHtml = distribution.map(d => {
+    const barsHtml = distribution.map((d, i) => {
         const heightPct = maxCount > 0 ? Math.round((d.count / maxCount) * 100) : 0;
         const barColor = d.label === '9-10' ? '#B533FF'
                        : d.label === '8-9'  ? '#3366FF'
@@ -440,7 +445,8 @@ async function loadArtistStats() {
                        : d.label === '2-4'  ? '#996600'
                        : '#4D4D4D'; // '0-2'
         return `
-            <div class="chart-bar-wrap">
+            <div class="chart-bar-wrap"${d.count ? ' tabindex="0"' : ''}>
+                ${chartBarTipHtml(d.top, i, distribution.length)}
                 <div class="chart-bar" style="height:${heightPct}%; background:${barColor};">
                     ${d.count > 0 ? `<span class="chart-bar-count">${d.count}</span>` : ''}
                 </div>

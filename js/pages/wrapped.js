@@ -219,10 +219,15 @@ async function loadWrapped() {
         { label: '6-7', min: 6, max: 7 }, { label: '7-8', min: 7, max: 8 },
         { label: '8-9', min: 8, max: 9 }, { label: '9-10', min: 9, max: 10.1 },
     ];
-    const distribution = ranges.map(r => ({
-        label: r.label,
-        count: uniqueTracks.filter(t => { const v = parseFloat(t.rating); return v >= r.min && v < r.max; }).length
-    }));
+    const distribution = ranges.map(r => {
+        const inRange = uniqueTracks.filter(t => { const v = parseFloat(t.rating); return v >= r.min && v < r.max; });
+        return {
+            label: r.label,
+            count: inRange.length,
+            top: [...inRange].sort(compareTopTracks).slice(0, 3)
+                .map(t => ({ cover: t.albumCover, title: t.title, sub: t.albumArtist, rating: t.rating })),
+        };
+    });
     const maxCount = Math.max(...distribution.map(d => d.count), 1);
 
     // ── GRÁFICA DE ÁLBUMES POR MES ─────────────────────────────────────────
@@ -367,11 +372,12 @@ async function loadWrapped() {
     }
 
     // Distribución de notas
-    const barsHtml = distribution.map(d => {
+    const barsHtml = distribution.map((d, i) => {
         const heightPct = Math.round((d.count / maxCount) * 100);
         const barColor = getColorByRating(rangeSample(d.label));   // misma paleta que las notas
         return `
-            <div class="chart-bar-wrap">
+            <div class="chart-bar-wrap"${d.count ? ' tabindex="0"' : ''}>
+                ${chartBarTipHtml(d.top, i, distribution.length)}
                 <div class="chart-bar" style="height:${heightPct}%; background:${barColor};">
                     ${d.count > 0 ? `<span class="chart-bar-count">${d.count}</span>` : ''}
                 </div>
@@ -470,10 +476,15 @@ async function loadWrapped() {
         const topCountry = Object.entries(countryCount).sort((a, b) => b[1] - a[1])[0];
 
         // Distribución de notas
-        const movieDist = ranges.map(r => ({
-            label: r.label,
-            count: ratedMovies.filter(m => { const v = parseFloat(m.rating); return v >= r.min && v < r.max; }).length
-        }));
+        const movieDist = ranges.map(r => {
+            const inRange = ratedMovies.filter(m => { const v = parseFloat(m.rating); return v >= r.min && v < r.max; });
+            return {
+                label: r.label,
+                count: inRange.length,
+                top: [...inRange].sort((a, b) => parseFloat(b.rating) - parseFloat(a.rating) || compareMediaTiebreak(a, b)).slice(0, 3)
+                    .map(m => ({ cover: m.coverBase64, title: m.title, sub: m.director || m.year || '', rating: m.rating, vertical: true })),
+            };
+        });
         const movieMaxCount = Math.max(...movieDist.map(d => d.count), 1);
 
         // ── Cabecera de sección ──
@@ -554,11 +565,12 @@ async function loadWrapped() {
         }
 
         // Distribución de notas (películas)
-        const movieBarsHtml = movieDist.map(d => {
+        const movieBarsHtml = movieDist.map((d, i) => {
             const h = Math.round((d.count / movieMaxCount) * 100);
             const c = getColorByRating(rangeSample(d.label));
             return `
-                <div class="chart-bar-wrap">
+                <div class="chart-bar-wrap"${d.count ? ' tabindex="0"' : ''}>
+                    ${chartBarTipHtml(d.top, i, movieDist.length)}
                     <div class="chart-bar" style="height:${h}%;background:${c};">
                         ${d.count > 0 ? `<span class="chart-bar-count">${d.count}</span>` : ''}
                     </div>

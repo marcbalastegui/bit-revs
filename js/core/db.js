@@ -442,6 +442,35 @@ function albumTrackExtremes(album) {
     return { best: byRating[0], worst: byRating[byRating.length - 1] };
 }
 
+// ── TOP 3 AL PASAR POR UNA BARRA DE "DISTRIBUCIÓN DE NOTAS" ──────────────
+// items: [{ cover, title, sub, rating, vertical }] ya ordenados (se usan los 3 primeros).
+// i / n: posición de la barra, para que el globo no se salga por los lados de la tarjeta.
+function chartBarTipHtml(items, i, n) {
+    const top = (items || []).slice(0, 3);
+    if (!top.length) return '';
+    const side = i < 2 ? ' tip-left' : i >= n - 2 ? ' tip-right' : '';
+    const rows = top.map((it, k) => `
+        <div class="chart-tip-row">
+            <span class="chart-tip-pos">${k + 1}</span>
+            ${it.cover
+                ? `<img class="chart-tip-cover${it.vertical ? ' vertical' : ''}" src="${it.cover}" alt="">`
+                : `<span class="chart-tip-cover${it.vertical ? ' vertical' : ''}"></span>`}
+            <span class="chart-tip-text">
+                <span class="chart-tip-title">${esc(it.title || '')}</span>
+                <span class="chart-tip-sub">${esc(it.sub || '')}</span>
+            </span>
+            <span class="chart-tip-rating" style="background:${getColorByRating(it.rating)}">${formatRating(it.rating)}</span>
+        </div>`).join('');
+    return `<div class="chart-bar-tip${side}" role="tooltip">${rows}</div>`;
+}
+
+// Orden para el top 3 de cada barra: nota, favoritas primero y luego la nota del álbum
+function compareTopTracks(a, b) {
+    return parseFloat(b.rating) - parseFloat(a.rating)
+        || (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0)
+        || (b.albumRating || 0) - (a.albumRating || 0);
+}
+
 // Reproducciones de Spotify (historial importado): "412 · 23 h", "38 · 52 min"
 function formatPlayTime(ms) {
     const min = Math.round((ms || 0) / 60000);
