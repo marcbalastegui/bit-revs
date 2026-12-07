@@ -51,21 +51,26 @@ const HOME_COUNTRY_CODES = {
 function homeCountryCode(name) {
     return name ? (HOME_COUNTRY_CODES[name.toLowerCase().trim()] || null) : null;
 }
-function genrePillHtml(name, count, href) {
-    return `<div class="home-genre-pill" onclick="window.location.href='${href}'">
-        <span class="home-genre-pill-name">${esc(name)}</span>
-        <span class="home-genre-pill-count">${count}</span>
-    </div>`;
-}
-function countryPillHtml(name, count, href) {
-    const code = homeCountryCode(name);
-    const flag = code
-        ? `<img src="https://flagcdn.com/w20/${code}.png" alt="${esc(name)}" style="width:18px;height:auto;border-radius:2px;flex-shrink:0;">`
-        : '';
-    return `<div class="home-genre-pill" onclick="window.location.href='${href}'">
-        ${flag}<span class="home-genre-pill-name">${esc(name)}</span>
-        <span class="home-genre-pill-count">${count}</span>
-    </div>`;
+// Tarjeta de género o país: mosaico con las 4 portadas mejor puntuadas, nombre,
+// cuántos hay y la nota media. items: álbumes o películas de ese género / país.
+function mosaicCardHtml(name, items, href, flagCode, unit = ['álbum', 'álbumes']) {
+    const rated = items.filter(i => parseFloat(i.rating) > 0);
+    const avg = rated.length ? rated.reduce((s, i) => s + parseFloat(i.rating), 0) / rated.length : null;
+    const covers = [...items].filter(i => i.coverBase64)
+        .sort((a, b) => (parseFloat(b.rating) || 0) - (parseFloat(a.rating) || 0))
+        .slice(0, 4).map(i => i.coverBase64);
+    const tiles = covers.length === 1
+        ? `<img src="${covers[0]}" alt="" draggable="false">`
+        : Array.from({ length: 4 }, (_, k) => covers[k] ? `<img src="${covers[k]}" alt="" draggable="false">` : '<span></span>').join('');
+    const flag = flagCode ? `<img src="https://flagcdn.com/w20/${flagCode}.png" alt="">` : '';
+    return `<a class="home-mosaic-card" href="${href}">
+        <div class="home-mosaic${covers.length === 1 ? ' single' : ''}">${tiles}</div>
+        <div class="home-mosaic-name">${flag}<span>${esc(name)}</span></div>
+        <div class="home-mosaic-meta">
+            <span>${items.length} ${items.length === 1 ? unit[0] : unit[1]}</span>
+            ${avg !== null ? `<span class="home-mosaic-avg" style="background:${getColorByRating(avg)}" title="Nota media">${formatRating(avg)}</span>` : ''}
+        </div>
+    </a>`;
 }
 
 // ── ORDEN Y VISIBILIDAD DE SECCIONES (Ajustes → Inicio) ───────────────────
@@ -372,16 +377,16 @@ async function loadHome() {
     // ── GÉNEROS MUSICALES ─────────────────────────────────────────────────
     const musicGenreCount = {};
     albums.forEach(a => {
-        (a.genres || []).forEach(g => { musicGenreCount[g] = (musicGenreCount[g] || 0) + 1; });
+        (a.genres || []).forEach(g => { (musicGenreCount[g] = musicGenreCount[g] || []).push(a); });
     });
-    const topMusicGenres = Object.entries(musicGenreCount).sort((a, b) => b[1] - a[1]);
+    const topMusicGenres = Object.entries(musicGenreCount).sort((a, b) => b[1].length - a[1].length);
     const gridMusicGenres = document.getElementById('grid-music-genres');
     if (gridMusicGenres) {
         if (topMusicGenres.length === 0) {
             document.getElementById('section-music-genres').style.display = 'none';
         } else {
             gridMusicGenres.innerHTML = topMusicGenres
-                .map(([name, count]) => genrePillHtml(name, count, `genre.html?g=${encodeParam(name)}`))
+                .map(([name, list]) => mosaicCardHtml(name, list, `genre.html?g=${encodeParam(name)}`))
                 .join('');
         }
     }
@@ -391,16 +396,16 @@ async function loadHome() {
     movies.forEach(m => {
         if (!m.genre) return;
         m.genre.split(',').map(g => g.trim()).filter(Boolean)
-            .forEach(g => { movieGenreCount[g] = (movieGenreCount[g] || 0) + 1; });
+            .forEach(g => { (movieGenreCount[g] = movieGenreCount[g] || []).push(m); });
     });
-    const topMovieGenres = Object.entries(movieGenreCount).sort((a, b) => b[1] - a[1]);
+    const topMovieGenres = Object.entries(movieGenreCount).sort((a, b) => b[1].length - a[1].length);
     const gridMovieGenres = document.getElementById('grid-movie-genres');
     if (gridMovieGenres) {
         if (topMovieGenres.length === 0) {
             document.getElementById('section-movie-genres').style.display = 'none';
         } else {
             gridMovieGenres.innerHTML = topMovieGenres
-                .map(([name, count]) => genrePillHtml(name, count, `movie-genre.html?g=${encodeParam(name)}`))
+                .map(([name, list]) => mosaicCardHtml(name, list, `movie-genre.html?g=${encodeParam(name)}`, null, ['película', 'películas']))
                 .join('');
         }
     }
@@ -408,16 +413,17 @@ async function loadHome() {
     // ── PAÍSES ────────────────────────────────────────────────────────────
     const countryCount = {};
     movies.forEach(m => {
-        if (m.country?.trim()) countryCount[m.country.trim()] = (countryCount[m.country.trim()] || 0) + 1;
+        const c = m.country?.trim();
+        if (c) (countryCount[c] = countryCount[c] || []).push(m);
     });
-    const topCountries = Object.entries(countryCount).sort((a, b) => b[1] - a[1]);
+    const topCountries = Object.entries(countryCount).sort((a, b) => b[1].length - a[1].length);
     const gridCountries = document.getElementById('grid-countries');
     if (gridCountries) {
         if (topCountries.length === 0) {
             document.getElementById('section-countries').style.display = 'none';
         } else {
             gridCountries.innerHTML = topCountries
-                .map(([name, count]) => countryPillHtml(name, count, `country.html?country=${encodeParam(name)}`))
+                .map(([name, list]) => mosaicCardHtml(name, list, `country.html?country=${encodeParam(name)}`, homeCountryCode(name), ['película', 'películas']))
                 .join('');
         }
     }

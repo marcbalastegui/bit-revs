@@ -127,20 +127,18 @@
 .home-section-header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-end;
     margin-bottom: 20px;
 }
 
-.home-section-heading { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.home-section-icon {
-    width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center;
+.home-section-heading { min-width: 0; }
+/* Etiqueta pequeña con icono encima del título */
+.home-section-eyebrow {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 6px;
+    font-size: 0.7rem; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase;
     color: var(--accent-red);
-    background: color-mix(in srgb, var(--accent-red) 12%, transparent);
-    transition: transform 0.25s ease;
 }
-.home-section-icon .icon { width: 22px; height: 22px; }
-.home-section:hover .home-section-icon { transform: rotate(-6deg) scale(1.05); }
+.home-section-eyebrow .icon { width: 14px; height: 14px; }
 
 .home-section-title {
     font-size: 1.4rem;
@@ -429,9 +427,7 @@
 
 
 @media (max-width: 768px) {
-    .home-section-heading { gap: 10px; }
-    .home-section-icon { width: 36px; height: 36px; border-radius: 10px; }
-    .home-section-icon .icon { width: 18px; height: 18px; }
+    .home-mosaic-card { width: 148px; }
     .home-hero { flex-direction: column; align-items: flex-start; padding: 40px 20px 40px; }
     .home-hero-wall { width: 100%; top: 0; bottom: 0; opacity: 0.08; }
     .home-hero-stats { flex-direction: row; gap: 24px; }
@@ -439,40 +435,33 @@
     .home-title { font-size: 2.8rem; }
 }
 
-/* ── PILLS DE GÉNERO / PAÍS ── */
-.home-genre-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 18px;
-    border-radius: 100px;
-    background: var(--bg-card);
-    border: 1.5px solid var(--border-color);
-    cursor: pointer;
-    transition: all 0.15s;
-    white-space: nowrap;
-    flex-shrink: 0;
-    text-decoration: none;
+/* ── TARJETAS DE GÉNERO Y PAÍS: mosaico con las 4 mejor puntuadas ── */
+.home-mosaic-card {
+    flex-shrink: 0; width: 176px; padding: 8px; border-radius: 14px;
+    background: var(--bg-card); border: 1px solid var(--border-color);
+    cursor: pointer; transition: transform 0.2s, border-color 0.2s;
+    text-decoration: none; color: inherit; display: block;
 }
-.home-genre-pill:hover {
-    border-color: var(--text-main);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 16px rgba(0,0,0,0.07);
+.home-mosaic-card:hover { transform: translateY(-4px); border-color: var(--text-muted); }
+.home-mosaic {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
+    aspect-ratio: 1; border-radius: 9px; overflow: hidden; background: var(--bg-secondary);
 }
-.home-genre-pill-name {
-    font-size: 0.88rem;
-    font-weight: 700;
-    color: var(--text-main);
+.home-mosaic.single { grid-template-columns: 1fr; }
+.home-mosaic img, .home-mosaic span { width: 100%; height: 100%; object-fit: cover; display: block; min-height: 0; background: var(--bg-secondary); }
+.home-mosaic.single img { grid-row: span 2; }
+.home-mosaic-name {
+    display: flex; align-items: center; gap: 6px; margin: 9px 2px 2px;
+    font-size: 0.9rem; font-weight: 800; color: var(--text-main);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.home-genre-pill-count {
-    font-size: 0.7rem;
-    font-weight: 800;
-    color: white;
-    background: var(--accent-red);
-    padding: 2px 8px;
-    border-radius: 20px;
-    line-height: 1.4;
+.home-mosaic-name img { width: 18px; height: auto; border-radius: 2px; flex-shrink: 0; }
+.home-mosaic-name span { overflow: hidden; text-overflow: ellipsis; }
+.home-mosaic-meta {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0 2px;
+    font-size: 0.75rem; font-weight: 600; color: var(--text-muted);
 }
+.home-mosaic-avg { font-size: 0.72rem; font-weight: 900; color: #fff; padding: 1px 7px; border-radius: 5px; }
 
 /* ── AVISO DE BACKUP ── */
 .backup-reminder {
