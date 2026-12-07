@@ -1,0 +1,450 @@
+# BitRevs
+
+> **BitRevs has no personality, you personalize BitRevs.**
+
+BitRevs es una web personal para puntuar y reseñar **música** (álbumes y cada canción), **películas** y **series**.
+No es una página fija: cada persona tiene un BitRevs distinto, con sus colores, su forma de calcular notas,
+lo que ve en cada tarjeta y el orden de su Inicio. Por eso casi todo es configurable en **Ajustes**.
+
+- **En producción:** https://marcbalastegui.github.io/bit-revs/ (GitHub Pages, rama `main`)
+- **Repositorio:** `marcbalastegui/bit-revs` (antes `ITB2526-MarcBalastegui/bit-revs`, que redirige)
+- **Autor:** Marc Balastegui
+- **Idioma:** toda la interfaz, los comentarios del código y los mensajes de commit van en **español**.
+
+---
+
+## Índice
+
+1. [Para quien lee esto (incluido otro Claude)](#1-para-quien-lee-esto-incluido-otro-claude)
+2. [Qué hace BitRevs](#2-qué-hace-bitrevs)
+3. [Tecnología](#3-tecnología)
+4. [Estructura del proyecto](#4-estructura-del-proyecto)
+5. [Cómo se carga una página](#5-cómo-se-carga-una-página)
+6. [Datos (Firestore)](#6-datos-firestore)
+7. [Ajustes (`brSettings`)](#7-ajustes-brsettings)
+8. [Lógica de puntuación y rankings](#8-lógica-de-puntuación-y-rankings)
+9. [Integraciones](#9-integraciones)
+10. [Convenciones de código](#10-convenciones-de-código)
+11. [Desarrollo local y pruebas](#11-desarrollo-local-y-pruebas)
+12. [Despliegue y flujo de trabajo](#12-despliegue-y-flujo-de-trabajo)
+13. [Límites y problemas conocidos](#13-límites-y-problemas-conocidos)
+14. [Hoja de ruta](#14-hoja-de-ruta)
+
+---
+
+## 1. Para quien lee esto (incluido otro Claude)
+
+Esta sección resume lo que hay que saber antes de tocar nada.
+
+- **El lema manda.** Antes de dejar algo fijo en el código, pregúntate si podría ser una opción de Ajustes.
+  Las opciones nuevas van **apagadas o neutras por defecto**, y si se puede, con **vista previa** al momento
+  (como las paletas de color o Ajustes → Tarjetas).
+- **Sin build, sin frameworks, sin módulos.** Es HTML + CSS + JavaScript "vanilla". Los scripts son globales
+  y dependen del **orden de carga** (sección 5). No introduzcas `import`/`export`, npm ni bundlers.
+- **Marc hace los commits y los push él mismo** desde VS Code. No hagas push. Después de **cada** cambio de código,
+  dale el **mensaje de commit listo para copiar**: *conventional commits* en castellano, como los últimos del repo
+  (`feat(home): ...`, `fix(header): ...`, `style(ui): ...`).
+- **Hay dos Claude trabajando en BitRevs**: *Kernel* (la cuenta original) y *Shell* (la cuenta nueva). Ninguno recuerda
+  lo que hace el otro. Se coordinan en la nota `Kernel y Shell` del vault de Obsidian de Marc: antes de tocar código,
+  léela; al terminar, deja una entrada con lo que has cambiado. Y trabaja siempre sobre la carpeta actual,
+  nunca sobre una copia vieja, o borrarás el trabajo del otro.
+- **No rompas datos existentes.** Los documentos de Firestore son del usuario real. Cualquier cambio de formato
+  necesita ser compatible hacia atrás (leer el campo viejo si el nuevo no existe).
+- **Escapa siempre** el texto del usuario al meterlo en HTML con `esc()` (sección 10).
+- **Respeta los finales de línea.** El repo mezcla archivos CRLF y LF. Al editar, conserva los que tenga cada archivo
+  para que el diff solo muestre cambios reales.
+- **Pendientes vivos:** `PENDIENTES.md` en la raíz tiene lo hecho, lo pendiente, las ideas y el plan de la fase social.
+  Léelo junto a este README.
+
+---
+
+## 2. Qué hace BitRevs
+
+| Página | Para qué |
+|---|---|
+| `index.html` | Redirige a la página de inicio elegida en Ajustes (por defecto `home.html`). |
+| `auth.html` | Inicio de sesión / registro (Firebase Auth, email y contraseña). |
+| `home.html` | Inicio: muro de portadas animado, estadísticas, consejos "¿Sabías que...?", últimas añadidas, mejores reviews, línea de tiempo (una fila arrastrable), revisitar reviews antiguas (según tu última escucha en Spotify), pendientes de reseñar (lo que más escuchas y no tienes), artistas, directores, y géneros y países como tarjetas con mosaico. Secciones ordenables y ocultables. |
+| `music.html` | Cuadrícula de álbumes, singles y EPs. Filtros, orden (también por minutos y reproducciones de Spotify), vista normal / mini. Añadir álbum, con sugerencias de Spotify. |
+| `album.html?id=` | Detalle del álbum: canciones con nota (y reproducciones de Spotify), estrella de favorita, interludios, reviews por canción, créditos, factores personalizados, historial de cambios de nota, la canción más escuchada infravalorada y cuántas escuchas tenía al puntuarlo. |
+| `artist.html?name=` | Página de artista: foto, banner, mejores/peores canciones y álbumes, tarjeta "En Spotify". |
+| `genre.html?g=` | Género musical. |
+| `compare.html`, `compare-artists.html` | Comparar álbumes o artistas. |
+| `movies.html` | Películas: filtros (género, país, años), orden, orden manual arrastrando entre notas iguales. |
+| `series.html` | Series. |
+| `media-detail.html?type=movies\|series&id=` | Detalle de película o serie. |
+| `director.html?name=`, `movie-genre.html?g=`, `country.html?country=` | Agrupaciones de películas. |
+| `collections.html` | Colecciones mixtas (álbumes, películas, series, artistas). |
+| `lists.html` | Listas ordenadas de álbumes o canciones. Una lista marcada como **Top** sube sus elementos en los rankings. |
+| `top.html` | Top 100 de canciones (y peores), con histórico diario guardado en este navegador, y pestaña "Más escuchado" (Spotify). |
+| `wrapped.html` | Resumen tipo "Wrapped". Filtros por tipo (Todo / Música / Películas / Series), año y mes, que van en la URL (`?year=2025&month=03&type=movies`). Con el historial de Spotify: "Lo que dices vs lo que escuchas" (nota frente a reproducciones) y "Lo que más pones vs lo que mejor puntúas". En las barras de distribución de notas, top 3 al pasar el ratón y lista completa al hacer clic. |
+| `profile.html` | Perfil: avatar, banner, bio, filas de lo mejor. |
+| `settings.html` | Ajustes (sección 7). Incluye backup, CSV, optimizar imágenes, importar desde Letterboxd e importar el historial de Spotify. |
+| `migrate.html` | Herramienta antigua para subir datos locales (IndexedDB) a Firebase. |
+
+Las cabeceras de todas las páginas son iguales: el logo, el menú y el menú del avatar (Perfil / Ajustes)
+los pinta `js/core/header.js`. Junto al avatar hay dos botones que pinta `bitrevs-ui.js`:
+
+- **Spotify**, con un menú: "Importar historial" y "Conectar / Desconectar cuenta".
+- **Letterboxd** (tres círculos de colores): se ve en gris si no has importado en los últimos días (Ajustes → Datos).
+
+Solo puede haber un menú de la cabecera abierto a la vez.
+
+---
+
+## 3. Tecnología
+
+- **Frontend:** HTML, CSS y JavaScript sin frameworks. Fuente **Inter** (y Playfair Display en Wrapped).
+- **Backend:** **Firebase** (SDK *compat* v9.23 desde el CDN de gstatic):
+  - **Auth:** email y contraseña.
+  - **Firestore:** todos los datos del usuario.
+  - Proyecto `bitrevs`, plan **Spark** (gratis). La configuración pública está en `js/core/firebase-config.js`
+    (la `apiKey` de Firebase web es pública por diseño; la seguridad está en las reglas de Firestore).
+- **Hosting:** GitHub Pages (estático). En la fase social está previsto pasar a Firebase Hosting con dominio propio.
+- **APIs externas:**
+  - **Spotify Web API** (PKCE, sin servidor) para sugerencias al añadir álbumes.
+  - **Historial ampliado de Spotify** (archivos que exporta Spotify, sin API) para reproducciones y minutos.
+  - **TMDB** (opcional, con clave del usuario) para completar películas importadas de Letterboxd.
+  - `flagcdn.com` para banderas de países.
+
+---
+
+## 4. Estructura del proyecto
+
+```
+bit-revs/
+├── *.html                 Una página por archivo, todas en la raíz
+├── assets/favicon.png
+├── css/
+│   ├── style.css          Global: variables de color (claro/oscuro), cabecera, tarjetas, modales,
+│   │                      mini-cuadrícula, tarjetas personalizables, aviso de error de Firebase, móvil
+│   └── pages/*.css        Un archivo por página (se carga después de style.css)
+├── js/
+│   ├── core/              Compartido por todas las páginas
+│   │   ├── settings.js         brSettings: ajustes del usuario + tema (se carga en <head>)
+│   │   ├── header.js           Logo, menú, menú del avatar (justo después de </header>)
+│   │   ├── firebase-config.js  initializeApp → brAuth, brDB
+│   │   ├── auth-guard.js       Sin sesión → auth.html
+│   │   ├── bitrevs-ui.js       Diálogos, filas deslizables, vista normal/mini, buscador, botón Spotify
+│   │   └── db.js               Acceso a Firestore + utilidades (notas, colores, escapado, imágenes...)
+│   ├── pages/*.js         Lógica de cada página (+ letterboxd-import.js, usado por Ajustes)
+│   └── spotify/
+│       ├── spotify-auth.js     Login PKCE, tokens en localStorage
+│       ├── spotify-api.js      Guardados, recientes, búsqueda, canciones de un álbum
+│       └── history-import.js   Importar el historial ampliado (.zip o .json), usado por Ajustes
+├── PENDIENTES.md          Estado del proyecto, ideas y plan
+└── README.md
+```
+
+---
+
+## 5. Cómo se carga una página
+
+El orden importa porque todo es global:
+
+```html
+<head>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/pages/<página>.css">
+    <script src="js/core/settings.js"></script>          <!-- 1. aplica el tema antes de pintar -->
+</head>
+<body>
+<header>
+    <div class="header-right"> ...botones propios + avatar #global-header-avatar... </div>
+</header>
+<script src="js/core/header.js"></script>               <!-- 2. logo + menú -->
+
+<main> ... </main>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="js/core/firebase-config.js"></script>      <!-- 3. brAuth, brDB -->
+<script src="js/core/auth-guard.js"></script>           <!-- 4. -->
+<script src="js/core/bitrevs-ui.js"></script>           <!-- 5. -->
+<script src="js/core/db.js"></script>                   <!-- 6. -->
+<script src="js/pages/<página>.js"></script>            <!-- 7. -->
+</body>
+```
+
+- `db.js`, al cargar el DOM, trae los ajustes de la nube (`brSettings.syncFromCloud()`) y pinta el avatar de la cabecera.
+- Para añadir una sección al menú solo se toca `header.js` (`REVIEW_LINKS`, `MAIN_LINKS`, `SECTION_BY_PAGE`).
+- Los importadores (`letterboxd-import.js`, `history-import.js`) solo se cargan en `settings.html`. Desde otras páginas,
+  los botones de la cabecera llevan a Ajustes (por ejemplo `settings.html?spotify=import`).
+- Los `<script>` y `<link>` no llevan versión (`?v=`), así que tras publicar el navegador o GitHub Pages pueden servir
+  una copia vieja en caché. Si algo "no cambia" en la web publicada, prueba con recarga forzada (Ctrl+F5).
+
+---
+
+## 6. Datos (Firestore)
+
+Todo vive bajo el usuario: `users/{uid}/{colección}/{docId}`. Las funciones genéricas están en `db.js`:
+
+```js
+await saveItemToDB(store, item)      // crea id si no tiene (contador en _meta/counters)
+await getAllItemsFromDB(store)       // toda la colección (ojo: 1 lectura por documento)
+await getItemByIdFromDB(store, id)
+await deleteItemFromDB(store, id)
+userCol(store)                       // referencia directa a users/{uid}/{store}
+```
+
+`saveItemToDB` quita los `undefined` (Firestore los rechaza). Si una lectura falla por permisos o cupo,
+`brReportDbError` muestra un aviso arriba de la página en vez de dejar listas vacías.
+
+| Colección | Id del documento | Campos principales |
+|---|---|---|
+| `albums` | `id` numérico | `title`, `artist`, `featuredArtists[]`, `year`, `type` (`''` álbum, `Deluxe`, `EP`, `Single`), `genres[]`, `rating` (calculada), `reviewDate` (YYYY-MM-DD), `coverBase64`, `favorite`, `spotifyId`, `factors` `{ [idFactor]: 0-10 \| null }`, `ratingHistory[]` (cambios de nota con fecha; de ahí sale "1st / 2nd listen"), `spotifyStats` (ver sección 9), `tracks[]` |
+| ↳ `tracks[]` | (dentro del álbum) | `title`, `rating`, `favorite` (estrella), `isInterlude` (no cuenta), `review`, `artist`, `credits`, `plays` y `msPlayed` (Spotify) |
+| `movies` | `id` (`Date.now()`) | `title`, `year`, `rating` (string "8.5"), `director`, `genre` ("Drama, Thriller"), `country` (nombre en español), `duration` (min), `watchDate`, `reviewDate`, `review`, `actors`, `coverBase64`, `manualRank`. Si viene de Letterboxd: `source: 'letterboxd'`, `letterboxdUrl`, `tmdbId` |
+| `series` | `id` | `title`, `year`, `rating`, `creator`, `genre`, `duration` (min/ep), `seasons`, `favSeason`, `startDate`, `endDate`, `quote`, `review`, `coverBase64` |
+| `lists` | `id` | `name`, `description`, `genre`, `itemType`, `isTop`, `items[]` (álbum: `{ id }`; canción: `{ type: 'track', albumId, trackTitle, trackRating }`) |
+| `collections` | `id` | `name`, `banner`, `items[]` (álbumes, películas, series, artistas) |
+| `artists` | nombre del artista (con `/` → `\|`) | `name`, `photo`, `banner` |
+| `directors` | `id` | `name`, `photo` |
+| `userProfile` | `config` | `userName`, `bio`, `avatarData`, `bannerData` |
+| `userProfile` | `settings` | los ajustes (sección 7) |
+| `_meta` | `counters` | último id usado por colección |
+
+**Imágenes:** se guardan como **data URL en base64 dentro del documento**, reducidas en el navegador con
+`resizeImageToDataURL(fileOBlob, IMAGE_SIZES.x)` (`cover` 600, `photo` 500, `avatar` 400, `frame` 1280, `banner` 1600).
+Un documento de Firestore admite como máximo 1 MiB. En Ajustes hay un botón para reoptimizar las que ya existen.
+En la fase social está previsto moverlas a Cloud Storage.
+
+**Backup:** Ajustes → Datos exporta e importa un `.json` (formato v4) con todas las colecciones y los ajustes.
+También exporta a CSV (separador `;`, coma decimal) para Excel en español.
+
+---
+
+## 7. Ajustes (`brSettings`)
+
+`js/core/settings.js` define `window.brSettings`. Los ajustes se guardan en Firestore (`userProfile/settings`)
+y se cachean en `localStorage` (`bitrevs_settings`) para leerlos al instante sin esperar a la red.
+
+```js
+brSettings.get('ranking.minArtistTracks')      // valor o el de por defecto
+await brSettings.set('display.theme', 'dark')  // caché + nube; lanza el evento 'br-settings-changed'
+await brSettings.setMany({ 'a.b': 1, 'c.d': 2 })
+setting('display.palette', 'classic')          // atajo de db.js con valor de reserva
+```
+
+Grupos de `DEFAULTS`:
+
+| Grupo | Claves |
+|---|---|
+| `ranking` | `trackTiebreaker` (album-rating / alphabetical / added), `trackTiebreakerDir`, `starFirst`, `useTopLists`, `mediaTiebreaker`, `includeSingles`, `includeEPs`, `minArtistTracks`, `minDirectorMovies` |
+| `albumRating` | `method` (mean / median / trimmed), `factors[]` `{ id, name, weight %, scope: 'all' \| 'selected' }`, `replay` `{ enabled, weight }` (factor "Volver a escucharlo", apagado por defecto) |
+| `display` | `theme` (light / dark / auto), `palette` (classic, traffic, cool, sunset, mono), `decimals` (auto / always), `rowsMax` (25 / 50) |
+| `defaults` | `startPage`, `musicSort`, `musicType`, `moviesSort`, `seriesSort`, `musicView`, `moviesView`, `seriesView` |
+| `cards` | `albums`, `movies`, `series`: qué se ve en cada tarjeta. Definidos en `CARD_FIELDS` (básicos encendidos, extras apagados; en álbumes hay extras de escucha y reproducciones de Spotify) |
+| `home` | `sections[]` `{ id, visible }` (orden = orden en pantalla; lista en `HOME_SECTIONS`), `tips` |
+| `backup` | `lastBackupAt`, `reminderDays` |
+| `spotifyHistory` | `lastImportAt`, `unreviewed[]` (lo que más escuchas y no tienes), `artists[]` (primera escucha, reproducciones y minutos por artista) |
+| `letterboxd` | `lastImportAt`, `staleDays` (días hasta que el botón de la cabecera se apaga; 0 = nunca) |
+
+**Añadir un ajuste nuevo:**
+
+1. Añádelo a `DEFAULTS` en `js/core/settings.js` con su valor por defecto. `merge()` rellena el valor en los usuarios que ya tienen ajustes guardados.
+2. Píntalo en `js/pages/settings.js` con los helpers `row()`, `toggleControl()`, `selectControl()`, `segmentedControl()` o `numberControl()`.
+3. Léelo donde haga falta con `setting('grupo.clave', porDefecto)`.
+
+**Tarjetas personalizables:** cada elemento de una tarjeta lleva la clase `cf-<clave>` (`cf-rating`, `cf-year`...).
+`applyCardPrefs(grid, 'albums')` pone `data-hide="rating year"` en la cuadrícula y el CSS los oculta.
+Los extras se generan solo si `cardOn(kind, key)` es `true`.
+
+---
+
+## 8. Lógica de puntuación y rankings
+
+Todo está en `db.js`, para que todas las páginas ordenen igual.
+
+**Nota de un álbum** (`albumRatingDetails` / `computeAlbumRating`):
+
+- La base son las canciones que no son interludio: media, mediana o media sin la peor, según Ajustes.
+- Los factores personalizados (por ejemplo "Concepto", 20 %) solo cuentan si el álbum tiene valor para ellos:
+  `final = base · (100 − Σ%) / 100 + Σ(valor · %) / 100`
+- Hay un factor opcional más, **"Volver a escucharlo"**, que usa `spotifyStats.replayScore` (0 a 10). Está apagado por defecto.
+- La nota se guarda en el álbum al editarlo. Si cambian el método o los factores, Ajustes tiene "Recalcular todos los álbumes".
+
+**Orden de canciones** (`compareTrackRanking`), usado en Top 100, Wrapped, artista y género:
+
+1. Nota.
+2. Estrella de favorita (solo en "mejores"; desactivable).
+3. Veces que aparece en listas marcadas como Top (`computeTopBoost`; desactivable).
+4. Desempate de Ajustes: nota del álbum, A-Z o fecha en que se añadió.
+
+**Otras reglas:**
+
+- `deduplicateTracks` quita canciones repetidas entre álbumes (normal + deluxe) por título + artista principal, y conserva la estrella si cualquiera de las copias la tiene.
+- `releaseCountsInRankings` decide si cuentan los singles y EPs.
+- Películas y series con la misma nota se desempatan con `compareMediaTiebreak` (A-Z, año, añadido u orden manual).
+
+**Colores de nota:** `getColorByRating(nota)` usa la paleta elegida (`RATING_PALETTES`), con tramos
+10 · 9 · 8 · 7 · 6 · 5 · 4 · 2 · 0. Formato de nota: `formatRating()`.
+
+---
+
+## 9. Integraciones
+
+### Spotify (`js/spotify/`)
+
+- Usa el flujo **Authorization Code con PKCE** en el navegador, sin servidor.
+  - `CLIENT_ID` en `spotify-auth.js`.
+  - `redirect_uri` = `origin + pathname` de la página actual. Cada URL usada debe estar registrada en el
+    dashboard de Spotify (por ejemplo `https://marcbalastegui.github.io/bit-revs/music.html`).
+- Se conecta desde el botón de la cabecera de Música o desde Ajustes → Cuenta. `music.html?spotify=connect` abre el login.
+- En el modal de añadir álbum: pestañas Guardados / Recientes, Álbumes / Sencillos y búsqueda con *debounce*.
+  Al elegir uno se rellena el formulario y se descarga la portada.
+- La app está en **modo desarrollo** de Spotify: solo pueden usarla las cuentas añadidas a mano en el dashboard.
+  La Web API **no da número de reproducciones**; para eso está previsto importar el *historial ampliado*
+  (ver Hoja de ruta).
+
+### Historial ampliado de Spotify (`js/spotify/history-import.js`)
+
+- Se pide en Spotify: Cuenta → Privacidad → Descargar tus datos → "Historial de streaming ampliado". Llega por correo
+  y puede tardar hasta 30 días.
+- Se importa desde el menú de Spotify de la cabecera o desde Ajustes. Acepta el **.zip tal cual** (tiene un lector de ZIP
+  propio con `DecompressionStream`) o los `Streaming_History_Audio_*.json`, de una o varias descargas, sin contar dos
+  veces las escuchas repetidas.
+- Cruza cada escucha con tus álbumes por artista y título (sin "(Deluxe)", "- Remaster", "feat."...). Una reproducción
+  cuenta a partir de 30 segundos, como en Spotify.
+- Guarda en cada álbum `spotifyStats`:
+  - `plays`, `msPlayed`, `skips`;
+  - `firstPlayed`, `lastPlayed`, `byYear`, `updatedAt`;
+  - `playsBeforeReview` (escuchas antes del día en que lo puntuaste);
+  - `replayScore` (0 a 10: cuánto lo vuelves a poner frente a tus otros álbumes).
+- Guarda `plays` y `msPlayed` en cada canción reconocida, y en Ajustes (`spotifyHistory`) los álbumes pendientes de reseñar
+  y los datos por artista.
+- Cada importación sustituye a la anterior: el historial ampliado siempre viene completo.
+- Con los datos de Marc: 155.188 escuchas, 68.980 de más de 30 s, de septiembre de 2022 a agosto de 2026.
+
+### Letterboxd + TMDB (`js/pages/letterboxd-import.js`)
+
+- Letterboxd no tiene API pública. Se importa su exportación (Settings → Data → Export) desde Ajustes → Datos
+  o desde el botón de Letterboxd de la cabecera.
+- Lee `ratings.csv`, `diary.csv`, `reviews.csv` y, opcionalmente, `watched.csv`. Detecta cada archivo por sus columnas.
+- Convierte las notas: estrellas × 2 (de 0,5 a 5 pasa a de 1 a 10).
+- Fechas: `Watched Date` se guarda como `watchDate` y también como `reviewDate`.
+- Duplicados: no toca las películas que ya existen con el mismo título y año. También compara con el título
+  en español y el original de TMDB.
+- Con una clave **TMDB** (v3 *API Key* o token v4) completa portada, director, géneros, país (con `Intl.DisplayNames`
+  en español) y duración. La clave se guarda solo en `localStorage` (`bitrevs_tmdb_key`).
+
+---
+
+## 10. Convenciones de código
+
+- **Español** en la interfaz, los comentarios, los nombres de ajustes visibles y los commits. Los nombres de funciones y variables mezclan inglés y español; sigue lo que ya haya en el archivo.
+- **Escapar HTML:** `esc(texto)` para todo lo que venga del usuario o de APIs, tanto en el contenido como en los atributos entre comillas. Para parámetros de URL, `encodeParam()`.
+- **Fechas** como `YYYY-MM-DD` en hora local: usa `localDateStr()` y no `toISOString()`, que se desplaza por la zona horaria. Para mostrarlas, `formatShortDate()`.
+- **Estilos:**
+  - Usa las variables CSS de `:root`: `--bg-primary`, `--bg-secondary`, `--bg-card`, `--bg-input`, `--text-main`, `--text-muted`, `--accent-red`, `--border-color`, `--shadow-subtle`.
+  - El modo oscuro redefine esas variables en `:root[data-theme="dark"]`. Evita colores fijos si no tienen versión oscura.
+  - Lo global va en `style.css`; lo de una página, en `css/pages/<página>.css`. Las reglas de móvil de una página también van en su CSS (si van en `style.css`, las pisa el CSS de la página, que se carga después).
+  - En móvil el punto de corte principal es `max-width: 860px`, y hay que comprobar que nada desborde a 390 px de ancho.
+- **Sin emojis ni símbolos de texto** como iconos. Usa los iconos de `style.css`: `<span class="icon icon-<nombre>"></span>`
+  (SVG como máscara, toman el color del texto). Para uno nuevo, añade su `.icon-<nombre>` junto a los demás.
+- **Desplegables:** `bitrevs-ui.js` da a todos los `<select>` el estilo de los menús de BitRevs (en móvil se deja la lista
+  nativa). El `<select>` sigue siendo el de siempre: valor y eventos `change` funcionan igual. Para dejar uno nativo:
+  `<select data-native>`.
+- **Menús que se abren:** emiten el evento `br-header-menu-open` y los demás se cierran. Cualquier menú nuevo debe hacerlo.
+- **Gráficas de barras con detalle:** `chartBarAttrs`, `chartBarTipHtml` y `chartItemRowHtml` (en `db.js`) añaden el top 3
+  al pasar el ratón y la lista completa al hacer clic.
+- **Utilidades de Spotify** en `db.js`: `normName` y `looseTitle` (normalizar para cruzar nombres), `formatPlayTime`,
+  `formatPlays`, `timeAgoEs`, `spotifyArtistStats`, `albumListenLabel`.
+- **Diálogos:** `brAlert(msg, título)` y `await brConfirm(msg, título)` (de `bitrevs-ui.js`), no `alert`/`confirm`.
+- **Filas deslizables:** `brRenderScrollRow(contenedor, items, renderItem, { step, max })` carga más elementos al deslizar, hasta `display.rowsMax`.
+- **Vista normal / mini:** `.view-toggle` con `data-grid` y `data-setting`; la mini-cuadrícula es `.album-grid.mini-grid`.
+- **Almacenamiento local** solo para cosas de este navegador (cachés, preferencias pequeñas), siempre dentro de `try/catch`. Lo que tenga que seguir al usuario entre dispositivos va en Firestore.
+
+---
+
+## 11. Desarrollo local y pruebas
+
+No hay que instalar nada. Sirve la carpeta con cualquier servidor estático:
+
+```bash
+python -m http.server 8765
+# http://localhost:8765/home.html
+```
+
+- Firebase funciona en local (inicia sesión con tu cuenta).
+- Para Spotify en local hay que registrar `http://127.0.0.1:8765/music.html` (o la URL que uses) como *redirect URI*. Spotify no acepta `localhost`, pero sí `127.0.0.1`.
+- **Pruebas sin tocar datos reales:** en el desarrollo se ha usado un arnés con **Playwright**:
+  - Un mock de `firebase` (auth + firestore en memoria con datos de ejemplo) sustituye al SDK del CDN.
+  - Scripts que abren cada página y comprueban:
+    - errores de JS, recursos 404 y redirecciones;
+    - desbordes en móvil (390 px);
+    - modo oscuro;
+    - escapado de HTML (títulos con `<script>` y comillas).
+  - Ese arnés no está en el repo; si se quiere conservar, iría en una carpeta `tests/`.
+
+---
+
+## 12. Despliegue y flujo de trabajo
+
+- **Despliegue:** GitHub Pages publica `main` automáticamente. No hay build.
+- **Flujo:**
+  1. Los cambios se hacen en la carpeta local (`D:\Marc Data\019 MarcVerse\bit-revs`).
+  2. Marc revisa, hace **commit y push desde VS Code**.
+  3. GitHub Pages actualiza la web en uno o dos minutos.
+- **Mensajes de commit** en castellano con *conventional commits* y ámbito: `feat(spotify): ...`, `fix(header): ...`,
+  `style(home): ...`. Un commit por cambio con sentido propio.
+- **Firestore:** las reglas se editan en la consola de Firebase. Deben permitir a cada usuario leer y escribir solo `users/{su uid}/**`:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
+
+---
+
+## 13. Límites y problemas conocidos
+
+- **Plan Spark de Firebase:** 50.000 lecturas, 20.000 escrituras y 20.000 borrados al día, y 1 GiB almacenado.
+  - Las páginas leen colecciones enteras (`getAllItemsFromDB`): cada documento es una lectura.
+  - Con muchas visitas o recargas se puede agotar el cupo diario, que se reinicia a medianoche hora del Pacífico.
+- **Web publicada con "No se encontraron álbumes"** (pendiente de diagnóstico):
+  - Las lecturas fallan en producción.
+  - Sospechas: reglas de Firestore en "modo prueba" caducadas (`request.time < timestamp.date(...)`) o cupo diario agotado.
+  - El aviso de `brReportDbError` debería mostrar ahora el motivo exacto.
+- **Imágenes en base64** dentro de los documentos: cada lectura descarga las portadas. Es otra razón para Cloud Storage.
+- **`top.html`** guarda el histórico diario del Top en `localStorage`: solo existe en ese navegador.
+- **Caché de GitHub Pages:** sin versión en los `<script>`, tras publicar se puede ver código viejo durante un rato.
+- **Spotify en modo desarrollo:** solo funciona con cuentas añadidas a mano en el dashboard.
+
+---
+
+## 14. Hoja de ruta
+
+El estado al día está en `PENDIENTES.md`. Resumen:
+
+**Antes de la fase social**
+
+- Arreglar las lecturas de la web publicada.
+- Poner versión a los `<script>` y `<link>` (`?v=...`) para evitar la caché de GitHub Pages.
+- Guardar la hora y el día de la semana de cada escucha de Spotify ("Blonde es tu álbum de madrugada").
+
+**Decisión pendiente:** BitRevs también aparece como app de Sistema Marc (el homelab de Marc: Docker, PostgreSQL,
+Keycloak...). Hay que decidir si vive en Firebase (pública), dentro de Sistema Marc o en los dos antes de empezar la fase social.
+
+**Fase social** (abrir BitRevs a amigos, con privacidad "solo amigos")
+
+1. Base: Firebase Hosting con dominio propio (propuesto `bitrevs.app`), plan Blaze con alerta de presupuesto, publicar al hacer push.
+2. Datos multiusuario: nombre de usuario único, portadas en Cloud Storage, carga parcial, reglas de amigos.
+3. Amigos: buscar, solicitudes, ver el BitRevs de un amigo (solo lectura, con su paleta y su forma de puntuar).
+4. Compartir álbum o review con enlace y vista previa (Cloud Function para las etiquetas Open Graph).
+5. Feed.
+6. Comparar con un amigo (notas y criterios).
+7. Privacidad, borrar cuenta, cuota ampliada de Spotify.
+
+**Ideas apuntadas**
+
+- **Artículos:** posts con titular, imágenes y tarjetas enlazadas a tus películas, álbumes y listas.
+- **IA integrada:** preguntas sobre tus propios datos ("¿qué álbum ha cambiado más de nota?").
+- **Estilos compartibles:** paleta + factores + vista que otro usuario pueda copiar.
