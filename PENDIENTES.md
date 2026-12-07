@@ -26,8 +26,13 @@
 
 ## Pendiente (sin la parte social)
 
-1. **Decidir dónde vive BitRevs**: Firebase (pública), dentro de Sistema Marc (homelab) o en los dos.
-   Afecta al paso 1 de la fase social.
+1. **Elegir y comprar el dominio** (propuesto `bitrevs.app`; también `.com` o `.es`). Lo compra Marc.
+2. **Activar el plan Blaze** en Firebase con alerta de presupuesto (lo hace Marc con su tarjeta).
+
+## Decisiones tomadas
+
+- **7 dic 2026, dónde vive BitRevs**: el BitRevs público va en **Firebase Hosting con dominio propio**.
+  En Sistema Marc habrá una copia como proyecto de aprendizaje, sin sus datos, cuando el homelab llegue a esa fase.
 
 ## Ideas para más adelante
 
@@ -40,7 +45,8 @@
 
 ## Fase social (7 pasos)
 
-1. Base: arreglar lecturas, Firebase Hosting con dominio propio, publicar al hacer push.
+1. Base: Firebase Hosting con dominio propio y publicar al hacer push (hoy lo hace GitHub Actions en GitHub Pages;
+   pasará a Firebase Hosting).
 2. Datos multiusuario: nombre de usuario único, portadas en Cloud Storage, carga parcial, reglas solo amigos.
 3. Amigos: buscar, solicitudes, ver su BitRevs (solo lectura).
 4. Compartir álbum/review con enlace y vista previa (WhatsApp).

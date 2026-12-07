@@ -432,8 +432,13 @@ El estado al día está en `PENDIENTES.md`. Resumen:
 
 - Guardar la hora y el día de la semana de cada escucha de Spotify ("Blonde es tu álbum de madrugada").
 
-**Decisión pendiente:** BitRevs también aparece como app de Sistema Marc (el homelab de Marc: Docker, PostgreSQL,
-Keycloak...). Hay que decidir si vive en Firebase (pública), dentro de Sistema Marc o en los dos antes de empezar la fase social.
+**Decidido (7 dic 2026): dónde vive BitRevs.**
+
+- **El BitRevs público** (el que usan Marc y sus amigos) vive en **Firebase Hosting con dominio propio**, en el mismo
+  proyecto de Firebase. Motivo: funciona siempre y rápido desde cualquier sitio, con HTTPS automático, sin mantenimiento
+  y sin abrir la red de casa a internet.
+- **En Sistema Marc** (el homelab de Marc) habrá **una copia de BitRevs como proyecto de aprendizaje** (Docker,
+  PostgreSQL, Keycloak...), cuando el homelab llegue a esa fase. No sustituye al público ni comparte sus datos.
 
 **Fase social** (abrir BitRevs a amigos, con privacidad "solo amigos")
 
