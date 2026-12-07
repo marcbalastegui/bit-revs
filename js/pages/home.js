@@ -289,11 +289,24 @@ async function loadHome() {
     // ── REVISITA REVIEWS ANTIGUAS ─────────────────────────────────────────
     // Los álbumes más antiguos que aún no has "revisado" recientemente
     // Ordenados por id ascendente (los más viejos primero), excluir los últimos 10
-    const revisit = [...albums]
-        .filter(a => parseFloat(a.rating) > 0)
-        .sort((a, b) => a.id - b.id);
+    // Con el historial de Spotify: los que mejor puntúas y hace más que no pones.
+    // Los que no tienen datos de escucha van después, como antes (los más antiguos primero).
+    const withListen = albums.filter(a => parseFloat(a.rating) >= 7.5 && a.spotifyStats?.lastPlayed)
+        .sort((a, b) => a.spotifyStats.lastPlayed.localeCompare(b.spotifyStats.lastPlayed));
+    const withIds = new Set(withListen.map(a => a.id));
+    const revisit = [
+        ...withListen,
+        ...[...albums].filter(a => parseFloat(a.rating) > 0 && !withIds.has(a.id)).sort((a, b) => a.id - b.id),
+    ];
+    if (withListen.length) {
+        const sub = document.querySelector('#section-revisit .home-section-subtitle');
+        if (sub) sub.textContent = 'Álbumes que te encantan y hace tiempo que no pones';
+    }
+    renderScrollGrid('grid-revisit', revisit, (item) => albumCard(item, `album.html?id=${item.id}`,
+        item.spotifyStats?.lastPlayed ? `No lo pones desde ${timeAgoEs(item.spotifyStats.lastPlayed)}` : ''));
 
-    renderScrollGrid('grid-revisit', revisit, (item) => albumCard(item, `album.html?id=${item.id}`));
+    // ── PENDIENTES DE RESEÑAR (historial de Spotify) ─────────────────────
+    renderUnreviewed(albums);
 
     // ── ARTISTAS MEJOR VALORADOS (SLIDER) ────────────────────────────────
     const artistStats = {};
@@ -447,7 +460,7 @@ function renderScrollGrid(containerId, items, cardFn) {
     brRenderScrollRow(container, items, cardFn);
 }
 
-function albumCard(item, href) {
+function albumCard(item, href, extra = '') {
     const badgeColor = getColorByRating(item.rating);
     // Álbumes sin canciones → '—'; películas/series (sin tracks) → mostrar nota directamente
     const displayRating = Array.isArray(item.tracks) && item.tracks.length === 0
@@ -461,8 +474,43 @@ function albumCard(item, href) {
                 <div class="home-card-title">${esc(item.title)}</div>
                 <div class="home-card-meta">${esc(item.artist || '')} ${item.year ? '· ' + item.year : ''}</div>
                 <span class="home-card-badge" style="background:${badgeColor}">${displayRating}</span>
+                ${extra ? `<div class="home-card-extra">${esc(extra)}</div>` : ''}
             </div>
         </div>`;
+}
+
+// Álbumes muy escuchados en Spotify que aún no tienes (los guarda el importador).
+// Al añadir uno, Música abre "Nueva reseña" con el título y el artista ya puestos.
+function renderUnreviewed(albums) {
+    const section = document.getElementById('section-unreviewed');
+    const grid = document.getElementById('grid-unreviewed');
+    if (!section || !grid) return;
+    const have = new Set(albums.map(a => `${normName(a.artist)}|${looseTitle(a.title)}`));
+    const list = (setting('spotifyHistory.unreviewed', []) || [])
+        .filter(u => !have.has(`${normName(u.artist)}|${looseTitle(u.album)}`));
+    if (!list.length) { section.style.display = 'none'; refreshHomeDividers(); return; }
+    // Si en Ajustes → Inicio está oculta, no enseñarla
+    const pref = (setting('home.sections', []) || []).find(x => x.id === 'unreviewed');
+    if (pref && pref.visible === false) return;
+    section.style.display = '';
+    const hue = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+    grid.innerHTML = list.map(u => {
+        const q = new URLSearchParams({ add: '1', title: u.album, artist: u.artist }).toString();
+        const h = hue(u.album + u.artist);
+        return `
+        <a class="home-card home-card-pending" href="music.html?${q}">
+            <div class="home-card-cover home-pending-cover" style="background:linear-gradient(135deg, hsl(${h} 55% 38%), hsl(${(h + 50) % 360} 60% 22%))">
+                <span>${esc(u.album.charAt(0).toUpperCase())}</span>
+            </div>
+            <div class="home-card-info">
+                <div class="home-card-title">${esc(u.album)}</div>
+                <div class="home-card-meta">${esc(u.artist)}</div>
+                <div class="home-card-extra">${Number(u.plays).toLocaleString('es-ES')} repr. · ${formatPlayTime(u.msPlayed)}</div>
+                <span class="home-pending-add">+ Reseñar</span>
+            </div>
+        </a>`;
+    }).join('');
+    refreshHomeDividers();
 }
 
 

@@ -726,3 +726,26 @@ if (spotifySearchInputEl) {
         }, 400);
     });
 }
+
+// ── Desde Inicio → Pendientes de reseñar: music.html?add=1&title=...&artist=... ──
+// Abre "Nueva reseña" con el título y el artista; con Spotify conectado, también lo busca.
+(function openAddFromParams() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('add') !== '1' || !btnAddAlbum) return;
+    history.replaceState(null, '', window.location.pathname);
+    const title = params.get('title') || '', artist = params.get('artist') || '';
+    const go = () => {
+        btnAddAlbum.click();
+        const t = document.getElementById('title'), a = document.getElementById('artist');
+        if (t) t.value = title;
+        if (a) a.value = artist;
+        const search = document.getElementById('spotify-search-input');
+        const connected = typeof isSpotifyConnected === 'function' && isSpotifyConnected();
+        if (search && connected && (title || artist)) {
+            search.value = `${artist} ${title}`.trim();
+            search.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+    else go();
+})();
