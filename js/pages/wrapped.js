@@ -436,8 +436,14 @@ async function loadWrapped() {
             </div>`;
     }
 
+    // ── HISTORIAL DE SPOTIFY: lo que puntúas vs lo que escuchas ────────────
+    // No depende de la fecha de la review sino de cuándo lo escuchaste: en "Siempre"
+    // se usan los totales y en un año las reproducciones de ese año. Por meses no hay datos.
+    const spotifyHtml = showMusic && wrappedMonth === 'all' ? spotifyWrappedHtml(scoredAlbums) : '';
+
     // Sin música en este periodo: no enseñar tarjetas de música vacías (el resumen sí)
     if (!hasMusic) html = wrappedType === 'all' ? wrappedSummaryHtml(scoredAlbums, ratedMoviesAll, ratedSeriesAll, prefix) : '';
+    html += spotifyHtml;
 
     // ── SECCIÓN PELÍCULAS ─────────────────────────────────────────────────
     const ratedMovies = (movies || []).filter(m => parseFloat(m.rating) > 0);
@@ -755,3 +761,118 @@ function trackHighlightHtml(track, allTied) {
 }
 
 loadWrapped();
+
+// ── HISTORIAL DE SPOTIFY EN WRAPPED ───────────────────────────────────────
+// Reproducciones de un álbum en el periodo elegido (todas o las de ese año)
+function periodPlays(album) {
+    const st = album.spotifyStats;
+    if (!st) return 0;
+    return wrappedYear === 'all' ? (st.plays || 0) : (st.byYear?.[wrappedYear] || 0);
+}
+
+// reviewedInPeriod: álbumes puntuados en el periodo (para "mejor puntuado")
+function spotifyWrappedHtml(reviewedInPeriod) {
+    const listened = wrappedData.albums
+        .filter(a => parseFloat(a.rating) > 0 && periodPlays(a) > 0 && releaseCountsInRankings(a));
+    if (listened.length < 3) return '';
+    const yearText = wrappedYear === 'all' ? '' : ` en ${wrappedYear}`;
+    const playsText = a => {
+        const n = periodPlays(a);
+        const t = wrappedYear === 'all' ? ` · ${formatPlayTime(a.spotifyStats.msPlayed)}` : '';
+        return `${n.toLocaleString('es-ES')} repr.${t}`;
+    };
+    const asItem = a => ({ cover: a.coverBase64, title: a.title, sub: `${a.artist} · ${playsText(a)}`,
+                           rating: a.rating, href: `album.html?id=${a.id}` });
+    let html = '';
+
+    // 4 · Más escuchado vs mejor puntuado
+    const mostPlayed = [...listened].sort((a, b) => periodPlays(b) - periodPlays(a))[0];
+    const bestPool = (reviewedInPeriod.length ? reviewedInPeriod : listened);
+    const bestRated = [...bestPool].sort((a, b) => parseFloat(b.rating) - parseFloat(a.rating) || periodPlays(b) - periodPlays(a))[0];
+    if (mostPlayed && bestRated) {
+        const same = mostPlayed.id === bestRated.id;
+        const side = (a, label, value) => `
+            <a class="sw-duel-side" href="album.html?id=${a.id}">
+                <span class="sw-duel-label">${label}</span>
+                <img src="${a.coverBase64 || ''}" alt="" class="sw-duel-cover">
+                <span class="sw-duel-title">${esc(a.title)}</span>
+                <span class="sw-duel-artist">${esc(a.artist)}</span>
+                <span class="sw-duel-value">${value}</span>
+            </a>`;
+        html += `
+            <div class="stat-card col-12" data-spotify-wrapped>
+                <div class="stat-label">Lo que más pones vs lo que mejor puntúas${yearText}</div>
+                ${same
+                    ? `<div class="sw-duel same">${side(mostPlayed, 'Las dos cosas', `<span class="sw-badge" style="background:${getColorByRating(mostPlayed.rating)}">${formatRating(mostPlayed.rating)}</span> ${playsText(mostPlayed)}`)}
+                       <p class="sw-duel-note">Coinciden: tu álbum mejor puntuado es también el que más escuchas.</p></div>`
+                    : `<div class="sw-duel">
+                        ${side(mostPlayed, 'Más escuchado', `${playsText(mostPlayed)} · <span class="sw-badge" style="background:${getColorByRating(mostPlayed.rating)}">${formatRating(mostPlayed.rating)}</span>`)}
+                        <span class="sw-duel-vs">vs</span>
+                        ${side(bestRated, 'Mejor puntuado', `<span class="sw-badge" style="background:${getColorByRating(bestRated.rating)}">${formatRating(bestRated.rating)}</span> · ${periodPlays(bestRated) ? playsText(bestRated) : 'sin reproducciones'}`)}
+                       </div>`}
+            </div>`;
+    }
+
+    // 1 · Lo que dices vs lo que escuchas: nota (vertical) frente a reproducciones (horizontal)
+    const W = 900, H = 300, PL = 40, PR = 20, PT = 16, PB = 34;
+    const maxPlays = Math.max(...listened.map(periodPlays));
+    const ratings  = listened.map(a => parseFloat(a.rating));
+    const minR = Math.max(0, Math.min(5, Math.floor(Math.min(...ratings))));
+    const x = n => PL + Math.sqrt(n / maxPlays) * (W - PL - PR);           // raíz: separa los poco escuchados
+    const y = r => PT + (1 - (r - minR) / (10 - minR)) * (H - PT - PB);
+    const R = listened.length > 80 ? 9 : 12;
+    const grid = [];
+    for (let r = minR; r <= 10; r++) grid.push(`<line x1="${PL}" x2="${W - PR}" y1="${y(r)}" y2="${y(r)}" class="sw-grid"/><text x="${PL - 8}" y="${y(r) + 4}" class="sw-axis" text-anchor="end">${r}</text>`);
+    const ticks = [0.25, 0.5, 1].map(f => Math.round(maxPlays * f * f)).filter((v, i, a) => v > 0 && a.indexOf(v) === i);
+    ticks.forEach(t => grid.push(`<text x="${x(t)}" y="${H - 12}" class="sw-axis" text-anchor="middle">${t.toLocaleString('es-ES')}</text>`));
+    const dots = [...listened].sort((a, b) => periodPlays(a) - periodPlays(b)).map(a => {
+        const cx = x(periodPlays(a)), cy = y(parseFloat(a.rating));
+        return `<a href="album.html?id=${a.id}" class="sw-dot">
+            <title>${esc(a.title)} · ${esc(a.artist)} — nota ${formatRating(a.rating)}, ${playsText(a)}</title>
+            <circle cx="${cx}" cy="${cy}" r="${R + 2}" fill="${getColorByRating(a.rating)}"/>
+            ${a.coverBase64 ? `<image href="${a.coverBase64}" x="${cx - R}" y="${cy - R}" width="${R * 2}" height="${R * 2}" clip-path="url(#sw-round)" preserveAspectRatio="xMidYMid slice"/>` : ''}
+        </a>`;
+    }).join('');
+
+    // Placeres culpables: se escuchan mucho más de lo que dice su nota.
+    // Obras maestras olvidadas: notas altas que casi no pones.
+    const pct = (arr, v) => arr.filter(n => n < v).length / Math.max(1, arr.length - 1);
+    const playsArr = listened.map(periodPlays);
+    const median = [...ratings].sort((a, b) => a - b)[Math.floor(ratings.length / 2)];
+    const guilty = listened.filter(a => parseFloat(a.rating) < median)
+        .map(a => ({ a, s: pct(playsArr, periodPlays(a)) - pct(ratings, parseFloat(a.rating)) }))
+        .filter(o => o.s > 0.2).sort((p, q) => q.s - p.s).slice(0, 5).map(o => o.a);
+    const topCut = Math.max(8.5, [...ratings].sort((a, b) => b - a)[Math.floor(ratings.length * 0.2)] || 0);
+    const forgottenPool = wrappedData.albums.filter(a => parseFloat(a.rating) >= topCut && releaseCountsInRankings(a) && a.spotifyStats);
+    const medianPlays = [...playsArr].sort((a, b) => a - b)[Math.floor(playsArr.length / 2)];
+    const forgotten = forgottenPool.filter(a => periodPlays(a) < medianPlays)      // menos que la mitad de tus álbumes
+        .sort((a, b) => periodPlays(a) - periodPlays(b) || parseFloat(b.rating) - parseFloat(a.rating)).slice(0, 5);
+    const list = (items, empty) => items.length
+        ? `<div class="chart-list">${items.map((a, k) => chartItemRowHtml(asItem(a), k, 'chart-list-row')).join('')}</div>`
+        : `<p class="sw-empty">${empty}</p>`;
+
+    html += `
+        <div class="stat-card col-12" data-spotify-wrapped>
+            <div class="stat-label">Lo que dices vs lo que escuchas${yearText}</div>
+            <p class="sw-help">Cada portada es un álbum: arriba los que mejor puntúas, a la derecha los que más pones.</p>
+            <svg viewBox="0 0 ${W} ${H}" class="sw-scatter" role="img" aria-label="Nota frente a reproducciones de tus álbumes">
+                <defs><clipPath id="sw-round" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5"/></clipPath></defs>
+                ${grid.join('')}
+                <text x="${W - PR}" y="${H - 1}" class="sw-axis" text-anchor="end">reproducciones →</text>
+                ${dots}
+            </svg>
+            <div class="sw-lists">
+                <div>
+                    <div class="sw-list-title">Placeres culpables</div>
+                    <p class="sw-help">Los escuchas mucho más de lo que dice su nota.</p>
+                    ${list(guilty, 'Ninguno: lo que más pones es también lo que mejor puntúas.')}
+                </div>
+                <div>
+                    <div class="sw-list-title">Obras maestras olvidadas</div>
+                    <p class="sw-help">Tus notas más altas que menos pones${yearText}.</p>
+                    ${list(forgotten, 'Ninguna: tus favoritos suenan a menudo.')}
+                </div>
+            </div>
+        </div>`;
+    return html;
+}
