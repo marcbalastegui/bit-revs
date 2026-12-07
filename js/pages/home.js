@@ -551,8 +551,13 @@ function renderTimeline(items, filter) {
 // Portadas de álbumes, películas y series mezcladas, en filas que se desplazan
 // hacia la derecha sin fin. Solo decoración: baja opacidad y sin enlaces.
 function renderHeroWall(items) {
-    const wall = document.getElementById('hero-wall');
-    if (!wall) return;
+    let wall = document.getElementById('hero-wall');
+    if (!wall) {
+        const hero = document.querySelector('.home-hero');
+        if (!hero) return;
+        hero.insertAdjacentHTML('afterbegin', '<div class="home-hero-wall" id="hero-wall" aria-hidden="true"></div>');
+        wall = document.getElementById('hero-wall');
+    }
     const covers = items.map(i => i.coverBase64).filter(Boolean);
     if (covers.length < 6) { wall.remove(); return; }
 
