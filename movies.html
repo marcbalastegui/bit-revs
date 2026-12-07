@@ -12,14 +12,18 @@
 <body data-store="movies">
 <header>
     <div class="header-right">
-        <button id="btn-add-media" class="save-btn">+ Añadir Película</button>
         <a href="profile.html" class="header-avatar" id="global-header-avatar" title="Mi Perfil">U</a>
     </div>
 </header>
 <script src="js/core/header.js"></script>
 
 <main>
-    <h1>Todas las Películas</h1>
+    <div class="page-title-row">
+        <h1>Todas las Películas</h1>
+        <div class="page-title-actions">
+            <button id="btn-add-media" class="save-btn">+ Añadir Película</button>
+        </div>
+    </div>
     <div class="controls-bar controls-bar-tight">
         <input type="text" id="filter-input" placeholder="Filtrar por título, director...">
         <div class="sort-group">

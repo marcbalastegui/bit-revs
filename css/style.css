@@ -118,7 +118,9 @@ header {
     grid-template-columns: 1fr auto 1fr;
     column-gap: 24px;
     align-items: center;
-    padding: 15px 40px;
+    /* Mismos bordes que el contenido (main: 1400px con 20px de margen): el logo queda
+       alineado con los títulos y el último botón con los botones de la página */
+    padding: 15px max(20px, calc((100% - 1360px) / 2));
     background: var(--bg-card);
     border-bottom: 1px solid var(--border-color);
     position: sticky; top: 0; z-index: 100;
@@ -1185,7 +1187,6 @@ div.album-tag {
     .header-left .logo { font-size: 1.7rem; }
     /* Los hijos de .header-right pasan a colocarse directamente en la cabecera */
     .header-right { display: contents; }
-    .header-right > .save-btn[style*="visibility:hidden"] { display: none; }
     .header-right > .save-btn { padding: 8px 12px; font-size: 0.8rem; }
     .header-avatar { width: 36px; height: 36px; }
     .spotify-connect-btn, .letterboxd-import-btn { width: 34px; height: 34px; }
