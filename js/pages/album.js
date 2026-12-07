@@ -79,14 +79,47 @@ function albumSpotifyStatsHtml() {
     return `<div class="album-spotify-stats" title="Según tu historial de Spotify">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 10.3c3-1 6.2-1 9.2.2"/><path d="M8 13.4c2.5-.8 5-.8 7.4.1"/><path d="M8.6 16.3c1.8-.5 3.6-.5 5.3.1"/></svg>
         <span>${parts.join(' · ')}</span>
-    </div>`;
+    </div>${albumRatedAfterHtml(st)}`;
+}
+
+// Cuántas veces lo habías escuchado cuando lo puntuaste (reproducciones antes de la fecha
+// de puntuación ÷ canciones del álbum). Avisa si lo puntuaste casi sin escucharlo.
+function albumRatedAfterHtml(st) {
+    if (st.playsBeforeReview === undefined || st.playsBeforeReview === null || !currentAlbum.reviewDate) return '';
+    const n = st.playsBeforeReview;
+    const songs = Math.max(1, (currentAlbum.tracks || []).filter(t => !t.isInterlude).length);
+    const listens = n / songs;
+    const repr = `${n.toLocaleString('es-ES')} reproducci${n === 1 ? 'ón' : 'ones'}`;
+    let text, warn = false;
+    if (n === 0)          { text = 'Lo puntuaste antes de escucharlo en Spotify'; warn = true; }
+    else if (listens < 1) { text = `Lo puntuaste sin llegar a una escucha completa (${repr}). ¿Le das otra vuelta?`; warn = true; }
+    else {
+        const k = Math.round(listens);
+        text = `Lo puntuaste tras unas ${k} escucha${k !== 1 ? 's' : ''} completa${k !== 1 ? 's' : ''} (${repr})`;
+    }
+    return `<div class="album-rated-after${warn ? ' warn' : ''}">${esc(text)}</div>`;
+}
+
+// La canción que más escuchas, si tiene una nota por debajo de la media del álbum
+function underratedTrackIndex() {
+    const tracks = currentAlbum.tracks || [];
+    const rated = tracks.filter(t => !t.isInterlude && !isNaN(parseFloat(t.rating)));
+    if (rated.length < 3) return -1;
+    const avg = rated.reduce((s, t) => s + parseFloat(t.rating), 0) / rated.length;
+    let best = -1;
+    tracks.forEach((t, i) => {
+        if (t.isInterlude || !(t.plays >= 5) || isNaN(parseFloat(t.rating))) return;
+        if (best < 0 || t.plays > tracks[best].plays) best = i;
+    });
+    return best >= 0 && parseFloat(tracks[best].rating) < avg - 0.2 ? best : -1;
 }
 
 // ── FACTORES PERSONALIZADOS (Ajustes → Nota del álbum) ───────────────────
 // album.factors = { [idFactor]: nota 0-10 | null (activado en este álbum pero sin nota) }
 function albumFactorsHtml() {
     const factors = setting('albumRating.factors', []) || [];
-    if (factors.length === 0 || !currentAlbum.tracks?.length) return '';
+    const replayOn = setting('albumRating.replay.enabled', false) && typeof currentAlbum.spotifyStats?.replayScore === 'number';
+    if ((factors.length === 0 && !replayOn) || !currentAlbum.tracks?.length) return '';
     const values  = currentAlbum.factors || {};
     const details = albumRatingDetails(currentAlbum);
 
@@ -270,6 +303,7 @@ function renderAlbumContent() {
     const albumHasCredits = currentAlbum.credits && (currentAlbum.credits.produced || currentAlbum.credits.written);
 
     const isSorted = trackSortMode !== 'default';
+    const underrated = underratedTrackIndex();
     let tracksHtml = '';
     getDisplayTracks().forEach(({ track, realIndex }) => {
         const trackColor     = track.isInterlude ? '#4D4D4D' : getColorByRating(track.rating);
@@ -291,6 +325,7 @@ function renderAlbumContent() {
                 <div class="track-info">
                     <h4>${esc(track.title)}</h4>
                     <p>${artistDisplay}${track.plays ? `<span class="track-plays" title="${formatPlayTime(track.msPlayed)} en Spotify">${artistDisplay ? ' · ' : ''}${Number(track.plays).toLocaleString('es-ES')} repr.</span>` : ''}</p>
+                    ${realIndex === underrated ? `<button type="button" class="track-underrated" onclick="editTrack(${realIndex})" title="Es la que más escuchas del álbum, pero está por debajo de la media">Tu más escuchada · ¿le subes la nota?</button>` : ''}
                 </div>
                 <div class="track-actions">
                     <button class="track-review-btn${trackHasReview ? ' has-review' : ''}" onclick="openReview('track', ${realIndex})" title="${trackHasReview ? 'Ver review' : 'Escribir review'}">${reviewPenSVG(trackHasReview)}</button>

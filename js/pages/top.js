@@ -1,6 +1,6 @@
 // top.js - Lógica del Top 100
 
-let currentContent    = 'songs';        // 'songs' | 'movies' | 'series' | 'artists'
+let currentContent    = 'songs';        // 'songs' | 'movies' | 'series' | 'artists' | 'listened'
 let currentMode       = 'best';         // 'best' | 'worst'
 // Valores iniciales desde Ajustes (aquí se pueden cambiar un momento sin guardarlos)
 let currentTiebreaker = setting('ranking.trackTiebreaker', 'album-rating'); // 'album-rating' | 'alphabetical' | 'added'
@@ -343,7 +343,36 @@ function renderMediaRanking(items, filterQuery, storeType) {
 }
 
 // ── REORDENAR SIN GUARDAR SNAPSHOT ───────────────────────────────────────
+// ── MÁS ESCUCHADO (historial de Spotify importado) ─────────────────────
+async function renderListenedRanking() {
+    const list     = document.getElementById('top-list');
+    const subtitle = document.getElementById('top-subtitle');
+    const albums = (await getAllAlbumsFromDB()).filter(a => a.spotifyStats?.msPlayed > 0)
+        .sort((a, b) => b.spotifyStats.msPlayed - a.spotifyStats.msPlayed).slice(0, 100);
+    if (!albums.length) {
+        subtitle.textContent = 'Importa tu historial de Spotify para ver tus álbumes más escuchados.';
+        list.innerHTML = `<div class="top-empty"><p>Botón de Spotify de la cabecera → Importar historial.</p></div>`;
+        return;
+    }
+    subtitle.textContent = `Top ${albums.length} álbumes por minutos escuchados en Spotify`;
+    list.innerHTML = albums.map((a, i) => `
+        <div class="top-row" onclick="window.location.href='album.html?id=${a.id}'" title="Ir a ${esc(a.title)}">
+            <span class="top-rank">${i + 1}</span>
+            <span class="top-arrow"></span>
+            <img class="top-cover" src="${a.coverBase64 || ''}" alt="${esc(a.title)}">
+            <div class="top-info">
+                <div class="top-track-title">${esc(a.title)}</div>
+                <div class="top-track-meta">${esc(a.artist)} · ${formatPlayTime(a.spotifyStats.msPlayed)} · ${Number(a.spotifyStats.plays).toLocaleString('es-ES')} reproducciones</div>
+            </div>
+            <span class="top-badge" style="background-color:${getColorByRating(a.rating)};">${parseFloat(a.rating) > 0 ? formatRating(a.rating) : '—'}</span>
+        </div>`).join('');
+}
+
 async function reorder() {
+    if (currentContent === 'listened') {
+        await renderListenedRanking();
+        return;
+    }
     if (currentContent === 'artists') {
         fullArtistsRanking = await buildArtistsRanking(currentMode);
         renderArtistsRanking(fullArtistsRanking);
@@ -430,19 +459,22 @@ async function initTop() {
         const mediaFilter   = document.getElementById('top-media-filter');
         const titleEl       = document.getElementById('top-title');
 
-        ['songs', 'movies', 'series', 'artists'].forEach(c => {
+        ['songs', 'movies', 'series', 'artists', 'listened'].forEach(c => {
             document.getElementById(`btn-content-${c}`)?.classList.toggle('active', c === content);
         });
+        // "Más escuchado" no tiene mejores/peores: se ordena por minutos
+        const modeToggle = document.getElementById('top-mode-toggle');
+        if (modeToggle) modeToggle.style.display = content === 'listened' ? 'none' : '';
 
         if (content === 'songs') {
             songsControls.style.display = '';
             mediaControls.style.display = 'none';
             if (titleEl) titleEl.textContent = 'Top Canciones';
             if (mediaFilter) mediaFilter.value = '';
-        } else if (content === 'artists') {
+        } else if (content === 'artists' || content === 'listened') {
             songsControls.style.display = 'none';
             mediaControls.style.display = 'none';
-            if (titleEl) titleEl.textContent = 'Top Artistas';
+            if (titleEl) titleEl.textContent = content === 'artists' ? 'Top Artistas' : 'Más escuchado';
         } else {
             songsControls.style.display = 'none';
             mediaControls.style.display = '';
@@ -455,6 +487,7 @@ async function initTop() {
     document.getElementById('btn-content-movies')?.addEventListener('click',  () => switchContent('movies'));
     document.getElementById('btn-content-series')?.addEventListener('click',  () => switchContent('series'));
     document.getElementById('btn-content-artists')?.addEventListener('click', () => switchContent('artists'));
+    document.getElementById('btn-content-listened')?.addEventListener('click', () => switchContent('listened'));
 
     // Buscador de películas/series
     document.getElementById('top-media-filter')?.addEventListener('input', (e) => {

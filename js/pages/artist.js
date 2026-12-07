@@ -323,6 +323,28 @@ async function loadArtistStats() {
             <div class="stat-value-sub">media: ${formatRating(avgTrackRating)}</div>
         </div>`;
 
+    // ── En Spotify (historial importado): horas, reproducciones, desde cuándo y su álbum más puesto
+    const sp = typeof spotifyArtistStats === 'function' ? spotifyArtistStats(artistName) : null;
+    if (sp && sp.plays > 0) {
+        const topListened = ownAlbums.filter(a => a.spotifyStats?.plays)
+            .sort((a, b) => b.spotifyStats.plays - a.spotifyStats.plays)[0];
+        html += `
+            <div class="stat-card col-12 artist-spotify">
+                <div class="stat-label">En Spotify</div>
+                <div class="artist-spotify-grid">
+                    <div><div class="stat-value-big">${formatPlayTime(sp.msPlayed)}</div><div class="stat-value-sub">escuchadas</div></div>
+                    <div><div class="stat-value-big">${Number(sp.plays).toLocaleString('es-ES')}</div><div class="stat-value-sub">reproducciones</div></div>
+                    <div><div class="stat-value-big artist-spotify-date">${formatShortDate(sp.first)}</div><div class="stat-value-sub">lo descubriste, ${timeAgoEs(sp.first)}</div></div>
+                    ${topListened ? `
+                    <a class="artist-spotify-top" href="album.html?id=${topListened.id}">
+                        <img src="${topListened.coverBase64 || ''}" alt="">
+                        <span><span class="stat-value-sub">Su álbum que más pones</span><strong>${esc(topListened.title)}</strong>
+                        <span class="stat-value-sub">${Number(topListened.spotifyStats.plays).toLocaleString('es-ES')} reproducciones</span></span>
+                    </a>` : ''}
+                </div>
+            </div>`;
+    }
+
     // Si solo tiene features, mostrar una card informativa
     if (ownAlbums.length === 0) {
         html += `
