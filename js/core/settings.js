@@ -20,6 +20,7 @@
         ['best',         'Mis mejores reviews'],
         ['timeline',     'Línea de tiempo'],
         ['revisit',      'Revisita reviews antiguas'],
+        ['unreviewed',   'Pendientes de reseñar'],
         ['artists',      'Artistas mejor valorados'],
         ['directors',    'Directores mejor valorados'],
         ['music-genres', 'Géneros musicales'],
@@ -100,6 +101,7 @@
         albumRating: {
             method:  'mean',                      // mean | median | trimmed (sin la peor canción)
             factors: [],                          // [{ id, name, weight (0-100), scope: 'all' | 'selected' }]
+            replay:  { enabled: false, weight: 10 }, // factor "Volver a escucharlo" (historial de Spotify)
         },
         display: {
             theme:    'light',                    // light | dark | auto
@@ -132,6 +134,8 @@
         },
         spotifyHistory: {
             lastImportAt: null,                   // ISO de la última importación del historial ampliado
+            unreviewed:   [],                     // álbumes muy escuchados que aún no tienes (Inicio)
+            artists:      [],                     // [{ key: artista normalizado, first, plays, msPlayed }]
         },
         letterboxd: {
             lastImportAt: null,                   // ISO de la última importación terminada

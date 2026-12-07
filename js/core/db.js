@@ -292,6 +292,13 @@ function albumRatingDetails(album) {
         const weight = Math.max(0, Math.min(100, parseFloat(f.weight) || 0));
         if (hasValue && weight > 0) applied.push({ id: f.id, name: f.name, weight, value: parseFloat(v) });
     });
+    // Factor opcional "Volver a escucharlo": cuánto lo pones comparado con tus otros álbumes
+    // (0-10, lo calcula el importador del historial de Spotify). Apagado por defecto.
+    const replay = album.spotifyStats?.replayScore;
+    if (setting('albumRating.replay.enabled', false) && typeof replay === 'number') {
+        const weight = Math.max(1, Math.min(50, parseFloat(setting('albumRating.replay.weight', 10)) || 10));
+        applied.push({ id: 'replay', name: 'Volver a escucharlo', weight, value: replay });
+    }
 
     let final = base;
     if (ratings.length > 0 && applied.length > 0) {
@@ -559,6 +566,38 @@ function ordinalEn(n) {
 // "1st listen", "2nd listen", "3rd listen"...
 function albumListenLabel(album) {
     return `${ordinalEn(albumListenCount(album))} listen`;
+}
+
+// Nombres normalizados para comparar con el historial de Spotify
+// (mismo criterio que js/spotify/history-import.js)
+function normName(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function looseTitle(s) {
+    return normName(String(s || '').replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '').replace(/\s+[-–]\s+.*$/, '')) || normName(s);
+}
+
+// Datos de Spotify de un artista (primera escucha, reproducciones, minutos) o null
+function spotifyArtistStats(name) {
+    const list = setting('spotifyHistory.artists', []) || [];
+    const key = normName(name);
+    return list.find(a => a.key === key) || null;
+}
+
+// "hace 3 días", "hace 5 meses", "hace 1 año y 2 meses"
+function timeAgoEs(dateStr) {
+    if (!dateStr) return '';
+    const [y, m, d] = String(dateStr).slice(0, 10).split('-').map(Number);
+    const then = new Date(y, m - 1, d), now = new Date();
+    const days = Math.floor((now - then) / 86400000);
+    if (days < 1)  return 'hoy';
+    if (days < 14) return `hace ${days} día${days !== 1 ? 's' : ''}`;
+    if (days < 60) return `hace ${Math.round(days / 7)} semanas`;
+    const months = (now.getFullYear() - y) * 12 + (now.getMonth() - (m - 1)) - (now.getDate() < d ? 1 : 0);
+    if (months < 12) return `hace ${months} meses`;
+    const years = Math.floor(months / 12), rest = months % 12;
+    return `hace ${years} año${years !== 1 ? 's' : ''}${rest ? ` y ${rest} mes${rest !== 1 ? 'es' : ''}` : ''}`;
 }
 
 function formatShortDate(iso) {

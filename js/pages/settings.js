@@ -154,6 +154,18 @@ function renderAlbumRating() {
             ['trimmed', 'Media sin la peor canción'],
         ], markRecalcNeeded),
     }));
+    // Factor automático con el historial de Spotify (no se puntúa a mano)
+    const replayWeight = numberControl('albumRating.replay.weight', 1, 50);
+    replayWeight.addEventListener('change', markRecalcNeeded);
+    const inline = document.createElement('div');
+    inline.className = 'settings-inline';
+    inline.append(toggleControl('albumRating.replay.enabled', markRecalcNeeded), replayWeight, Object.assign(document.createElement('span'), { textContent: '%', className: 'settings-help' }));
+    box.append(row({
+        label: 'Volver a escucharlo',
+        desc: 'Suma a la nota cuánto vuelves a poner cada álbum comparado con los demás (0 a 10), según tu historial de Spotify. '
+            + 'Solo cuenta en los álbumes con historial importado. Apagado por defecto: mezcla gusto y costumbre.',
+        control: inline,
+    }));
     renderFactors();
 }
 
@@ -816,7 +828,7 @@ initSectionNav();
 // Al terminar una importación de Letterboxd, actualizar "Última importación"
 document.addEventListener('br-settings-changed', e => {
     if (e.detail && e.detail.path === 'letterboxd.lastImportAt') renderLetterboxd();
-    if (e.detail && e.detail.path === 'spotifyHistory.lastImportAt') renderSpotifyHistory();
+    if (e.detail && (e.detail.path === 'spotifyHistory.lastImportAt' || e.detail.paths?.includes('spotifyHistory.lastImportAt'))) renderSpotifyHistory();
 });
 
 // Si los ajustes de la nube eran distintos a los de este navegador, repintar con ellos

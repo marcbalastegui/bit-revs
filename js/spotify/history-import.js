@@ -5,7 +5,15 @@
 // 2. Aquí se eligen los Streaming_History_Audio_*.json (todos a la vez; también de varias
 //    descargas: las reproducciones repetidas se cuentan una sola vez).
 // 3. Se cruzan con tus álbumes de BitRevs (artista + título) y se guarda en cada uno:
-//      album.spotifyStats = { plays, msPlayed, skips, firstPlayed, lastPlayed, byYear, updatedAt }
+//      album.spotifyStats = { plays, msPlayed, skips, firstPlayed, lastPlayed, byYear, updatedAt,
+//                             playsBeforeReview, replayScore }
+//        playsBeforeReview: reproducciones antes del día en que lo puntuaste (reviewDate)
+//        replayScore: 0-10 según cuántas veces lo vuelves a poner comparado con tus otros
+//                     álbumes (reproducciones por canción, en percentil). Lo usa el factor
+//                     opcional "Volver a escucharlo" de Ajustes → Nota del álbum.
+//      Ajustes (spotifyHistory): los álbumes más escuchados que aún no tienes (Pendientes
+//      de reseñar en Inicio) y, de tus artistas, cuándo los escuchaste por primera vez.
+//      Normalizar un nombre de artista para buscarlo: window._spotifyHistory.norm
 //      track.plays / track.msPlayed en las canciones que se reconocen
 //
 // Una reproducción cuenta a partir de 30 segundos (el mismo criterio que usa Spotify).
@@ -44,7 +52,7 @@
             const key = `${norm(artist)}|${loose(album)}`;
             let a = acc.albums.get(key);
             if (!a) {
-                a = { artist, album, plays: 0, msPlayed: 0, skips: 0, first: r.ts, last: r.ts, byYear: {}, tracks: new Map() };
+                a = { artist, album, plays: 0, msPlayed: 0, skips: 0, first: r.ts, last: r.ts, byYear: {}, tracks: new Map(), times: [] };
                 acc.albums.set(key, a);
             }
             const ms = r.ms_played || 0;
@@ -52,6 +60,7 @@
             a.msPlayed += ms;
             if (counted) {
                 a.plays++;
+                a.times.push(r.ts);
                 const y = r.ts.slice(0, 4);
                 a.byYear[y] = (a.byYear[y] || 0) + 1;
             }
@@ -65,6 +74,14 @@
             if (counted) t.plays++;
             a.tracks.set(tk, t);
 
+            // Por artista (del álbum): primera escucha y totales, para su página
+            const ak = norm(artist);
+            const ar = acc.artists.get(ak) || { name: artist, first: r.ts, plays: 0, msPlayed: 0 };
+            if (r.ts < ar.first) ar.first = r.ts;
+            ar.msPlayed += ms;
+            if (counted) ar.plays++;
+            acc.artists.set(ak, ar);
+
             acc.total++;
             if (counted) acc.plays++;
             acc.msPlayed += ms;
@@ -73,7 +90,7 @@
         }
         return acc;
     }
-    const newAcc = () => ({ albums: new Map(), total: 0, plays: 0, msPlayed: 0, first: '', last: '' });
+    const newAcc = () => ({ albums: new Map(), artists: new Map(), total: 0, plays: 0, msPlayed: 0, first: '', last: '' });
 
     // ── Cruzar con los álbumes de BitRevs ──────────────────────────────────
     // Devuelve [{ album (BitRevs), stats: [resúmenes de Spotify que encajan] }]
@@ -97,8 +114,15 @@
     }
 
     // Suma los resúmenes que encajan con un álbum y los aplica a él y a sus canciones
-    function applyStats(album, statsList, nowIso) {
+    function applyStats(album, statsList, nowIso, replayScore) {
         const sum = { plays: 0, msPlayed: 0, skips: 0, first: '', last: '', byYear: {}, tracks: new Map() };
+        // Reproducciones antes de puntuarlo (hasta el final del día de reviewDate, hora local)
+        let before = null;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(album.reviewDate || '')) {
+            const [y, m, d] = album.reviewDate.split('-').map(Number);
+            const limit = new Date(y, m - 1, d + 1).toISOString();
+            before = statsList.reduce((n, s) => n + s.times.filter(t => t < limit).length, 0);
+        }
         statsList.forEach(s => {
             sum.plays += s.plays; sum.msPlayed += s.msPlayed; sum.skips += s.skips;
             if (!sum.first || s.first < sum.first) sum.first = s.first;
@@ -115,6 +139,8 @@
             plays: sum.plays, msPlayed: sum.msPlayed, skips: sum.skips,
             firstPlayed: toDay(sum.first), lastPlayed: toDay(sum.last),
             byYear: sum.byYear, updatedAt: nowIso,
+            playsBeforeReview: before ?? undefined,
+            replayScore: replayScore ?? undefined,
         };
         let matchedTracks = 0;
         (album.tracks || []).forEach(t => {
@@ -174,6 +200,7 @@
     // ── INTERFAZ ───────────────────────────────────────────────────────────
     const $ = id => document.getElementById(id);
     let acc = newAcc(), matches = [], myAlbums = [], running = false, cancelled = false, step = 'files';
+    let unreviewed = [], artistStats = [];
 
     function modalHtml() {
         return `
@@ -314,6 +341,12 @@
         });
         matches.sort((a, b) => b.plays - a.plays);
 
+        // "Volver a escucharlo": reproducciones por canción, en percentil (0-10)
+        const perTrack = m => m.plays / Math.max(1, (m.album.tracks || []).filter(t => !t.isInterlude).length
+            || m.stats.reduce((n, s) => n + s.tracks.size, 0));
+        const ranked = [...matches].sort((a, b) => perTrack(a) - perTrack(b));
+        ranked.forEach((m, i) => { m.replayScore = ranked.length > 1 ? Math.round(i / (ranked.length - 1) * 100) / 10 : 5; });
+
         $('sh-summary').innerHTML =
             `<strong>${fmtInt(acc.plays)}</strong> reproducciones (${fmtTime(acc.msPlayed)}) de ` +
             `<strong>${fmtInt(acc.albums.size)}</strong> álbumes, de ${fmtMonth(acc.first)} a ${fmtMonth(acc.last)}. ` +
@@ -334,6 +367,17 @@
         const matchedKeys = new Set(matches.flatMap(m => m.stats));
         const topNotInBitRevs = [...acc.albums.values()].filter(s => !matchedKeys.has(s))
             .sort((a, b) => b.plays - a.plays).slice(0, 15);
+        // Para Inicio → Pendientes de reseñar (se guarda al importar)
+        unreviewed = [...acc.albums.values()].filter(s => !matchedKeys.has(s) && s.plays >= 10)
+            .sort((a, b) => b.plays - a.plays).slice(0, 30)
+            .map(s => ({ artist: s.artist, album: s.album, plays: s.plays, msPlayed: s.msPlayed, lastPlayed: s.last.slice(0, 10) }));
+        // Para la página de cada artista: solo los que tienes en BitRevs
+        const myArtists = new Set(myAlbums.flatMap(a => [...artistsOf(a.artist)]));
+        // (lista y no objeto: los ajustes solo conservan las claves que conocen de antemano)
+        artistStats = [];
+        acc.artists.forEach((v, k) => {
+            if (myArtists.has(k)) artistStats.push({ key: k, first: v.first.slice(0, 10), plays: v.plays, msPlayed: v.msPlayed });
+        });
         $('sh-extra').innerHTML =
             (missing.length ? `<details><summary>${missing.length} de tus álbumes no aparecen en el historial</summary>
                 <ul>${missing.map(a => `<li>${escHtml(a.title)} · ${escHtml(a.artist)}</li>`).join('')}</ul>
@@ -387,7 +431,7 @@
             $('sh-progress-text').textContent = `${done + 1} de ${todo.length}: ${m.album.title}`;
             $('sh-progress-bar').style.width = `${Math.round(done / todo.length * 100)}%`;
             try {
-                const r = applyStats(m.album, m.stats, now);
+                const r = applyStats(m.album, m.stats, now, m.replayScore);
                 tracks += r.matchedTracks;
                 await saveAlbumToDB(m.album);
             } catch (err) {
@@ -398,7 +442,13 @@
 
         running = false;
         if (!cancelled && window.brSettings) {
-            try { await brSettings.set('spotifyHistory.lastImportAt', now); } catch {}
+            try {
+                await brSettings.setMany({
+                    'spotifyHistory.lastImportAt': now,
+                    'spotifyHistory.unreviewed':   unreviewed,
+                    'spotifyHistory.artists':      artistStats,
+                });
+            } catch {}
         }
         $('sh-progress-bar').style.width = '100%';
         $('sh-progress-text').innerHTML =
