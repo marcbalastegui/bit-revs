@@ -20,14 +20,13 @@
 - Inicio (Shell): muro de portadas animado, línea de tiempo en una fila arrastrable, géneros y países con mosaico.
 - Interfaz (Shell): iconos SVG en toda la app, desplegables con estilo propio, barras de notas con top 3 y lista,
   extra de tarjeta "1st / 2nd / 3rd listen".
+- Versión en los `<script>` y `<link>` (`?v=`) y publicación con GitHub Actions, para no ver archivos viejos de caché.
+- La web publicada vuelve a leer los datos (el fallo de "No se encontraron álbumes" ya no pasa).
 - README.md con la documentación del proyecto (también en el vault: `20 Proyectos/BitRevs - README`).
 
 ## Pendiente (sin la parte social)
 
-1. **Revisar por qué la web publicada no lee datos** ("No se encontraron álbumes").
-   Probable: reglas de Firestore caducadas (modo prueba), cupo diario de lecturas o caché de GitHub Pages.
-2. **Versión en los `<script>` y `<link>`** (`?v=...`) para que GitHub Pages no sirva archivos viejos.
-3. **Decidir dónde vive BitRevs**: Firebase (pública), dentro de Sistema Marc (homelab) o en los dos.
+1. **Decidir dónde vive BitRevs**: Firebase (pública), dentro de Sistema Marc (homelab) o en los dos.
    Afecta al paso 1 de la fase social.
 
 ## Ideas para más adelante

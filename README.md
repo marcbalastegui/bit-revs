@@ -132,6 +132,8 @@ bit-revs/
 │       ├── spotify-auth.js     Login PKCE, tokens en localStorage
 │       ├── spotify-api.js      Guardados, recientes, búsqueda, canciones de un álbum
 │       └── history-import.js   Importar el historial ampliado (.zip o .json), usado por Ajustes
+├── .github/workflows/
+│   └── pages.yml          Publica en GitHub Pages en cada push (pone la versión en los ?v=dev)
 ├── PENDIENTES.md          Estado del proyecto, ideas y plan
 └── README.md
 ```
@@ -171,8 +173,9 @@ El orden importa porque todo es global:
 - Para añadir una sección al menú solo se toca `header.js` (`REVIEW_LINKS`, `MAIN_LINKS`, `SECTION_BY_PAGE`).
 - Los importadores (`letterboxd-import.js`, `history-import.js`) solo se cargan en `settings.html`. Desde otras páginas,
   los botones de la cabecera llevan a Ajustes (por ejemplo `settings.html?spotify=import`).
-- Los `<script>` y `<link>` no llevan versión (`?v=`), así que tras publicar el navegador o GitHub Pages pueden servir
-  una copia vieja en caché. Si algo "no cambia" en la web publicada, prueba con recarga forzada (Ctrl+F5).
+- Todos los `<script>` y `<link>` propios llevan `?v=dev` (por ejemplo `js/core/db.js?v=dev`). Al publicar, el workflow
+  de GitHub Actions lo cambia por el commit (`?v=a1b2c3d4`), así el navegador baja los archivos nuevos en vez de usar
+  los de caché. **Al añadir un script o una hoja de estilos nueva, ponle también `?v=dev`.**
 
 ---
 
@@ -382,11 +385,14 @@ python -m http.server 8765
 
 ## 12. Despliegue y flujo de trabajo
 
-- **Despliegue:** GitHub Pages publica `main` automáticamente. No hay build.
+- **Despliegue:** cada push a `main` lanza `.github/workflows/pages.yml` (GitHub Actions). No hay build: solo pone la
+  versión del commit en los `?v=dev` y publica la carpeta en GitHub Pages. Requiere, una vez, Settings → Pages →
+  Source: **GitHub Actions**. El progreso se ve en la pestaña Actions del repo.
 - **Flujo:**
   1. Los cambios se hacen en la carpeta local (`D:\Marc Data\019 MarcVerse\bit-revs`).
   2. Marc revisa, hace **commit y push desde VS Code**.
-  3. GitHub Pages actualiza la web en uno o dos minutos.
+  3. El workflow publica la web en uno o dos minutos. GitHub Pages guarda las páginas en caché unos 10 minutos;
+     si no ves el cambio, recarga con Ctrl+F5.
 - **Mensajes de commit** en castellano con *conventional commits* y ámbito: `feat(spotify): ...`, `fix(header): ...`,
   `style(home): ...`. Un commit por cambio con sentido propio.
 - **Firestore:** las reglas se editan en la consola de Firebase. Deben permitir a cada usuario leer y escribir solo `users/{su uid}/**`:
@@ -409,13 +415,11 @@ service cloud.firestore {
 - **Plan Spark de Firebase:** 50.000 lecturas, 20.000 escrituras y 20.000 borrados al día, y 1 GiB almacenado.
   - Las páginas leen colecciones enteras (`getAllItemsFromDB`): cada documento es una lectura.
   - Con muchas visitas o recargas se puede agotar el cupo diario, que se reinicia a medianoche hora del Pacífico.
-- **Web publicada con "No se encontraron álbumes"** (pendiente de diagnóstico):
-  - Las lecturas fallan en producción.
-  - Sospechas: reglas de Firestore en "modo prueba" caducadas (`request.time < timestamp.date(...)`) o cupo diario agotado.
-  - El aviso de `brReportDbError` debería mostrar ahora el motivo exacto.
+- **Si la web sale vacía** ("No se encontraron álbumes"), lo más probable es el cupo diario de lecturas o unas reglas
+  de Firestore caducadas. El aviso de `brReportDbError` dice cuál de los dos es. Pasó una vez en noviembre de 2026 y
+  se arregló solo.
 - **Imágenes en base64** dentro de los documentos: cada lectura descarga las portadas. Es otra razón para Cloud Storage.
 - **`top.html`** guarda el histórico diario del Top en `localStorage`: solo existe en ese navegador.
-- **Caché de GitHub Pages:** sin versión en los `<script>`, tras publicar se puede ver código viejo durante un rato.
 - **Spotify en modo desarrollo:** solo funciona con cuentas añadidas a mano en el dashboard.
 
 ---
@@ -426,8 +430,6 @@ El estado al día está en `PENDIENTES.md`. Resumen:
 
 **Antes de la fase social**
 
-- Arreglar las lecturas de la web publicada.
-- Poner versión a los `<script>` y `<link>` (`?v=...`) para evitar la caché de GitHub Pages.
 - Guardar la hora y el día de la semana de cada escucha de Spotify ("Blonde es tu álbum de madrugada").
 
 **Decisión pendiente:** BitRevs también aparece como app de Sistema Marc (el homelab de Marc: Docker, PostgreSQL,
