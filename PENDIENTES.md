@@ -37,6 +37,10 @@
 - **Tema claro** (Kernel, 8 dic): `--border-color` se apuntaba a sí misma y no se veía ningún borde; ahora `#e6e6eb`.
 - **Entrar con enlace por correo** (Kernel, 8 dic): sin contraseña, gratis (sin Blaze). También "¿Has olvidado la
   contraseña?". Hay que activar el vínculo de correo en Firebase → Authentication → Método de acceso.
+- **Blaze** activado (8 dic) con presupuesto de aviso a 1 €. Storage creado en US-EAST1 (cuota gratis).
+- **Imágenes en Cloud Storage** (Kernel, 8 dic): `saveItemToDB` sube las imágenes al guardar y deja la URL; botón
+  en Ajustes → Datos para pasar las antiguas. Reglas en el repo (`firestore.rules`, `storage.rules`), se publican con
+  `firebase deploy --only firestore:rules,storage`.
 - **Inicio: Tus artículos** (Kernel, 8 dic): los 3 últimos publicados (el último en grande). Se ordena u oculta en
   Ajustes → Inicio; sin artículos publicados no sale.
 - **Artículos** (Kernel, 8 dic): diario personal con icono propio en el menú. Borradores y publicados, imagen de
@@ -56,8 +60,7 @@
 
 ## Pendiente (sin la parte social)
 
-1. **Activar el plan Blaze** en Firebase con alerta de presupuesto (lo hace Marc con su tarjeta).
-2. **Código de 6 cifras por correo** (opcional): el enlace por correo ya está hecho; un código propio necesitaría
+1. **Código de 6 cifras por correo** (opcional): el enlace por correo ya está hecho; un código propio necesitaría
    Cloud Functions (plan Blaze) y un servicio de envío de correos.
 
 ## Decisiones tomadas

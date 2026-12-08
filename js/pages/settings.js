@@ -682,6 +682,62 @@ async function optimizeStoredImages() {
     }
 }
 
+// ── DATOS: PASAR IMÁGENES A STORAGE ──────────────────────────────────────
+// Vuelve a guardar los documentos que aún tienen alguna imagen en base64: saveItemToDB (db.js) la
+// sube a Storage y deja la URL. Se puede parar y repetir; solo toca lo que falta.
+const STORAGE_STORES = ['albums', 'movies', 'series', 'artists', 'directors', 'collections', 'articleImages'];
+
+async function countInlineImages() {
+    const pending = [];
+    for (const store of STORAGE_STORES) {
+        const items = await getAllItemsFromDB(store);
+        items.forEach(it => { if (imageSlots(store, it).some(s => isDataImage(s.get()))) pending.push([store, it]); });
+    }
+    const profile = await getUserProfileFromDB();
+    if (imageSlots('userProfile', profile).some(s => isDataImage(s.get()))) pending.push(['userProfile', profile]);
+    return pending;
+}
+
+async function renderStorageMove() {
+    const desc = document.getElementById('storage-move-desc');
+    const btn  = document.getElementById('btn-storage-move');
+    if (!desc || !btn) return;
+    try {
+        const n = (await countInlineImages()).length;
+        if (!n) { btn.disabled = true; btn.textContent = 'Hecho'; desc.textContent = 'Todas tus imágenes están ya en Storage. Las nuevas se suben solas.'; }
+        else desc.textContent = `Quedan ${n} elemento${n !== 1 ? 's' : ''} con imágenes guardadas dentro de tus datos. Al pasarlas a Firebase Storage las páginas cargan mucho más rápido.`;
+    } catch { /* se queda el texto de siempre */ }
+}
+
+async function moveImagesToStorageAll() {
+    const btn = document.getElementById('btn-storage-move');
+    const ok = await brConfirm('Se subirán a Firebase Storage las imágenes que aún están dentro de tus datos. Puedes seguir usando BitRevs mientras tanto, pero no cierres esta página hasta que acabe.', 'Pasar imágenes a Storage');
+    if (!ok) return;
+    btn.disabled = true;
+    let done = 0, failed = 0;
+    try {
+        const pending = await countInlineImages();
+        for (const [store, item] of pending) {
+            try {
+                if (store === 'userProfile') await saveUserProfileToDB(item);
+                else if (store === 'artists') await saveArtistToDB(item);
+                else await saveItemToDB(store, item);
+                if (imageSlots(store, item).some(s => isDataImage(s.get()))) failed++;
+            } catch (err) { console.warn('Storage:', store, err); failed++; }
+            done++;
+            showMessage('data-message', `Pasando imágenes a Storage… ${done} de ${pending.length}`);
+        }
+        showMessage('data-message', failed
+            ? `Listo, pero ${failed} no se pudieron subir (se quedan como estaban). Prueba otra vez en un rato.`
+            : `Listo: ${done} elemento${done !== 1 ? 's' : ''} con sus imágenes en Storage.`, failed ? 'error' : undefined);
+    } catch (err) {
+        showMessage('data-message', 'Error al pasar las imágenes: ' + (err.message || err), 'error');
+    } finally {
+        btn.disabled = false;
+        renderStorageMove();
+    }
+}
+
 // ── DATOS: EXPORTAR A CSV ─────────────────────────────────────────────────
 // Separador ";" y coma decimal (Excel en español). BOM para que respete las tildes.
 function csvCell(v) {
@@ -834,6 +890,7 @@ document.getElementById('btn-export').addEventListener('click', exportData);
 document.getElementById('btn-import').addEventListener('click', () => document.getElementById('input-import').click());
 document.getElementById('input-import').addEventListener('change', e => importData(e.target.files[0]));
 document.getElementById('btn-optimize-images').addEventListener('click', optimizeStoredImages);
+document.getElementById('btn-storage-move').addEventListener('click', moveImagesToStorageAll);
 document.querySelectorAll('[data-csv]').forEach(b => b.addEventListener('click', () => exportCsv(b.dataset.csv)));
 document.getElementById('btn-clear-local').addEventListener('click', clearLocalData);
 document.getElementById('btn-reset-settings').addEventListener('click', resetSettings);

@@ -1,0 +1,30 @@
+rules_version = '2';
+
+// Reglas de Cloud Storage de BitRevs (bucket bitrevs.firebasestorage.app). Se publican con:
+//   firebase deploy --only storage
+// Las imágenes las sube db.js (moveImagesToStorage) al guardar:
+//   users/{uid}/covers/…   portadas de álbumes, películas y series: públicas (son arte de discos y pelis)
+//   users/{uid}/images/…   fotos, banners e imágenes de artículos
+// Ojo: quien tenga la URL de descarga (con su token) puede ver la imagen aunque estas reglas digan otra cosa.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    // Solo imágenes y de menos de 3 MB (db.js las reduce mucho antes de subirlas)
+    function isImage() {
+      return request.resource.contentType.matches('image/.*') && request.resource.size < 3 * 1024 * 1024;
+    }
+
+    match /users/{uid}/covers/{file} {
+      allow read: if true;
+      allow create, update: if isOwner(uid) && isImage();
+      allow delete: if isOwner(uid);
+    }
+    match /users/{uid}/images/{file} {
+      allow read: if request.auth != null;
+      allow create, update: if isOwner(uid) && isImage();
+      allow delete: if isOwner(uid);
+    }
+  }
+}

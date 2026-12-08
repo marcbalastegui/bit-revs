@@ -71,6 +71,7 @@ async function saveItemToDB(storeName, item) {
         }
         docId = String(item.id);
     }
+    await moveImagesToStorage(storeName, docId, item);
     await userCol(storeName).doc(docId).set(stripUndefined(item));
     return item.id;
 }
@@ -102,9 +103,101 @@ async function getItemByIdFromDB(storeName, id) {
 async function deleteItemFromDB(storeName, id) {
     try {
         await waitForAuth();
+        await deleteDocImages(storeName, String(id));
         await userCol(storeName).doc(String(id)).delete();
         return true;
     } catch { return false; }
+}
+
+// ── IMÁGENES EN CLOUD STORAGE ─────────────────────────────────────────────
+// Las imágenes (portadas, fotos, banners, imágenes de artículos) ya no se guardan dentro de los
+// documentos en base64: al guardar, saveItemToDB las sube a Storage y el campo se queda con su URL.
+// Así los documentos pesan unas 10 veces menos y el navegador guarda las imágenes en caché.
+// Los campos se llaman igual que antes (coverBase64, photo…) y valen tanto para una URL como para un
+// data URL: si Storage falla, la imagen se queda dentro del documento como siempre.
+//   users/{uid}/covers/{colección}-{id}-{campo}-{fecha}.jpg   portadas (públicas, ver storage.rules)
+//   users/{uid}/images/{colección}-{id}-{campo}-{fecha}.jpg   el resto
+// Cada subida tiene nombre nuevo (caché de un año) y la imagen que sustituye se borra.
+const IMAGE_FIELDS = {
+    albums: ['coverBase64'], movies: ['coverBase64'], series: ['coverBase64'],
+    artists: ['photo', 'banner'], directors: ['photo'], collections: ['banner'],
+    userProfile: ['avatarData', 'bannerData'], articleImages: ['data'],
+};
+const COVER_STORES = ['albums', 'movies', 'series'];
+const isDataImage  = v => typeof v === 'string' && v.startsWith('data:image');
+const isStorageUrl = v => typeof v === 'string' && v.includes('firebasestorage.googleapis.com');
+
+let _storagePromise = null;
+function brStorage() {
+    if (_storagePromise) return _storagePromise;
+    _storagePromise = new Promise((resolve, reject) => {
+        if (typeof firebase.storage === 'function') return resolve(firebase.storage());
+        const s = document.createElement('script');
+        s.src = 'https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js';   // se carga al subir la primera
+        s.onload  = () => typeof firebase.storage === 'function' ? resolve(firebase.storage()) : reject(new Error('Storage no cargó'));
+        s.onerror = () => reject(new Error('No se pudo cargar Firebase Storage'));
+        document.head.appendChild(s);
+    });
+    _storagePromise.catch(() => { _storagePromise = null; });
+    return _storagePromise;
+}
+
+// Huecos de imagen de un documento: los campos de IMAGE_FIELDS y las imágenes de escenas (pelis y series)
+function imageSlots(storeName, item) {
+    if (!item) return [];
+    const slots = (IMAGE_FIELDS[storeName] || []).map(f => ({ key: f, get: () => item[f], set: v => { item[f] = v; } }));
+    if (Array.isArray(item.scenes)) item.scenes.forEach((sc, i) => {
+        if (sc && typeof sc === 'object') slots.push({ key: `scene${i}`, get: () => sc.image, set: v => { sc.image = v; } });
+    });
+    return slots;
+}
+
+async function uploadImage(path, dataUrl) {
+    const storage = await brStorage();
+    const ref = storage.ref(path);
+    const contentType = (dataUrl.match(/^data:([^;,]+)/) || [])[1] || 'image/jpeg';
+    await ref.putString(dataUrl, 'data_url', { contentType, cacheControl: 'public, max-age=31536000, immutable' });
+    return ref.getDownloadURL();
+}
+
+async function deleteStorageImage(url) {
+    if (!isStorageUrl(url)) return;
+    try { (await brStorage()).refFromURL(url).delete().catch(() => {}); } catch { /* ya no existe */ }
+}
+
+// Sube las imágenes nuevas (data:) del documento y pone su URL. Si sustituye a otra que ya estaba
+// en Storage, borra la vieja. Solo lee el documento guardado cuando hay alguna imagen nueva.
+async function moveImagesToStorage(storeName, docId, item) {
+    const slots = imageSlots(storeName, item);
+    if (!slots.some(s => isDataImage(s.get()))) return;
+    const uid = brAuth.currentUser?.uid;
+    if (!uid) return;
+    let before = null;
+    try { const doc = await userCol(storeName).doc(docId).get(); before = doc.exists ? doc.data() : null; } catch { /* nuevo */ }
+    const folder = COVER_STORES.includes(storeName) ? 'covers' : 'images';
+    const safeId = String(docId).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 60);
+    const stamp  = Date.now().toString(36);
+    for (const s of slots) {
+        const v = s.get();
+        if (!isDataImage(v)) continue;
+        const ext = /^data:image\/png/.test(v) ? 'png' : /^data:image\/webp/.test(v) ? 'webp' : /^data:image\/gif/.test(v) ? 'gif' : /^data:image\/svg/.test(v) ? 'svg' : 'jpg';
+        try {
+            s.set(await uploadImage(`users/${uid}/${folder}/${storeName}-${safeId}-${s.key}-${stamp}.${ext}`, v));
+        } catch (err) {
+            console.warn('Storage: la imagen se queda dentro del documento', err);
+        }
+    }
+    const now = new Set(imageSlots(storeName, item).map(s => s.get()));
+    imageSlots(storeName, before).map(s => s.get()).filter(u => isStorageUrl(u) && !now.has(u)).forEach(deleteStorageImage);
+}
+
+// Al borrar un documento, también sus imágenes de Storage
+async function deleteDocImages(storeName, docId) {
+    if (!IMAGE_FIELDS[storeName]) return;
+    try {
+        const doc = await userCol(storeName).doc(docId).get();
+        if (doc.exists) imageSlots(storeName, doc.data()).map(s => s.get()).filter(isStorageUrl).forEach(deleteStorageImage);
+    } catch { /* nada */ }
 }
 
 // ── ÁLBUMES ───────────────────────────────────────────────────────────────
@@ -129,6 +222,7 @@ async function getUserProfileFromDB() {
 
 async function saveUserProfileToDB(profileData) {
     await waitForAuth();
+    await moveImagesToStorage('userProfile', 'config', profileData);
     await userCol('userProfile').doc('config').set(stripUndefined(profileData));
     return true;
 }
@@ -144,6 +238,7 @@ async function getArtistFromDB(name) {
 
 async function saveArtistToDB(artistData) {
     await waitForAuth();
+    await moveImagesToStorage('artists', artistDocId(artistData.name), artistData);
     await userCol('artists').doc(artistDocId(artistData.name)).set(artistData);
     return true;
 }

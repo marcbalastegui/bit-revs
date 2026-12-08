@@ -1,4 +1,10 @@
 {
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
   "hosting": {
     "public": ".",
     "cleanUrls": true,
@@ -10,7 +16,9 @@
       "**/node_modules/**",
       "scripts/**",
       "README.md",
-      "PENDIENTES.md"
+      "PENDIENTES.md",
+      "firestore.rules",
+      "storage.rules"
     ],
     "headers": [
       {

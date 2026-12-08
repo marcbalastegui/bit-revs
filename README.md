@@ -104,7 +104,9 @@ Solo puede haber un menú de la cabecera abierto a la vez.
     "Vínculo de correo electrónico (acceso sin contraseña)" en Firebase → Authentication → Método de acceso.
     "¿Has olvidado la contraseña?" usa `sendPasswordResetEmail`. Correos en español (`languageCode = 'es'`).
   - **Firestore:** todos los datos del usuario.
-  - Proyecto `bitrevs`, plan **Spark** (gratis). La configuración pública está en `js/core/firebase-config.js`
+  - **Cloud Storage** (`bitrevs.firebasestorage.app`, US-EAST1): portadas, fotos, banners e imágenes de artículos.
+    `saveItemToDB` las sube solas al guardar y el campo (`coverBase64`, `photo`…) se queda con la URL (ver sección 7).
+  - Proyecto `bitrevs`, plan **Blaze** (pago por uso con las cuotas gratis de Spark; presupuesto con aviso a 1 €). La configuración pública está en `js/core/firebase-config.js`
     (la `apiKey` de Firebase web es pública por diseño; la seguridad está en las reglas de Firestore).
 - **Hosting:** Firebase Hosting con el dominio `bitrevs.com` (DNS en Cloudflare). Estático, sin servidor. GitHub Pages
   se apagó el 8 dic 2026.
@@ -222,10 +224,14 @@ userCol(store)                       // referencia directa a users/{uid}/{store}
 | `userProfile` | `settings` | los ajustes (sección 7) |
 | `_meta` | `counters` | último id usado por colección |
 
-**Imágenes:** se guardan como **data URL en base64 dentro del documento**, reducidas en el navegador con
-`resizeImageToDataURL(fileOBlob, IMAGE_SIZES.x)` (`cover` 600, `photo` 500, `avatar` 400, `frame` 1280, `banner` 1600).
-Un documento de Firestore admite como máximo 1 MiB. En Ajustes hay un botón para reoptimizar las que ya existen.
-En la fase social está previsto moverlas a Cloud Storage.
+**Imágenes:** se reducen en el navegador con `resizeImageToDataURL(fileOBlob, IMAGE_SIZES.x)` (`cover` 600, `photo` 500,
+`avatar` 400, `frame` 1280, `banner` 1600) y las páginas las guardan como data URL, como siempre. Al guardar,
+**`saveItemToDB` las sube a Cloud Storage** (`moveImagesToStorage` en `db.js`, campos en `IMAGE_FIELDS` más
+`scenes[].image`) y el campo se queda con la URL de descarga. Por eso `coverBase64` puede ser una URL `https://` o un
+data URL (si Storage falla, se queda dentro del documento). Ruta: `users/{uid}/covers/…` (portadas) o
+`users/{uid}/images/…`, con nombre nuevo en cada subida y caché de un año; la imagen sustituida se borra, y borrar un
+documento borra sus imágenes. Ajustes → Datos → **Pasar imágenes a Storage** migra las antiguas. Ojo: el backup en
+JSON lleva las URLs, no las imágenes.
 
 **Backup:** Ajustes → Datos exporta e importa un `.json` (formato v4) con todas las colecciones y los ajustes.
 También exporta a CSV (separador `;`, coma decimal) para Excel en español.
@@ -453,18 +459,10 @@ python -m http.server 8765
   3. El workflow publica la web en uno o dos minutos. Si no ves el cambio, recarga con Ctrl+F5.
 - **Mensajes de commit** en castellano con *conventional commits* y ámbito: `feat(spotify): ...`, `fix(header): ...`,
   `style(home): ...`. Un commit por cambio con sentido propio.
-- **Firestore:** las reglas se editan en la consola de Firebase. Deben permitir a cada usuario leer y escribir solo `users/{su uid}/**`:
-
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-  }
-}
-```
+- **Reglas de seguridad:** están en el repo, `firestore.rules` (cada usuario solo lee y escribe `users/{su uid}/**`) y
+  `storage.rules` (portadas públicas, resto solo con sesión; cada uno escribe solo en su carpeta, solo imágenes de
+  menos de 3 MB). **No se publican con el push**: cuando cambien, desde la carpeta del proyecto en el PC:
+  `firebase deploy --only firestore:rules,storage`. No las edites en la consola o se perderán en el siguiente deploy.
 
 ---
 
