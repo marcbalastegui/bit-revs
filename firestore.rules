@@ -63,7 +63,9 @@ service cloud.firestore {
 
     // ── Solicitudes de amistad: friendRequests/{de}_{para} ──
     match /friendRequests/{id} {
-      allow read: if signedIn() && (resource.data.from == me() || resource.data.to == me());
+      // get por id (aunque no exista: así se comprueba si hay solicitud) y list con where('to'|'from', '==', yo)
+      allow get: if signedIn() && (id.matches(me() + '_.+') || id.matches('.+_' + me()));
+      allow list: if signedIn() && (resource.data.from == me() || resource.data.to == me());
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['from', 'to', 'createdAt'])
         && request.resource.data.from == me()
@@ -77,7 +79,8 @@ service cloud.firestore {
     // ── Amistades: friendships/{uidMenor}_{uidMayor} ──
     // Solo se crea si la otra persona te había mandado solicitud (y se borra la solicitud en el mismo lote).
     match /friendships/{id} {
-      allow read: if signedIn() && me() in resource.data.users;
+      allow get: if signedIn() && (id.matches(me() + '_.+') || id.matches('.+_' + me()));
+      allow list: if signedIn() && me() in resource.data.users;
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['users', 'since'])
         && request.resource.data.users.size() == 2

@@ -106,7 +106,11 @@ async function renderFriendButton() {
         try {
             if (b.dataset.f === 'send') await sendFriendRequest(p.uid);
             if (b.dataset.f === 'accept') await acceptFriendRequest(p.uid);
-        } catch (err) { await brAlert(err.message || 'No se pudo hacer.', 'Amigos'); }
+        } catch (err) {
+            await brAlert(err?.code === 'permission-denied'
+                ? 'Firebase no ha dejado hacerlo (permisos). Si acabas de actualizar BitRevs, faltan por publicar las reglas de Firestore.'
+                : (err.message || 'No se pudo hacer.'), 'Amigos');
+        }
         paint();
     });
     paint();

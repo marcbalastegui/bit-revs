@@ -16,6 +16,9 @@ const nameHtml = p => `
         <span class="friend-handle">@${esc(p.username)}</span>
     </span>`;
 const profileHref = p => `profile.html?u=${encodeURIComponent(p.username)}`;
+const friendErrorText = err => err?.code === 'permission-denied'
+    ? 'Firebase no ha dejado hacerlo (permisos). Si acabas de actualizar BitRevs, faltan por publicar las reglas de Firestore.'
+    : (err?.message || 'No se pudo hacer. Prueba otra vez.');
 
 function statusOf(uid) {
     if (overview.friends.some(f => f.uid === uid)) return 'friends';
@@ -103,7 +106,7 @@ document.addEventListener('click', async e => {
         await refresh();
     } catch (err) {
         btn.disabled = false;
-        await brAlert(err.message || 'No se pudo hacer. Prueba otra vez.', 'Amigos');
+        await brAlert(friendErrorText(err), 'Amigos');
     }
 });
 
