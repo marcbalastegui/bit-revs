@@ -67,3 +67,11 @@
     .friend-actions { width: 100%; justify-content: flex-end; }
 }
 .friends-grid .friends-empty { grid-column: 1 / -1; }
+
+/* Comparar con este amigo (compare-friend.html) */
+.friend-card-compare {
+    display: flex; align-items: center; justify-content: center; gap: 6px; margin: -6px 14px 14px; padding: 7px 10px;
+    border-radius: 10px; border: 1px solid var(--border-color); color: var(--text-muted); text-decoration: none; font-weight: 700; font-size: 0.82rem;
+}
+.friend-card-compare .icon { width: 14px; height: 14px; }
+.friend-card-compare:hover { color: var(--text-main); border-color: var(--text-main); }

@@ -76,7 +76,7 @@ function brFixLinks(root) {
     const internal = h => h && !/^(https?:|mailto:|#|javascript:|data:)/i.test(h);
     root.querySelectorAll('a[href]').forEach(a => {
         const h = a.getAttribute('href');
-        if (!internal(h) || a.dataset.brFixed) return;
+        if (!internal(h) || a.dataset.brFixed || a.hasAttribute('data-br-keep')) return;
         a.dataset.brFixed = '1';
         if (VIEW_PAGES.includes(pageOf(h))) a.setAttribute('href', viewHref(h));
         else { a.removeAttribute('href'); a.classList.add('br-no-link'); }
@@ -144,7 +144,7 @@ function viewingBarHtml() {
                  ['lists', 'Listas'], ['collections', 'Colecciones'], ['articles', 'Artículos'], ['wrapped', 'Wrapped']]
         .map(([pg, label]) => `<a href="${pg}.html?u=${u}"${pg === here ? ' class="active" aria-current="page"' : ''}>${label}</a>`).join('');
     return `<div class="br-viewing">${av}<span class="br-viewing-text">Estás viendo el BitRevs de <a href="profile.html?u=${u}">${esc(p.displayName || '@' + p.username)}</a> · solo lectura</span>
-        <nav class="br-viewing-nav" aria-label="Su BitRevs">${nav}</nav></div>`;
+        <nav class="br-viewing-nav" aria-label="Su BitRevs">${nav}<a href="compare-friend.html?con=${u}" data-br-keep class="br-viewing-compare"><span class="icon icon-swap" aria-hidden="true"></span> Comparar</a></nav></div>`;
 }
 
 // Pantalla de "no puedes verlo" para un BitRevs privado o solo para amigos
@@ -1168,6 +1168,35 @@ document.addEventListener('DOMContentLoaded', async () => {
     brFixLinks(main);
     new MutationObserver(() => brFixLinks(main)).observe(main, { childList: true, subtree: true });
 });
+
+// ── COMPARAR CON UN AMIGO (compare-friend.html?con=usuario) ──────────────
+// Lee a la vez lo tuyo (myCol) y lo suyo (users/{uid}/…), sin pasar al modo "ver a otra persona" (?u=).
+// Las reglas deciden: si no puedes ver su BitRevs, devuelve { blocked, profile } como brViewAs.
+async function loadFriendForCompare(username) {
+    const u = normalizeUsername(username);
+    if (!u) return { blocked: 'missing', profile: { username: '' } };
+    await waitForAuth();
+    const me = brAuth.currentUser.uid;
+    const nameDoc = await fsCol('usernames').doc(u).get();
+    if (!nameDoc.exists) return { blocked: 'missing', profile: { username: u } };
+    const uid = nameDoc.data().uid;
+    if (uid === me) return { self: true, profile: { username: u } };
+    const profDoc = await fsCol('profiles').doc(uid).get();
+    const profile = { uid, username: u, ...(profDoc.exists ? profDoc.data() : {}) };
+    const theirs = s => brDB.collection('users').doc(uid).collection(s);
+    const docsOf = snap => snap.docs.map(d => d.data());
+    try {
+        const [albums, movies, series, settings, mAlbums, mMovies, mSeries] = await Promise.all([
+            theirs('albums').get().then(docsOf), theirs('movies').get().then(docsOf), theirs('series').get().then(docsOf),
+            theirs('userProfile').doc('settings').get().then(d => (d.exists ? d.data() : {})),
+            myCol('albums').get().then(docsOf), myCol('movies').get().then(docsOf), myCol('series').get().then(docsOf),
+        ]);
+        return { profile, them: { albums, movies, series, settings }, me: { albums: mAlbums, movies: mMovies, series: mSeries } };
+    } catch (err) {
+        if (err?.code !== 'permission-denied') throw err;
+        return { profile, blocked: profile.privacy === 'private' ? 'private' : 'friends' };
+    }
+}
 
 // ── COMPARTIR CON ENLACE ──────────────────────────────────────────────────
 // Botón Compartir (álbum, película, serie, artículo publicado) → shares/{id} y el enlace bitrevs.com/s/{id}.

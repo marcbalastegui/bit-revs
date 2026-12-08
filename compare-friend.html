@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BitRevs - Comparar con un amigo</title>
+    <link rel="stylesheet" href="css/style.css?v=dev">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/pages/compare-friend.css?v=dev">
+    <script src="js/core/settings.js?v=dev"></script>
+</head>
+<body>
+<header>
+    <div class="header-right">
+        <a href="profile.html" class="header-avatar" id="global-header-avatar" title="Mi Perfil">U</a>
+    </div>
+</header>
+<script src="js/core/header.js?v=dev"></script>
+
+<main class="cf-page">
+    <div class="cf-hero" id="cf-hero"><p class="cf-empty" id="cf-loading">Comparando vuestros BitRevs…</p></div>
+    <div class="cf-tabs" id="cf-tabs" role="group" aria-label="Qué comparar"></div>
+    <div id="cf-section"></div>
+    <section class="cf-criteria" id="cf-criteria"></section>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="js/core/firebase-config.js?v=dev"></script>
+<script src="js/core/auth-guard.js?v=dev"></script>
+<script src="js/core/bitrevs-ui.js?v=dev"></script>
+<script src="js/core/db.js?v=dev"></script>
+<script src="js/pages/compare-friend.js?v=dev"></script>
+</body>
+</html>

@@ -59,6 +59,7 @@ function renderLists() {
                 ${avatarHtml(p, 'friend-card-avatar')}
                 ${nameHtml(p)}
             </a>
+            <a class="friend-card-compare" href="compare-friend.html?con=${encodeURIComponent(p.username)}" title="Comparar vuestros BitRevs"><span class="icon icon-swap" aria-hidden="true"></span> Comparar</a>
             <button type="button" class="friend-card-remove" data-act="remove" data-uid="${p.uid}" title="Dejar de ser amigos" aria-label="Dejar de ser amigos de @${esc(p.username)}"><span class="icon icon-x" aria-hidden="true"></span></button>
         </div>`).join('')
         : '<p class="friends-empty">Todavía no tienes amigos en BitRevs. Búscalos arriba por su @usuario.</p>';

@@ -94,12 +94,13 @@ async function renderFriendButton() {
     const btn = document.createElement('div');
     btn.className = 'profile-friend-actions';
     btnEditProfile.replaceWith(btn);
+    const compare = `<a class="edit-btn" data-br-keep href="compare-friend.html?con=${encodeURIComponent(p.username)}"><span class="icon icon-swap" aria-hidden="true"></span> Comparar</a>`;
     const paint = async () => {
         const s = await friendStatus(p.uid);
-        btn.innerHTML = s === 'friends' ? `<a class="edit-btn" href="friends.html">Amigos <span class="icon icon-check" aria-hidden="true"></span></a>`
+        btn.innerHTML = compare + (s === 'friends' ? `<a class="edit-btn" href="friends.html">Amigos <span class="icon icon-check" aria-hidden="true"></span></a>`
             : s === 'sent' ? `<span class="profile-friend-note">Solicitud enviada</span>`
             : s === 'received' ? `<button type="button" class="save-btn" data-f="accept">Aceptar solicitud</button>`
-            : `<button type="button" class="save-btn" data-f="send">Añadir a amigos</button>`;
+            : `<button type="button" class="save-btn" data-f="send">Añadir a amigos</button>`);
     };
     btn.addEventListener('click', async e => {
         const b = e.target.closest('[data-f]');

@@ -73,6 +73,10 @@
   ver tu BitRevs según tu privacidad, el resto solo ve la vista previa. El enlace lleva tu nota de ahora y se puede
   desactivar. Al iniciar sesión vuelves a la página que te mandó a acceder (`?next=`).
 
+- **Comparar con un amigo** (Shell, 8 dic): `compare-friend.html?con=usuario`, desde Amigos, su perfil o la barra
+  "Estás viendo…". Afinidad (100 − 20 × diferencia media), quién puntúa más alto, coincidencias y choques, canciones,
+  "le encanta y no has puntuado" y sus criterios frente a los tuyos. Cada nota, con la paleta de su dueño.
+
 ## Pendiente (sin la parte social)
 
 1. **Código de 6 cifras por correo** (opcional): el enlace por correo ya está hecho; un código propio necesitaría
@@ -104,7 +108,7 @@
 3. ✔ Amigos: buscar, solicitudes y ver todo su BitRevs en solo lectura (perfil, Música, álbumes, Películas, Series, Top, Wrapped y artículos).
 4. ✔ Compartir álbum, película, serie o artículo con enlace y vista previa (WhatsApp).
 5. ✔ Feed: novedades de tus amigos (Amigos e Inicio).
-6. Comparar con un amigo (notas y también criterios: paleta, factores...).
+6. ✔ Comparar con un amigo: afinidad, en qué coincidís y chocáis (álbumes, canciones, películas y series), lo que le encanta y no has puntuado, y criterios (paleta, cálculo de la nota, factores).
 7. Privacidad, borrar cuenta, cuota ampliada de Spotify.
 
 Ideas con el lema en mente: ver el BitRevs de un amigo con su paleta y su forma de puntuar;
