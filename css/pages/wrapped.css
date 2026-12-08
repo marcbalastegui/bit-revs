@@ -13,7 +13,10 @@
     font-weight: 900;
     letter-spacing: -2px;
     margin-bottom: 8px;
-    background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-red) 100%);
+    padding-bottom: 0.08em;            /* que el degradado no corte las colas de la "p" */
+    display: inline-block;             /* el degradado ocupa solo la palabra, no todo el ancho */
+    /* Mismo degradado que el icono de Wrapped de la cabecera (.nav-wrapped) */
+    background: linear-gradient(100deg, #FF4D6D 0%, #FF9F1C 50%, #B533FF 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
