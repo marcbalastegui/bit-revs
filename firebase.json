@@ -3,7 +3,9 @@
     "public": ".",
     "ignore": [
       "firebase.json",
+      "firebase-debug.log",
       "**/.*",
+      "**/.*/**",
       "**/node_modules/**",
       "scripts/**",
       "README.md",
