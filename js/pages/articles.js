@@ -64,9 +64,9 @@ function renderArticles() {
         grid.innerHTML = `
             <div class="articles-empty">
                 <span class="icon icon-article" aria-hidden="true"></span>
-                <p>${articlesTab === 'drafts' ? 'No tienes borradores.' : allArticles.length ? 'Aún no has publicado nada. Tus borradores te esperan.' : 'Todavía no has escrito ningún artículo.'}</p>
-                <p class="articles-empty-sub">Escribe sobre un disco que te ha cambiado, una racha de películas o lo que sea. Con tarjetas de tus álbumes, películas y listas, que siempre muestran tu nota de ahora.</p>
-                <a class="save-btn" href="article.html?new=1">Escribir un artículo</a>
+                <p>${BR_VIEW_UID ? 'Todavía no ha publicado ningún artículo.' : articlesTab === 'drafts' ? 'No tienes borradores.' : allArticles.length ? 'Aún no has publicado nada. Tus borradores te esperan.' : 'Todavía no has escrito ningún artículo.'}</p>
+                <p class="articles-empty-sub br-edit">Escribe sobre un disco que te ha cambiado, una racha de películas o lo que sea. Con tarjetas de tus álbumes, películas y listas, que siempre muestran tu nota de ahora.</p>
+                <a class="save-btn br-edit" href="article.html?new=1">Escribir un artículo</a>
             </div>`;
         return;
     }
@@ -74,6 +74,18 @@ function renderArticles() {
 }
 
 (async function initArticles() {
+    await viewReady();
+    if (BR_VIEW_BLOCKED) return;   // db.js ya pone el aviso de "no puedes verlo"
+    if (BR_VIEW_UID) {
+        // Viendo a un amigo: solo sus publicados (las reglas no dejan leer borradores) y sin pestañas
+        articlesTab = 'published';
+        allArticles = await getPublishedArticles();
+        const name = BR_VIEW_PROFILE?.displayName || '@' + BR_VIEW_PROFILE?.username;
+        document.querySelector('.articles-hero p').textContent = `El diario de ${name}: lo que escucha, lo que ve y lo que piensa de ello`;
+        renderArticles();
+        document.getElementById('articles-tabs').hidden = true;
+        return;
+    }
     allArticles = await getAllItemsFromDB('articles');
     renderArticles();
 })();

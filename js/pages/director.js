@@ -61,7 +61,7 @@ async function loadDirectorPage() {
     const photoBtn   = document.getElementById('director-photo-btn');
     const photoInput = document.getElementById('director-photo-input');
 
-    photoBtn.addEventListener('click', () => photoInput.click());
+    if (!BR_VIEW_UID) photoBtn.addEventListener('click', () => photoInput.click());   // viendo a un amigo: su foto no se cambia
     photoInput.addEventListener('change', async e => {
         const file = e.target.files[0];
         if (!file) return;

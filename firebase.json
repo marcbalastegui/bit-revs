@@ -15,8 +15,9 @@
       "**/.*/**",
       "**/node_modules/**",
       "scripts/**",
-      "README.md",
-      "PENDIENTES.md",
+      "**/*.md",
+      "Claude outputs/**",
+      "**/*-1.*",
       "firestore.rules",
       "storage.rules"
     ],

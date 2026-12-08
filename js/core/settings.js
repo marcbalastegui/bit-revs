@@ -25,7 +25,8 @@
 // (brViewShown) en cuanto la página ya es la suya; por si algo falla, a los 8 s se quita solo.
 (function hideUntilViewReady() {
     const page = ((window.location.pathname.split('/').pop() || 'index').toLowerCase()).replace(/\.html$/, '') || 'index';
-    const pages = ['profile', 'album', 'article', 'music', 'movies', 'series', 'media-detail', 'top', 'wrapped'];   // = VIEW_PAGES
+    const pages = ['profile', 'album', 'article', 'music', 'movies', 'series', 'media-detail', 'top', 'wrapped',
+        'artist', 'lists', 'collections', 'articles', 'genre', 'country', 'director', 'movie-genre'];   // = VIEW_PAGES (db.js)
     if (!new URLSearchParams(window.location.search).get('u') || !pages.includes(page)) return;
     document.documentElement.classList.add('br-view-pending');
     setTimeout(() => document.documentElement.classList.remove('br-view-pending'), 8000);

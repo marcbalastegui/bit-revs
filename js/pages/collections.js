@@ -231,7 +231,7 @@ function renderMediaItem(item, ref, index, fmt, grid, col) {
         await removeFromCollection(item.id, item._type);
     });
 
-    card.addEventListener('click', () => window.location.href = href);
+    card.addEventListener('click', () => brGo(href));   // brGo: con ?u= si es el BitRevs de un amigo
     grid.appendChild(card);
 }
 
@@ -308,7 +308,7 @@ function renderArtistItem(ref, index, fmt, grid, col) {
         await removeFromCollection(ref.id, 'artist');
     });
 
-    card.addEventListener('click', () => window.location.href = `artist.html?name=${encodeURIComponent(artist.name)}`);
+    card.addEventListener('click', () => brGo(`artist.html?name=${encodeURIComponent(artist.name)}`));
     grid.appendChild(card);
 }
 

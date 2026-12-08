@@ -133,7 +133,7 @@ async function loadArtistStats() {
     // Click en avatar → subir foto
     const avatarContainer = document.getElementById('artist-avatar-container');
     const inputPhoto      = document.getElementById('input-artist-photo');
-    if (avatarContainer && inputPhoto) {
+    if (avatarContainer && inputPhoto && !BR_VIEW_UID) {
         avatarContainer.addEventListener('click', () => inputPhoto.click());
         inputPhoto.addEventListener('change', async (e) => {
             const file = e.target.files[0];
@@ -149,7 +149,7 @@ async function loadArtistStats() {
     // Click en botón banner → subir banner
     const btnBanner   = document.getElementById('btn-change-banner');
     const inputBanner = document.getElementById('input-artist-banner');
-    if (btnBanner && inputBanner) {
+    if (btnBanner && inputBanner && !BR_VIEW_UID) {
         btnBanner.addEventListener('click', (e) => { e.stopPropagation(); inputBanner.click(); });
         inputBanner.addEventListener('change', async (e) => {
             const file = e.target.files[0];

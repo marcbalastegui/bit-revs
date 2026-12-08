@@ -1693,5 +1693,14 @@ body.br-readonly #btn-add-album, body.br-readonly #btn-add-media, body.br-readon
 body.br-readonly #btn-add-scene, body.br-readonly .card-actions, body.br-readonly .action-btn,
 body.br-readonly .card-fav-btn:not(.active) { display: none !important; }
 body.br-readonly .card-fav-btn.active { pointer-events: none; }
+/* Solo lectura en artista, listas, colecciones y director: fuera fotos, banners, añadir, quitar y editar */
+body.br-readonly #btn-change-banner, body.br-readonly #artist-avatar-overlay, body.br-readonly #btn-new-list,
+body.br-readonly #btn-add-item, body.br-readonly #btn-edit-list, body.br-readonly #btn-delete-list,
+body.br-readonly .list-row-remove, body.br-readonly #btn-new-collection, body.br-readonly #btn-add-to-collection,
+body.br-readonly #btn-edit-collection, body.br-readonly .collection-banner-change-btn, body.br-readonly .col-item-menu-btn,
+body.br-readonly .director-photo-btn { display: none !important; }
+body.br-readonly #artist-avatar-container { cursor: default !important; }
+body.br-readonly .collection-fav-star { pointer-events: none; }
+body.br-readonly .collection-fav-star:has(.icon-star) { display: none; }
 .br-no-link { cursor: default !important; }
 body.br-readonly .secondary-link-btn.br-no-link { display: none !important; }

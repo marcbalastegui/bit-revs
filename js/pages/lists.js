@@ -171,6 +171,10 @@ function renderListDetail(list) {
 
 // ── DRAG & DROP ───────────────────────────────────────────────────────────
 function initDragDrop(list) {
+    if (BR_VIEW_UID) {   // viendo a un amigo: su orden no se toca
+        document.querySelectorAll('.list-row').forEach(r => r.removeAttribute('draggable'));
+        return;
+    }
     const rows = document.querySelectorAll('.list-row');
     rows.forEach(row => {
         row.addEventListener('dragstart', (e) => {

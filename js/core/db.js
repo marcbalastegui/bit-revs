@@ -37,7 +37,8 @@ const VIEW_SETTING_KEYS = ['display.palette', 'albumRating', 'ranking', 'cards',
 let BR_VIEW_BLOCKED = null;        // si la dirección pide ver a alguien que no puedes ver: { profile, blocked }
 const BR_VIEW_PARAM = new URLSearchParams(window.location.search).get('u');
 // Páginas que saben mostrar el BitRevs de otra persona (con ?u=). Los enlaces a otras se desactivan.
-const VIEW_PAGES = ['profile', 'album', 'article', 'music', 'movies', 'series', 'media-detail', 'top', 'wrapped'];
+const VIEW_PAGES = ['profile', 'album', 'article', 'music', 'movies', 'series', 'media-detail', 'top', 'wrapped',
+    'artist', 'lists', 'collections', 'articles', 'genre', 'country', 'director', 'movie-genre'];   // = settings.js
 const pageOf = href => (String(href).split(/[?#]/)[0].split('/').pop() || 'index').replace(/\.html$/, '').toLowerCase();
 
 function myCol(storeName) {
@@ -139,7 +140,8 @@ function viewingBarHtml() {
     const u = encodeURIComponent(p.username);
     const here = pageOf(window.location.pathname);
     // Su menú: el de arriba de la web siempre lleva a lo tuyo
-    const nav = [['profile', 'Perfil'], ['music', 'Música'], ['movies', 'Películas'], ['series', 'Series'], ['top', 'Top'], ['wrapped', 'Wrapped']]
+    const nav = [['profile', 'Perfil'], ['music', 'Música'], ['movies', 'Películas'], ['series', 'Series'], ['top', 'Top'],
+                 ['lists', 'Listas'], ['collections', 'Colecciones'], ['articles', 'Artículos'], ['wrapped', 'Wrapped']]
         .map(([pg, label]) => `<a href="${pg}.html?u=${u}"${pg === here ? ' class="active" aria-current="page"' : ''}>${label}</a>`).join('');
     return `<div class="br-viewing">${av}<span class="br-viewing-text">Estás viendo el BitRevs de <a href="profile.html?u=${u}">${esc(p.displayName || '@' + p.username)}</a> · solo lectura</span>
         <nav class="br-viewing-nav" aria-label="Su BitRevs">${nav}</nav></div>`;
@@ -1144,7 +1146,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ── VIENDO A OTRA PERSONA: aviso, enlaces y páginas cerradas ──────────────
 // Perfil, álbum y artículo lo hacen ellos mismos; aquí, el resto de páginas (Música, Películas, Series,
-// ficha de película o serie, Top y Wrapped).
+// ficha de película o serie, Top, Wrapped, artista, listas, colecciones, artículos, género, país y director).
 document.addEventListener('DOMContentLoaded', async () => {
     if (!BR_VIEW_PARAM) return;
     const view = await viewReady();
