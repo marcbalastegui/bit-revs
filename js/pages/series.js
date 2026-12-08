@@ -190,7 +190,7 @@ function renderMediaGrid(items) {
         const card = document.createElement('div');
         card.classList.add('album-card');
         card.style.cursor = 'pointer';
-        card.addEventListener('click', () => window.location.href = `media-detail.html?type=series&id=${item.id}`);
+        card.addEventListener('click', () => brGo(`media-detail.html?type=series&id=${item.id}`));
         const badgeColor = getColorByRating(item.rating);
 
         const creatorHtml = item.creator

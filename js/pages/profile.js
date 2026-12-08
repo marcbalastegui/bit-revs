@@ -232,12 +232,11 @@ function renderScrollSection(items, containerId, type) {
         return;
     }
 
-    // Viendo a otra persona: sus álbumes se abren en solo lectura; películas y series, aún no
+    // Viendo a otra persona: todo se abre en su BitRevs, en solo lectura (viewHref)
     const getHref = (item) => {
         if (type === 'album')  return viewHref(`album.html?id=${item.id}`);
-        if (viewing) return '';
-        if (type === 'movie')  return `media-detail.html?type=movies&id=${item.id}`;
-        return `media-detail.html?type=series&id=${item.id}`;
+        if (type === 'movie')  return viewHref(`media-detail.html?type=movies&id=${item.id}`);
+        return viewHref(`media-detail.html?type=series&id=${item.id}`);
     };
 
     brRenderScrollRow(container, displayItems, item => {
@@ -280,9 +279,8 @@ function renderActivity(allAlbums, allMovies, allSeries) {
     const labels = { album: 'Álbum', movie: 'Película', series: 'Serie' };
     const getHref = (item) => {
         if (item._type === 'album')  return viewHref(`album.html?id=${item.id}`);
-        if (viewing) return '';
-        if (item._type === 'movie')  return `media-detail.html?type=movies&id=${item.id}`;
-        return `media-detail.html?type=series&id=${item.id}`;
+        if (item._type === 'movie')  return viewHref(`media-detail.html?type=movies&id=${item.id}`);
+        return viewHref(`media-detail.html?type=series&id=${item.id}`);
     };
 
     container.innerHTML = all.map(item => {

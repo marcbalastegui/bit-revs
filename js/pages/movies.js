@@ -499,7 +499,7 @@ function renderMediaGrid(items, sort) {
 
         card.addEventListener('click', () => {
             if (isDragging) return;
-            window.location.href = `media-detail.html?type=movies&id=${item.id}`;
+            brGo(`media-detail.html?type=movies&id=${item.id}`);
         });
 
         const badgeColor = getColorByRating(item.rating);

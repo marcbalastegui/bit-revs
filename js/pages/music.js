@@ -304,7 +304,7 @@ function renderAlbums(albumsToRender, gridElement) {
         const card = document.createElement('div');
         card.classList.add('album-card');
         card.title = `${album.title || 'Sin Título'} · ${album.artist || ''}`;
-        card.onclick = () => window.location.href = `album.html?id=${album.id}`;
+        card.onclick = () => brGo(`album.html?id=${album.id}`);   // brGo: con ?u= si es el BitRevs de un amigo
 
         const badgeColor   = typeof getColorByRating === 'function' ? getColorByRating(album.rating) : '#b3b3b3';
         const tagHtml      = (album.type && album.type !== "") ? `<div class="album-tag cf-type">${esc(album.type)}</div>` : '';

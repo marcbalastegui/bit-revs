@@ -79,6 +79,7 @@ function setWrappedFilter(patch) {
     if (wrappedYear !== 'all')  q.set('year', wrappedYear);
     if (wrappedMonth !== 'all') q.set('month', wrappedMonth);
     if (wrappedType !== 'all')  q.set('type', wrappedType);
+    if (BR_VIEW_PARAM) q.set('u', BR_VIEW_PARAM);   // viendo el Wrapped de un amigo: que no se pierda
     const qs = q.toString();
     history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : ''));
     loadWrapped();
@@ -177,8 +178,8 @@ async function loadWrapped() {
     const typeName = { all: '', music: ' en música', movies: ' en películas', series: ' en series' }[wrappedType];
     const subtitle = document.getElementById('wrapped-subtitle');
     if (subtitle) subtitle.textContent = period
-        ? `Lo que puntuaste${typeName} en ${period} (según la fecha de cada review)`
-        : (wrappedType === 'all' ? 'Un vistazo a todo lo que has puntuado en BitRevs' : `Todo lo que has puntuado${typeName}`);
+        ? `Lo que ${BR_VIEW_UID ? 'puntuó' : 'puntuaste'}${typeName} en ${period} (según la fecha de cada review)`
+        : (wrappedType === 'all' ? `Un vistazo a todo lo que ${BR_VIEW_UID ? 'ha' : 'has'} puntuado en BitRevs` : `Todo lo que ${BR_VIEW_UID ? 'ha' : 'has'} puntuado${typeName}`);
 
     const allTracks = [];
     albums.forEach(album => {
@@ -836,7 +837,7 @@ function statsfmSlotHtml() {
     return `
         <div id="sw-slot" class="sw-slot">
             <div class="stat-card col-12 sw-loading">
-                <div class="stat-label">Tus escuchas${periodText() ? ' en ' + periodText() : ''}</div>
+                <div class="stat-label">${BR_VIEW_UID ? 'Sus' : 'Tus'} escuchas${periodText() ? ' en ' + periodText() : ''}</div>
                 <p class="sw-help" id="sw-progress">Cargando tus escuchas de stats.fm…</p>
             </div>
         </div>`;
@@ -869,7 +870,7 @@ async function fillStatsfm(token, reviewedInPeriod) {
         const fallback = wrappedMonth === 'all' ? spotifyWrappedHtml(reviewedInPeriod) : '';
         slot().innerHTML = `
             <div class="stat-card col-12">
-                <div class="stat-label">Tus escuchas</div>
+                <div class="stat-label">${BR_VIEW_UID ? 'Sus' : 'Tus'} escuchas</div>
                 <p class="sw-empty">No se pudieron cargar los datos de stats.fm: ${esc(err.message || String(err))}${fallback && wrappedYear !== 'all' ? ' Debajo tienes los de tu historial de Spotify.' : ''}</p>
             </div>${fallback}`;
     }
@@ -891,7 +892,7 @@ function whenCardHtml(when, d) {
 function momentsLoadingHtml() {
     return `
         <div class="stat-card col-12 sw-loading">
-            <div class="stat-label">Tu álbum de cada momento</div>
+            <div class="stat-label">${BR_VIEW_UID ? 'Su' : 'Tu'} álbum de cada momento</div>
             <p class="sw-help" id="sw-moments-progress">Buscando a qué hora suena cada uno de tus álbumes…</p>
         </div>`;
 }
@@ -921,7 +922,7 @@ async function fillMoments(token, r, base, sync) {
         if (!box()) return;
         box().innerHTML = picks.length < 2 ? '' : `
             <div class="stat-card col-12 sw-moments" data-spotify-wrapped>
-                <div class="stat-label">Tu álbum de cada momento${periodText() ? ' en ' + periodText() : ''}</div>
+                <div class="stat-label">${BR_VIEW_UID ? 'Su' : 'Tu'} álbum de cada momento${periodText() ? ' en ' + periodText() : ''}</div>
                 <p class="sw-help">De tus álbumes más escuchados, el que más suena en cada franja comparado con tu música en general.</p>
                 <div class="sw-moments-grid">${picks.map(c => `
                     <a class="sw-moment" href="album.html?id=${c.album.id}">
@@ -951,7 +952,7 @@ function listensCardHtml(t) {
     const cell = (n, label) => `<div class="sw-listens-cell"><div class="stat-value-big">${n}</div><div class="stat-value-sub">${label}</div></div>`;
     return `
         <div class="stat-card col-12 sw-listens" data-spotify-wrapped>
-            <div class="stat-label">Tus escuchas${when ? ' en ' + when : ''}</div>
+            <div class="stat-label">${BR_VIEW_UID ? 'Sus' : 'Tus'} escuchas${when ? ' en ' + when : ''}</div>
             <div class="sw-listens-row">
                 ${cell(t.count.toLocaleString('es-ES'), 'reproducciones')}
                 ${cell(time.n, time.unit + ' de música')}

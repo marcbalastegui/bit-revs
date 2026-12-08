@@ -1653,3 +1653,9 @@ body.br-readonly .br-edit { display: none !important; }
 body.br-readonly .review-insert-bar, body.br-readonly .review-block-delete, body.br-readonly #btn-save-review { display: none !important; }
 body.br-readonly .album-factor input:disabled { opacity: 1; cursor: default; }
 @media (max-width: 400px) { .nav-icon-link { width: 34px; height: 34px; } .nav-icon-link .icon { width: 18px; height: 18px; } }
+body.br-readonly #btn-add-album, body.br-readonly #btn-add-media, body.br-readonly #btn-default-sort,
+body.br-readonly #btn-add-scene, body.br-readonly .card-actions, body.br-readonly .action-btn,
+body.br-readonly .card-fav-btn:not(.active) { display: none !important; }
+body.br-readonly .card-fav-btn.active { pointer-events: none; }
+.br-no-link { cursor: default !important; }
+body.br-readonly .secondary-link-btn.br-no-link { display: none !important; }

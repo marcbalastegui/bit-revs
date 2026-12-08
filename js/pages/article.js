@@ -154,8 +154,8 @@ const badge = rating => parseFloat(rating) > 0
 function cardHtml(ref, opts = {}) {
     const it = refItem(ref);
     if (!it) return `<div class="art-card art-card-missing">Este elemento ya no está en ${BR_VIEW_UID ? 'su' : 'tu'} BitRevs.</div>`;
-    // Viendo el artículo de otra persona: solo sus álbumes se pueden abrir (en solo lectura)
-    const linkable = opts.link !== false && (!BR_VIEW_UID || ref.type === 'album' || ref.type === 'track');
+    // Viendo el artículo de otra persona: sus álbumes, pelis y series se abren en solo lectura; listas y colecciones, no
+    const linkable = opts.link !== false && (!BR_VIEW_UID || !['list', 'collection'].includes(ref.type));
     const tag = linkable ? 'a' : 'div';
     const wrap = (href, inner, cls = '') => `<${tag} class="art-card ${cls}"${tag === 'a' ? ` href="${viewHref(href)}"` : ''}>${inner}</${tag}>`;
     const info = (kind, title, sub, rating) => `

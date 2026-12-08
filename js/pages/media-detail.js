@@ -56,8 +56,9 @@ function renderDetail() {
     }
 
     // Review
+    // Escapada: la review se pinta como texto (con saltos de línea), nunca como HTML
     const reviewHtml = currentItem.review
-        ? `<blockquote style="margin-top:16px; padding:14px 18px; border-left:3px solid var(--accent-red); background:var(--bg-secondary); border-radius:0 10px 10px 0; font-size:0.9rem; color:var(--text-muted); line-height:1.6;">${currentItem.review}</blockquote>`
+        ? `<blockquote style="margin-top:16px; padding:14px 18px; border-left:3px solid var(--accent-red); background:var(--bg-secondary); border-radius:0 10px 10px 0; font-size:0.9rem; color:var(--text-muted); line-height:1.6;">${esc(currentItem.review).replace(/\n/g, '<br>')}</blockquote>`
         : '';
 
     // Frase memorable (series)

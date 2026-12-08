@@ -376,7 +376,8 @@
         return p;
     }
 
-    const userNow = () => (window.brSettings && window.brSettings.get('statsfm.user')) || '';
+    // setting() (db.js): viendo el BitRevs de un amigo, su usuario de stats.fm; si no, el tuyo
+    const userNow = () => (typeof setting === 'function' ? setting('statsfm.user', '') : (window.brSettings && window.brSettings.get('statsfm.user'))) || '';
     const q = r => r ? `after=${Math.floor(r.after)}&before=${Math.floor(r.before)}` : 'range=lifetime';
 
     // Totales del periodo: { count, durationMs, tracks, artists, albums }. r = { after, before } o null (siempre)

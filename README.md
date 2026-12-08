@@ -384,16 +384,19 @@ Todo está en `db.js`, para que todas las páginas ordenen igual.
 
 ### Ver el BitRevs de otra persona (solo lectura)
 
-- `profile.html?u=usuario`, `album.html?id=…&u=usuario` y `article.html?id=…&u=usuario`. La página llama a `brViewAs()`
-  (`db.js`): si puedes verlo, `BR_VIEW_UID` hace que `userCol()` lea de su BitRevs; si no, `viewBlockedHtml()`.
+- Con `?u=usuario` en perfil, álbum, artículo, Música, Películas, Series, ficha de peli o serie, Top y Wrapped
+  (`VIEW_PAGES` en `db.js`). Todas las lecturas de `db.js` esperan a `viewReady()`: si puedes verlo, `BR_VIEW_UID` hace
+  que `userCol()` lea de su BitRevs; si no, la página muestra `viewBlockedHtml()`. En las páginas que no lo gestionan
+  solas, `db.js` pone el aviso arriba y `brFixLinks()` añade `?u=` a los enlaces (`<a href>` y `onclick="…location.href='…'"`)
+  de páginas que lo admiten y desactiva los demás (artista, género, comparar…). Para navegar desde JS: `brGo(url)`.
 - Todo lo que escribe pasa por `assertWritable()` y falla en ese modo; lo tuyo (ajustes, cabecera, tu perfil) usa `myCol()`.
   `body.br-readonly` oculta lo marcado con la clase `br-edit`. `viewHref(url)` conserva el `?u=` en los enlaces.
 - Se pinta con **su** paleta y su forma de puntuar: `setting()` mira antes `BR_VIEW_SETTINGS` para `display.palette`,
   `albumRating`, `ranking` y `cards`.
 - Las reglas (`firestore.rules`, `canView`) dejan leer sus álbumes, pelis, series, artistas, directores, listas,
   colecciones, imágenes de artículos, `userProfile/config` y `settings`, y solo los artículos publicados. Privacidad:
-  `friends` (sus amigos), `public` (cualquiera con cuenta), `private` (nadie). Películas, series, Música, Top y Wrapped
-  del amigo aún no se pueden abrir (sus tarjetas salen sin enlace).
+  `friends` (sus amigos), `public` (cualquiera con cuenta), `private` (nadie). Su Wrapped usa su usuario de stats.fm
+  (`statsfm` y `spotifyHistory` también salen de sus ajustes).
 
 ### Artículos (`js/pages/article.js`, `js/pages/articles.js`)
 

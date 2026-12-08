@@ -33,7 +33,12 @@ function waitForAuth() {
 let BR_VIEW_UID = null;            // uid de la persona cuyo BitRevs estás viendo, o null
 let BR_VIEW_PROFILE = null;        // su perfil público (profiles/{uid})
 let BR_VIEW_SETTINGS = null;       // sus ajustes, para pintar con su paleta y su forma de puntuar
-const VIEW_SETTING_KEYS = ['display.palette', 'albumRating', 'ranking', 'cards'];
+const VIEW_SETTING_KEYS = ['display.palette', 'albumRating', 'ranking', 'cards', 'statsfm', 'spotifyHistory'];
+let BR_VIEW_BLOCKED = null;        // si la dirección pide ver a alguien que no puedes ver: { profile, blocked }
+const BR_VIEW_PARAM = new URLSearchParams(window.location.search).get('u');
+// Páginas que saben mostrar el BitRevs de otra persona (con ?u=). Los enlaces a otras se desactivan.
+const VIEW_PAGES = ['profile', 'album', 'article', 'music', 'movies', 'series', 'media-detail', 'top', 'wrapped'];
+const pageOf = href => (String(href).split(/[?#]/)[0].split('/').pop() || 'index').replace(/\.html$/, '').toLowerCase();
 
 function myCol(storeName) {
     const uid = brAuth.currentUser?.uid;
@@ -53,14 +58,53 @@ function assertWritable() {
 
 // Enlace a una página de su BitRevs conservando ?u= (o normal si es el tuyo)
 function viewHref(href) {
-    if (!BR_VIEW_PROFILE?.username) return href;
+    if (!BR_VIEW_PROFILE?.username || /[?&]u=/.test(href)) return href;
     return href + (href.includes('?') ? '&' : '?') + 'u=' + encodeURIComponent(BR_VIEW_PROFILE.username);
 }
 
+// Ir a una página: viendo a otra persona, a la suya (si existe en solo lectura) o a ningún sitio
+function brGo(href) {
+    if (!BR_VIEW_UID) { window.location.href = href; return; }
+    if (VIEW_PAGES.includes(pageOf(href))) window.location.href = viewHref(href);
+}
+
+// Arregla los enlaces de una zona de la página para el modo "ver a otra persona":
+// <a href> y onclick="window.location.href='…'" a páginas que lo admiten llevan ?u=; el resto se desactiva.
+function brFixLinks(root) {
+    if (!BR_VIEW_UID || !root) return;
+    const internal = h => h && !/^(https?:|mailto:|#|javascript:|data:)/i.test(h);
+    root.querySelectorAll('a[href]').forEach(a => {
+        const h = a.getAttribute('href');
+        if (!internal(h) || a.dataset.brFixed) return;
+        a.dataset.brFixed = '1';
+        if (VIEW_PAGES.includes(pageOf(h))) a.setAttribute('href', viewHref(h));
+        else { a.removeAttribute('href'); a.classList.add('br-no-link'); }
+    });
+    root.querySelectorAll('[onclick]').forEach(el => {
+        const code = el.getAttribute('onclick');
+        const m = code.match(/location\.href\s*=\s*'([^']+)'/);
+        if (!m || el.dataset.brFixed) return;
+        el.dataset.brFixed = '1';
+        if (VIEW_PAGES.includes(pageOf(m[1]))) el.setAttribute('onclick', code.replace(m[1], viewHref(m[1])));
+        else { el.removeAttribute('onclick'); el.classList.add('br-no-link'); }
+    });
+}
+
+// Se resuelve una sola vez por página: todas las lecturas de db.js esperan a saber de quién leer
+let _viewPromise = null;
+function viewReady() {
+    if (!BR_VIEW_PARAM) return Promise.resolve(null);
+    if (!_viewPromise) _viewPromise = _brViewAs(BR_VIEW_PARAM)
+        .then(v => { if (v?.blocked) BR_VIEW_BLOCKED = v; return v; })
+        .catch(err => { console.error('Ver BitRevs:', err); BR_VIEW_BLOCKED = { blocked: 'missing', profile: { username: BR_VIEW_PARAM } }; return BR_VIEW_BLOCKED; });
+    return _viewPromise;
+}
+function brViewAs(username) { return username ? _brViewAs(username) : viewReady(); }
+
 // Si la dirección lleva ?u=usuario y no eres tú, pasa a ver su BitRevs.
 // Devuelve null (es el tuyo), { profile } o { profile, blocked: 'private' | 'friends' | 'missing' }.
-async function brViewAs(username) {
-    const u = normalizeUsername(username || new URLSearchParams(window.location.search).get('u'));
+async function _brViewAs(username) {
+    const u = normalizeUsername(username);
     if (!u) return null;
     await waitForAuth();
     const me = brAuth.currentUser.uid;
@@ -162,6 +206,8 @@ async function saveItemToDB(storeName, item) {
 async function getAllItemsFromDB(storeName) {
     try {
         await waitForAuth();
+        await viewReady();
+        if (BR_VIEW_BLOCKED) return [];
         const snap = await userCol(storeName).get();
         return snap.docs.map(d => d.data());
     } catch (err) {
@@ -174,6 +220,8 @@ async function getAllItemsFromDB(storeName) {
 async function getItemByIdFromDB(storeName, id) {
     try {
         await waitForAuth();
+        await viewReady();
+        if (BR_VIEW_BLOCKED && storeName !== 'userProfile') return null;
         let docId;
         if (storeName === 'artists')     docId = artistDocId(String(id));
         else if (storeName === 'userProfile') docId = String(id) || 'config';
@@ -306,6 +354,7 @@ async function getUserProfileFromDB() {
 
 // Perfil (nombre, foto, banner, color) de quien estás viendo: el tuyo o el de tu amigo
 async function getViewedUserProfile() {
+    await viewReady();
     if (!BR_VIEW_UID) return getUserProfileFromDB();
     try {
         const doc = await userCol('userProfile').doc('config').get();
@@ -499,6 +548,8 @@ async function getFriendsOverview() {
 async function getPublishedArticles() {
     try {
         await waitForAuth();
+        await viewReady();
+        if (BR_VIEW_BLOCKED) return [];
         const snap = await userCol('articles').where('status', '==', 'published').get();
         return snap.docs.map(d => d.data());
     } catch (err) { console.warn('Artículos:', err); return []; }
@@ -523,6 +574,8 @@ async function searchProfiles(query) {
 async function getArtistFromDB(name) {
     try {
         await waitForAuth();
+        await viewReady();
+        if (BR_VIEW_BLOCKED) return null;
         const doc = await userCol('artists').doc(artistDocId(name)).get();
         return doc.exists ? doc.data() : null;
     } catch (err) { brReportDbError(err); return null; }
@@ -1075,6 +1128,27 @@ function brReportDbError(err) {
 // Si cambiaron desde otro dispositivo, se aplican del todo en la siguiente carga.
 document.addEventListener('DOMContentLoaded', () => {
     if (window.brSettings) window.brSettings.syncFromCloud().catch(() => {});
+});
+
+// ── VIENDO A OTRA PERSONA: aviso, enlaces y páginas cerradas ──────────────
+// Perfil, álbum y artículo lo hacen ellos mismos; aquí, el resto de páginas (Música, Películas, Series,
+// ficha de película o serie, Top y Wrapped).
+document.addEventListener('DOMContentLoaded', async () => {
+    if (!BR_VIEW_PARAM) return;
+    const view = await viewReady();
+    const page = pageOf(window.location.pathname);
+    const main = document.querySelector('main');
+    if (!main) return;
+    if (!VIEW_PAGES.includes(page)) return;
+    const selfHandled = ['profile', 'album', 'article'].includes(page);
+    if (view?.blocked) {
+        if (!selfHandled) main.innerHTML = viewBlockedHtml(view);
+        return;
+    }
+    if (!view) return;   // eres tú
+    if (!selfHandled) main.insertAdjacentHTML('afterbegin', viewingBarHtml());
+    brFixLinks(main);
+    new MutationObserver(() => brFixLinks(main)).observe(main, { childList: true, subtree: true });
 });
 
 // ── BOTÓN DE AMIGOS EN LA CABECERA ────────────────────────────────────────

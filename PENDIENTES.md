@@ -91,7 +91,7 @@
 
 1. ✔ Base: Blaze, Firebase Hosting con `bitrevs.com` y publicar al hacer push.
 2. ✔ Datos multiusuario: @usuario único, imágenes en Cloud Storage, reglas en el repo. (Falta: carga parcial.)
-3. ✔ Amigos: buscar, solicitudes, ver su perfil, álbumes y artículos (solo lectura). (Falta: sus pelis, series, Música, Top y Wrapped.)
+3. ✔ Amigos: buscar, solicitudes y ver todo su BitRevs en solo lectura (perfil, Música, álbumes, Películas, Series, Top, Wrapped y artículos).
 4. Compartir álbum/review con enlace y vista previa (WhatsApp).
 5. Feed.
 6. Comparar con un amigo (notas y también criterios: paleta, factores...).
