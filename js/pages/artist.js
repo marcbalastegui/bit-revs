@@ -324,17 +324,31 @@ async function loadArtistStats() {
         </div>`;
 
     // ── En Spotify (historial importado): horas, reproducciones, desde cuándo y su álbum más puesto
-    const sp = typeof spotifyArtistStats === 'function' ? spotifyArtistStats(artistName) : null;
+    // Con el historial importado con la versión nueva del importador hay datos del artista completo
+    // (también singles y álbumes que no tienes). Si no, se suman sus álbumes de BitRevs con historial.
+    let sp = typeof spotifyArtistStats === 'function' ? spotifyArtistStats(artistName) : null;
+    let spFromAlbums = false;
+    if (!sp || !sp.plays) {
+        const withStats = ownAlbums.filter(a => a.spotifyStats?.plays);
+        if (withStats.length) {
+            spFromAlbums = true;
+            sp = {
+                plays:    withStats.reduce((n, a) => n + (a.spotifyStats.plays || 0), 0),
+                msPlayed: withStats.reduce((n, a) => n + (a.spotifyStats.msPlayed || 0), 0),
+                first:    withStats.map(a => a.spotifyStats.firstPlayed).filter(Boolean).sort()[0] || '',
+            };
+        }
+    }
     if (sp && sp.plays > 0) {
         const topListened = ownAlbums.filter(a => a.spotifyStats?.plays)
             .sort((a, b) => b.spotifyStats.plays - a.spotifyStats.plays)[0];
         html += `
             <div class="stat-card col-12 artist-spotify">
-                <div class="stat-label">En Spotify</div>
+                <div class="stat-label">En Spotify${spFromAlbums ? ' · solo sus álbumes en BitRevs' : ''}</div>
                 <div class="artist-spotify-grid">
                     <div><div class="stat-value-big">${formatPlayTime(sp.msPlayed)}</div><div class="stat-value-sub">escuchadas</div></div>
                     <div><div class="stat-value-big">${Number(sp.plays).toLocaleString('es-ES')}</div><div class="stat-value-sub">reproducciones</div></div>
-                    <div><div class="stat-value-big artist-spotify-date">${formatShortDate(sp.first)}</div><div class="stat-value-sub">lo descubriste, ${timeAgoEs(sp.first)}</div></div>
+                    ${sp.first ? `<div><div class="stat-value-big artist-spotify-date">${formatShortDate(sp.first)}</div><div class="stat-value-sub">${spFromAlbums ? 'primera escucha' : 'lo descubriste'}, ${timeAgoEs(sp.first)}</div></div>` : ''}
                     ${topListened ? `
                     <a class="artist-spotify-top" href="album.html?id=${topListened.id}">
                         <img src="${topListened.coverBase64 || ''}" alt="">
