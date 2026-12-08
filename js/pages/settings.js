@@ -910,6 +910,7 @@ async function toggleSpotify() {
 
 async function logout() {
     if (!await brConfirm('¿Quieres cerrar la sesión en este dispositivo?', 'Cerrar sesión')) return;
+    try { localStorage.removeItem('br_signed_in'); } catch { /* nada */ }
     await brAuth.signOut();
     window.location.href = 'auth.html';
 }

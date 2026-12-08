@@ -104,6 +104,8 @@ Solo puede haber un menú de la cabecera abierto a la vez.
     guarda en `localStorage` `br_emailForSignIn` y, si abres el enlace en otro navegador, se pide). Necesita activar
     "Vínculo de correo electrónico (acceso sin contraseña)" en Firebase → Authentication → Método de acceso.
     "¿Has olvidado la contraseña?" usa `sendPasswordResetEmail`. Correos en español (`languageCode = 'es'`).
+    Para no pintar una página vacía antes de saber si hay sesión, `settings.js` (en el `<head>`) manda a `auth.html`
+    si falta la marca `br_signed_in` de `localStorage`, que ponen `auth-guard.js` y `auth.js` y se quita al cerrar sesión.
   - **Firestore:** todos los datos del usuario.
   - **Cloud Storage** (`bitrevs.firebasestorage.app`, US-EAST1): portadas, fotos, banners e imágenes de artículos.
     `saveItemToDB` las sube solas al guardar y el campo (`coverBase64`, `photo`…) se queda con la URL (ver sección 7).

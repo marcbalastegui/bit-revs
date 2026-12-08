@@ -8,6 +8,18 @@
 //   brSettings.get('ranking.minArtistTracks')        → valor (o el de por defecto)
 //   await brSettings.set('display.theme', 'dark')    → guarda en caché + nube
 //   await brSettings.syncFromCloud()                 → trae los de la nube (lo hace db.js solo)
+// Sin sesión en este navegador: ir directo a acceder, sin pintar antes una página vacía.
+// Firebase tarda 1-2 s en confirmar la sesión, así que usamos una marca propia (br_signed_in)
+// que ponen auth-guard.js y auth.js al entrar y que se quita al cerrar sesión. Si la marca está
+// pero la sesión ha caducado, auth-guard.js redirige igual que antes.
+(function redirectIfSignedOut() {
+    const page = ((window.location.pathname.split('/').pop() || 'index').toLowerCase()).replace(/\.html$/, '') || 'index';
+    if (['auth', 'about', 'migrate', 'index'].includes(page)) return;   // páginas sin auth-guard
+    let signedIn = null;
+    try { signedIn = localStorage.getItem('br_signed_in'); } catch { return; }   // sin localStorage: como antes
+    if (!signedIn) window.location.replace('auth.html');
+})();
+
 (function () {
     const CACHE_KEY = 'bitrevs_settings';
 

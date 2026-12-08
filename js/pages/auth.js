@@ -19,6 +19,7 @@ document.getElementById('tab-register').addEventListener('click', () => {
 if (typeof brAuth !== 'undefined') {
     // Si ya hay sesión activa → redirigir a home
     brAuth.onAuthStateChanged(user => {
+        try { if (user) localStorage.setItem('br_signed_in', '1'); else localStorage.removeItem('br_signed_in'); } catch { /* nada */ }
         if (user) window.location.href = window.brSettings ? brSettings.startPage() : 'home.html';
     });
 } else {
