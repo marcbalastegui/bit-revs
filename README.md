@@ -79,6 +79,7 @@ Esta sección resume lo que hay que saber antes de tocar nada.
 | `top.html` | Top 100 de canciones (y peores), con histórico diario guardado en este navegador, y pestaña "Más escuchado" (Spotify). |
 | `wrapped.html` | Resumen tipo "Wrapped". Filtros por tipo (Todo / Música / Películas / Series), año y mes, que van en la URL (`?year=2025&month=03&type=movies`). Con el historial de Spotify: "Lo que dices vs lo que escuchas" (nota frente a reproducciones) y "Lo que más pones vs lo que mejor puntúas". En las barras de distribución de notas, top 3 al pasar el ratón y lista completa al hacer clic. |
 | `profile.html` | Perfil: avatar, banner, bio, filas de lo mejor. |
+| `about.html` | Sobre BitRevs: lema, qué es, quién la hace y créditos (incluida la frase obligatoria de TMDB). Pública: no pide iniciar sesión. Se abre desde el menú del avatar. |
 | `settings.html` | Ajustes (sección 7). Incluye backup, CSV, optimizar imágenes, importar desde Letterboxd e importar el historial de Spotify. |
 | `migrate.html` | Herramienta antigua para subir datos locales (IndexedDB) a Firebase. |
 

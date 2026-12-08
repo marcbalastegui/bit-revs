@@ -57,24 +57,26 @@
         </div>
         <nav aria-label="Menú principal">${navHtml}</nav>`);
 
-    // ── Menú de la foto de perfil: Perfil / Ajustes ───────────────────────
+    // ── Menú de la foto de perfil: Perfil / Ajustes / Sobre BitRevs ───────
     const avatar = header.querySelector('.header-avatar');
     if (avatar) {
         const wrap = document.createElement('div');
         wrap.className = 'avatar-menu';
         avatar.parentNode.insertBefore(wrap, avatar);
         wrap.appendChild(avatar);
-        if (page === 'profile.html' || page === 'settings.html') avatar.classList.add('active');
+        if (page === 'profile.html' || page === 'settings.html' || page === 'about.html') avatar.classList.add('active');
         avatar.setAttribute('aria-haspopup', 'menu');
         avatar.setAttribute('aria-expanded', 'false');
         avatar.removeAttribute('title');
 
         const USER_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 16 0v1"/></svg>`;
+        const INFO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16.5"/><circle cx="12" cy="7.6" r="0.6" fill="currentColor"/></svg>`;
         const GEAR_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
         wrap.insertAdjacentHTML('beforeend', `
             <div class="avatar-menu-list" role="menu">
                 <a href="profile.html" role="menuitem"${page === 'profile.html' ? ' class="active"' : ''}>${USER_SVG}Perfil</a>
                 <a href="settings.html" role="menuitem"${page === 'settings.html' ? ' class="active"' : ''}>${GEAR_SVG}Ajustes</a>
+                <a href="about.html" role="menuitem"${page === 'about.html' ? ' class="active"' : ''}>${INFO_SVG}Sobre BitRevs</a>
             </div>`);
 
         const setOpen = open => {

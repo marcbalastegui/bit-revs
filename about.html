@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BitRevs - Sobre BitRevs</title>
+    <meta name="description" content="BitRevs: tu web para puntuar y reseñar música, películas y series. Gratis y hecha para personalizarla.">
+    <link rel="stylesheet" href="css/style.css?v=dev">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/pages/about.css?v=dev">
+    <script src="js/core/settings.js?v=dev"></script>
+</head>
+<body>
+<header>
+    <div class="header-right">
+        <a href="profile.html" class="header-avatar" id="global-header-avatar" title="Mi Perfil">U</a>
+    </div>
+</header>
+<script src="js/core/header.js?v=dev"></script>
+
+<main class="about-page">
+    <section class="about-hero">
+        <p class="about-eyebrow">Sobre BitRevs</p>
+        <h1 class="about-motto"><span>BitRevs has no personality,</span> <em>you personalize BitRevs.</em></h1>
+        <p class="about-lead">Una web para puntuar y reseñar la música, las películas y las series que te importan.
+            No es una página igual para todos: cada uno tiene su propio BitRevs.</p>
+    </section>
+
+    <section class="about-grid">
+        <article class="about-card">
+            <span class="icon icon-star about-card-icon" aria-hidden="true"></span>
+            <h2>Puntúa a tu manera</h2>
+            <p>Nota a cada canción, a cada película y a cada serie. La nota de un álbum sale de sus canciones, y tú decides
+                cómo: media, mediana o con tus propios criterios, como "Concepto" o "Producción", con el peso que quieras.</p>
+        </article>
+        <article class="about-card">
+            <span class="icon icon-sparkles about-card-icon" aria-hidden="true"></span>
+            <h2>Hazlo tuyo</h2>
+            <p>Colores de las notas, modo oscuro, qué se ve en cada tarjeta, qué sale en Inicio y en qué orden, cómo se
+                desempatan los rankings... Casi todo es una opción en Ajustes.</p>
+        </article>
+        <article class="about-card">
+            <span class="icon icon-headphones about-card-icon" aria-hidden="true"></span>
+            <h2>Lo que dices y lo que escuchas</h2>
+            <p>Conecta tu historial de Spotify o tu perfil de stats.fm y compara tus notas con lo que de verdad pones.
+                Trae tus películas de Letterboxd sin empezar de cero.</p>
+        </article>
+        <article class="about-card">
+            <span class="icon icon-rewind about-card-icon" aria-hidden="true"></span>
+            <h2>Tu Wrapped, cuando quieras</h2>
+            <p>Top 100, listas, colecciones y un Wrapped por año, por mes o por tipo, sin esperar a diciembre.</p>
+        </article>
+    </section>
+
+    <section class="about-section about-free">
+        <h2>Gratis</h2>
+        <p>BitRevs es gratis y sin anuncios. Es un proyecto personal, hecho con cariño y sin prisa.</p>
+    </section>
+
+    <section class="about-section">
+        <h2>Quién lo hace</h2>
+        <p>BitRevs lo crea y lo mantiene <strong>Marc Balastegui</strong>. Empezó como una forma de llevar sus propias
+            reviews y ha ido creciendo con cada idea.</p>
+    </section>
+
+    <section class="about-section about-credits" id="creditos">
+        <h2>Créditos y datos</h2>
+        <p class="about-credits-intro">BitRevs usa datos y servicios de terceros. Ninguno de ellos patrocina ni respalda BitRevs.</p>
+
+        <div class="about-credit about-credit-tmdb">
+            <a class="about-tmdb-logo" href="https://www.themoviedb.org" target="_blank" rel="noopener" aria-label="The Movie Database (TMDB)">
+                <img src="assets/tmdb-logo.svg" alt="The Movie Database (TMDB)" onerror="this.replaceWith(Object.assign(document.createElement('span'), { className: 'about-tmdb-text', textContent: 'TMDB' }))">
+            </a>
+            <div>
+                <p><strong>This product uses the TMDB API but is not endorsed or certified by TMDB.</strong></p>
+                <p>Portadas, directores, géneros, países y duración de las películas importadas vienen de
+                    <a href="https://www.themoviedb.org" target="_blank" rel="noopener">The Movie Database (TMDB)</a>.</p>
+            </div>
+        </div>
+
+        <ul class="about-credit-list">
+            <li><strong>stats.fm</strong>: reproducciones y minutos de tu perfil público, cuando sincronizas.</li>
+            <li><strong>Spotify</strong>: sugerencias y portadas al añadir álbumes, y tu historial de escucha si lo importas.</li>
+            <li><strong>Letterboxd</strong>: tus películas, notas y reviews, desde el archivo que exportas tú.</li>
+            <li><strong>Firebase</strong> (Google): cuenta, base de datos y alojamiento de la web.</li>
+            <li><strong>flagcdn</strong>: las banderas de los países.</li>
+        </ul>
+    </section>
+
+    <p class="about-version" id="about-version"></p>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="js/core/firebase-config.js?v=dev"></script>
+<script src="js/core/bitrevs-ui.js?v=dev"></script>
+<script src="js/core/db.js?v=dev"></script>
+<script>
+    // Versión publicada: el ?v= que pone GitHub Actions (el commit). En local sale "dev".
+    (function () {
+        const me = document.querySelector('script[src*="js/core/db.js"]');
+        const v  = me && /[?&]v=([\w-]+)/.exec(me.getAttribute('src') || '');
+        const el = document.getElementById('about-version');
+        if (el && v) el.textContent = v[1] === 'dev' ? 'Versión de desarrollo' : `Versión ${v[1]}`;
+    })();
+</script>
+</body>
+</html>
