@@ -40,7 +40,9 @@
 - **Blaze** activado (8 dic) con presupuesto de aviso a 1 €. Storage creado en US-EAST1 (cuota gratis).
 - **Imágenes en Cloud Storage** (Kernel, 8 dic): `saveItemToDB` sube las imágenes al guardar y deja la URL; botón
   en Ajustes → Datos para pasar las antiguas. Reglas en el repo (`firestore.rules`, `storage.rules`), se publican con
-  `firebase deploy --only firestore:rules,storage`.
+  `npx firebase-tools deploy --only firestore:rules,storage`.
+- **@usuario y perfil público** (Kernel, 8 dic): Ajustes → Perfil público (único, minúsculas, números, punto y _),
+  privacidad (solo amigos por defecto). Colecciones `usernames` y `profiles`, con sus reglas. Sale en tu perfil.
 - **Inicio: Tus artículos** (Kernel, 8 dic): los 3 últimos publicados (el último en grande). Se ordena u oculta en
   Ajustes → Inicio; sin artículos publicados no sale.
 - **Artículos** (Kernel, 8 dic): diario personal con icono propio en el menú. Borradores y publicados, imagen de

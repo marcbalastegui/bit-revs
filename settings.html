@@ -29,6 +29,7 @@
             <a href="#sec-cards">Tarjetas</a>
             <a href="#sec-home">Inicio</a>
             <a href="#sec-data">Datos</a>
+            <a href="#sec-public">Perfil público</a>
             <a href="#sec-account">Cuenta</a>
         </div>
 
@@ -203,6 +204,37 @@
                     </div>
                 </div>
                 <p class="settings-message" id="data-message"></p>
+            </section>
+
+            <section class="settings-card" id="sec-public">
+                <h2>Perfil público</h2>
+                <div class="settings-row settings-row-stack">
+                    <div class="settings-row-text">
+                        <div class="settings-row-label">@usuario</div>
+                        <div class="settings-row-desc">Tu nombre único en BitRevs: así te encontrarán tus amigos. De 3 a 20 caracteres: minúsculas, números, punto y guion bajo.</div>
+                    </div>
+                    <div class="settings-row-control username-control">
+                        <label class="username-field">
+                            <span aria-hidden="true">@</span>
+                            <input type="text" id="input-username" placeholder="tu.usuario" maxlength="21" autocomplete="off" spellcheck="false" autocapitalize="none" aria-label="@usuario">
+                        </label>
+                        <button type="button" class="save-btn" id="btn-username" disabled>Guardar</button>
+                    </div>
+                    <div class="username-status" id="username-status" role="status" aria-live="polite"></div>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-row-text">
+                        <div class="settings-row-label">Quién puede ver tu BitRevs</div>
+                        <div class="settings-row-desc">Llegará con los amigos: de momento nadie más puede ver tus reviews, elijas lo que elijas.</div>
+                    </div>
+                    <div class="settings-row-control">
+                        <select class="settings-select" id="select-privacy" disabled>
+                            <option value="friends">Solo amigos</option>
+                            <option value="private">Privado</option>
+                            <option value="public">Público</option>
+                        </select>
+                    </div>
+                </div>
             </section>
 
             <section class="settings-card" id="sec-account">

@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Reglas de Cloud Storage de BitRevs (bucket bitrevs.firebasestorage.app). Se publican con:
-//   firebase deploy --only storage
+//   npx firebase-tools deploy --only storage
 // Las imágenes las sube db.js (moveImagesToStorage) al guardar:
 //   users/{uid}/covers/…   portadas de álbumes, películas y series: públicas (son arte de discos y pelis)
 //   users/{uid}/images/…   fotos, banners e imágenes de artículos

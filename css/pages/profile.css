@@ -422,3 +422,10 @@
 @media (max-width: 860px) {
     .profile-stat-cards { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* @usuario bajo el nombre */
+.profile-handle { display: flex; align-items: center; gap: 10px; margin-top: 4px; min-height: 1.3em; font-size: 0.95rem; }
+.profile-handle-name { font-weight: 700; color: var(--text-muted); }
+.profile-handle-privacy { font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--bg-secondary); color: var(--text-muted); }
+.profile-handle-claim { font-weight: 700; color: var(--profile-accent, var(--accent-red)); text-decoration: none; }
+.profile-handle-claim:hover { text-decoration: underline; text-underline-offset: 3px; }

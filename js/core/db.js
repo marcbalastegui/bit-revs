@@ -224,7 +224,98 @@ async function saveUserProfileToDB(profileData) {
     await waitForAuth();
     await moveImagesToStorage('userProfile', 'config', profileData);
     await userCol('userProfile').doc('config').set(stripUndefined(profileData));
+    await syncPublicProfile(profileData);
     return true;
+}
+
+// ── PERFIL PÚBLICO Y @USUARIO (fase social) ───────────────────────────────
+// Fuera de users/{uid}, porque lo tienen que poder leer otros usuarios (con sesión):
+//   usernames/{usuario}: { uid, createdAt }    reserva el nombre: un documento por @usuario, así no se repite
+//   profiles/{uid}:      { uid, username, displayName, avatarUrl, bio, privacy, updatedAt }
+// privacy: 'friends' (por defecto) | 'private' | 'public'. Las reglas (firestore.rules) comprueban que el
+// usuario del perfil es tuyo en usernames y que solo hay estos campos.
+const USERNAME_RE = /^(?!\.)(?!.*\.\.)(?!.*\.$)[a-z0-9._]{3,20}$/;
+
+function normalizeUsername(name) {
+    return String(name || '').trim().toLowerCase().replace(/^@+/, '');
+}
+// Texto del error si el @usuario no vale, o '' si vale
+function usernameProblem(name) {
+    const n = normalizeUsername(name);
+    if (n.length < 3)  return 'Mínimo 3 caracteres.';
+    if (n.length > 20) return 'Máximo 20 caracteres.';
+    if (/[^a-z0-9._]/.test(n)) return 'Solo minúsculas, números, punto y guion bajo.';
+    if (!USERNAME_RE.test(n)) return 'No puede empezar ni acabar en punto, ni tener dos puntos seguidos.';
+    return '';
+}
+
+async function getMyPublicProfile() {
+    try {
+        await waitForAuth();
+        const doc = await brDB.collection('profiles').doc(brAuth.currentUser.uid).get();
+        return doc.exists ? doc.data() : null;
+    } catch (err) { console.warn('Perfil público:', err); return null; }
+}
+
+// true si el @usuario está libre (o ya es tuyo)
+async function isUsernameAvailable(name) {
+    await waitForAuth();
+    const doc = await brDB.collection('usernames').doc(normalizeUsername(name)).get();
+    return !doc.exists || doc.data().uid === brAuth.currentUser.uid;
+}
+
+// Campos públicos sacados de tu perfil privado (userProfile/config). La foto solo si ya está en Storage.
+function publicFieldsFrom(profile) {
+    return {
+        displayName: String(profile?.userName || '').slice(0, 60),
+        avatarUrl:   isStorageUrl(profile?.avatarData) ? profile.avatarData : null,
+        bio:         String(profile?.bio || '').slice(0, 150),
+    };
+}
+
+// Reserva el @usuario y libera el anterior, todo en una transacción. Lanza un Error con el motivo.
+async function claimUsername(name) {
+    const n = normalizeUsername(name);
+    const problem = usernameProblem(n);
+    if (problem) throw new Error(problem);
+    await waitForAuth();
+    const uid = brAuth.currentUser.uid;
+    const nameRef = brDB.collection('usernames').doc(n);
+    const profRef = brDB.collection('profiles').doc(uid);
+    const priv = await getUserProfileFromDB();
+    await brDB.runTransaction(async tx => {
+        const nameSnap = await tx.get(nameRef);
+        const profSnap = await tx.get(profRef);
+        if (nameSnap.exists && nameSnap.data().uid !== uid) throw new Error('Ese @usuario ya lo tiene otra persona.');
+        const prev = profSnap.exists ? profSnap.data() : null;
+        if (prev?.username === n) return;
+        if (!nameSnap.exists) tx.set(nameRef, { uid, createdAt: new Date().toISOString() });
+        if (prev?.username) tx.delete(brDB.collection('usernames').doc(prev.username));
+        tx.set(profRef, {
+            uid, username: n, ...publicFieldsFrom(priv),
+            privacy: prev?.privacy || 'friends', updatedAt: new Date().toISOString(),
+        });
+    });
+    return n;
+}
+
+async function setProfilePrivacy(privacy) {
+    if (!['friends', 'private', 'public'].includes(privacy)) return;
+    await waitForAuth();
+    const ref = brDB.collection('profiles').doc(brAuth.currentUser.uid);
+    const doc = await ref.get();
+    if (!doc.exists) throw new Error('Elige antes tu @usuario.');
+    await ref.set({ ...doc.data(), privacy, updatedAt: new Date().toISOString() });
+}
+
+// Al guardar tu perfil (nombre, foto, bio), se copia a tu perfil público si ya tienes @usuario
+async function syncPublicProfile(profile) {
+    try {
+        const ref = brDB.collection('profiles').doc(brAuth.currentUser.uid);
+        const doc = await ref.get();
+        if (!doc.exists) return;
+        await ref.set({ ...doc.data(), ...publicFieldsFrom(profile), updatedAt: new Date().toISOString() });
+    } catch (err) { console.warn('Perfil público: no se pudo actualizar', err); }
 }
 
 // ── ARTISTAS ──────────────────────────────────────────────────────────────

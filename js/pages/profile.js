@@ -38,6 +38,7 @@ function getDefaultBannerGradient(accentColor) {
 async function loadProfilePage() {
     currentProfileData = await getUserProfileFromDB();
     applyProfileDataToUI(currentProfileData);
+    renderProfileHandle();
 
     const [allAlbums, allMovies, allSeries] = await Promise.all([
         getAllAlbumsFromDB(),
@@ -50,6 +51,17 @@ async function loadProfilePage() {
     renderScrollSection(allMovies, 'scroll-movies', 'movie');
     renderScrollSection(allSeries, 'scroll-series', 'series');
     renderActivity(allAlbums, allMovies, allSeries);
+}
+
+// @usuario bajo el nombre (perfil público). Sin @usuario, un enlace para elegirlo en Ajustes.
+async function renderProfileHandle() {
+    const el = document.getElementById('profile-handle');
+    if (!el) return;
+    const pub = await getMyPublicProfile();
+    const PRIV = { friends: 'Solo amigos', private: 'Privado', public: 'Público' };
+    el.innerHTML = pub?.username
+        ? `<span class="profile-handle-name">@${esc(pub.username)}</span><span class="profile-handle-privacy">${PRIV[pub.privacy] || ''}</span>`
+        : `<a href="settings.html#sec-public" class="profile-handle-claim">Elige tu @usuario</a>`;
 }
 
 // ── APPLY PROFILE DATA ────────────────────────────────────────────────────

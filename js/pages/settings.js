@@ -738,6 +738,65 @@ async function moveImagesToStorageAll() {
     }
 }
 
+// ── PERFIL PÚBLICO: @USUARIO Y PRIVACIDAD ────────────────────────────────
+let myPublic = null;
+let usernameCheck = 0;
+
+async function initPublicProfile() {
+    const input  = document.getElementById('input-username');
+    const btn    = document.getElementById('btn-username');
+    const status = document.getElementById('username-status');
+    const select = document.getElementById('select-privacy');
+    if (!input) return;
+    myPublic = await getMyPublicProfile();
+    input.value = myPublic?.username || '';
+    select.value = myPublic?.privacy || 'friends';
+    select.disabled = !myPublic;
+    if (!myPublic) status.textContent = 'Aún no tienes @usuario.';
+    else status.textContent = '';
+
+    const setStatus = (text, kind = '') => { status.textContent = text; status.className = `username-status ${kind}`; };
+    input.addEventListener('input', () => {
+        const n = normalizeUsername(input.value);
+        if (input.value !== n) input.value = n;
+        btn.disabled = true;
+        if (!n || n === myPublic?.username) { setStatus(n ? 'Es tu @usuario actual.' : ''); return; }
+        const problem = usernameProblem(n);
+        if (problem) { setStatus(problem, 'bad'); return; }
+        setStatus('Comprobando…');
+        const ticket = ++usernameCheck;
+        clearTimeout(input._t);
+        input._t = setTimeout(async () => {
+            try {
+                const free = await isUsernameAvailable(n);
+                if (ticket !== usernameCheck) return;
+                setStatus(free ? `@${n} está libre.` : `@${n} ya lo tiene otra persona.`, free ? 'ok' : 'bad');
+                btn.disabled = !free;
+            } catch { if (ticket === usernameCheck) setStatus('No se pudo comprobar. Revisa la conexión.', 'bad'); }
+        }, 350);
+    });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !btn.disabled) btn.click(); });
+    btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        setStatus('Guardando…');
+        try {
+            const n = await claimUsername(input.value);
+            myPublic = await getMyPublicProfile();
+            select.disabled = false;
+            select.value = myPublic?.privacy || 'friends';
+            setStatus(`Listo: ahora eres @${n}.`, 'ok');
+            toast();
+        } catch (err) {
+            setStatus(err.message || 'No se pudo guardar.', 'bad');
+            btn.disabled = false;
+        }
+    });
+    select.addEventListener('change', async () => {
+        try { await setProfilePrivacy(select.value); toast(); }
+        catch (err) { setStatus(err.message || 'No se pudo guardar.', 'bad'); select.value = myPublic?.privacy || 'friends'; }
+    });
+}
+
 // ── DATOS: EXPORTAR A CSV ─────────────────────────────────────────────────
 // Separador ";" y coma decimal (Excel en español). BOM para que respete las tildes.
 function csvCell(v) {
@@ -891,6 +950,7 @@ document.getElementById('btn-import').addEventListener('click', () => document.g
 document.getElementById('input-import').addEventListener('change', e => importData(e.target.files[0]));
 document.getElementById('btn-optimize-images').addEventListener('click', optimizeStoredImages);
 document.getElementById('btn-storage-move').addEventListener('click', moveImagesToStorageAll);
+initPublicProfile();
 document.querySelectorAll('[data-csv]').forEach(b => b.addEventListener('click', () => exportCsv(b.dataset.csv)));
 document.getElementById('btn-clear-local').addEventListener('click', clearLocalData);
 document.getElementById('btn-reset-settings').addEventListener('click', resetSettings);

@@ -224,6 +224,13 @@ userCol(store)                       // referencia directa a users/{uid}/{store}
 | `userProfile` | `settings` | los ajustes (sección 7) |
 | `_meta` | `counters` | último id usado por colección |
 
+Fuera de `users/{uid}` (las pueden leer otros usuarios con sesión; ver `firestore.rules`):
+
+| Colección | Id | Campos |
+|---|---|---|
+| `usernames` | el @usuario | `uid`, `createdAt`. Reserva el nombre: no se puede repetir |
+| `profiles` | uid | `uid`, `username`, `displayName`, `avatarUrl` (solo si está en Storage), `bio`, `privacy` (`friends` por defecto, `private`, `public`), `updatedAt`. Se elige en Ajustes → Perfil público (`claimUsername`, transacción que libera el anterior) y se actualiza solo al guardar el perfil (`syncPublicProfile`) |
+
 **Imágenes:** se reducen en el navegador con `resizeImageToDataURL(fileOBlob, IMAGE_SIZES.x)` (`cover` 600, `photo` 500,
 `avatar` 400, `frame` 1280, `banner` 1600) y las páginas las guardan como data URL, como siempre. Al guardar,
 **`saveItemToDB` las sube a Cloud Storage** (`moveImagesToStorage` en `db.js`, campos en `IMAGE_FIELDS` más
@@ -462,7 +469,7 @@ python -m http.server 8765
 - **Reglas de seguridad:** están en el repo, `firestore.rules` (cada usuario solo lee y escribe `users/{su uid}/**`) y
   `storage.rules` (portadas públicas, resto solo con sesión; cada uno escribe solo en su carpeta, solo imágenes de
   menos de 3 MB). **No se publican con el push**: cuando cambien, desde la carpeta del proyecto en el PC:
-  `firebase deploy --only firestore:rules,storage`. No las edites en la consola o se perderán en el siguiente deploy.
+  `npx firebase-tools deploy --only firestore:rules,storage`. No las edites en la consola o se perderán en el siguiente deploy.
 
 ---
 

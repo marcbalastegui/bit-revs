@@ -281,3 +281,22 @@
     .modal-content .lb-item { grid-template-columns: 18px 1fr 40px; }
     .lb-item-meta { display: none; }
 }
+
+/* Perfil público: @usuario */
+.settings-row-stack { flex-wrap: wrap; }
+.username-control { display: flex; gap: 8px; align-items: center; }
+.username-field {
+    display: flex; align-items: center; gap: 2px; padding: 0 12px; height: 40px; border-radius: 10px;
+    background: var(--bg-secondary); border: 1px solid var(--border-color); cursor: text;
+}
+.username-field:focus-within { border-color: var(--accent-red); }
+.username-field span { font-weight: 800; color: var(--text-muted); }
+.username-field input { border: none; outline: none; background: transparent; color: var(--text-main); width: 170px;
+    font-family: 'Inter', sans-serif; font-size: 0.95rem; font-weight: 600; }
+.username-control .save-btn { height: 40px; padding: 0 16px; }
+.username-control .save-btn:disabled { opacity: 0.45; cursor: default; }
+.username-status { flex-basis: 100%; font-size: 0.82rem; color: var(--text-muted); min-height: 1.2em; }
+.username-status.ok { color: #2e9e5b; }
+.username-status.bad { color: #c62828; }
+:root[data-theme="dark"] .username-status.bad { color: #ff6b74; }
+@media (max-width: 600px) { .username-field input { width: 100%; } .username-control { width: 100%; } .username-field { flex: 1; } }

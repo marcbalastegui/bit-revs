@@ -1,13 +1,40 @@
 rules_version = '2';
 
-// Reglas de Firestore de BitRevs. Se publican desde el PC con:
-//   firebase deploy --only firestore:rules
+// Reglas de Firestore de BitRevs. Se publican desde el PC (carpeta del proyecto) con:
+//   npx firebase-tools deploy --only firestore:rules
 // (antes se editaban a mano en la consola; ahora la versión buena es esta, la del repo)
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Cada usuario solo lee y escribe lo suyo: users/{su uid}/**
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+
+    // Tus datos: solo tú lees y escribes users/{tu uid}/**
     match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if signedIn() && me() == uid;
+    }
+
+    // @usuario único: un documento por nombre con el uid de su dueño.
+    // Se crea a la vez que tu perfil público (transacción) y solo si el perfil apunta a ese nombre.
+    match /usernames/{name} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == me()
+        && name.matches('^[a-z0-9._]{3,20}$')
+        && getAfter(/databases/$(database)/documents/profiles/$(me())).data.username == name;
+      allow delete: if signedIn() && resource.data.uid == me();
+      allow update: if false;
+    }
+
+    // Perfil público: lo puede leer cualquiera con sesión (para buscarte); solo tú lo escribes,
+    // con estos campos y con un @usuario que sea tuyo.
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'displayName', 'avatarUrl', 'bio', 'privacy', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.privacy in ['friends', 'private', 'public']
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid;
+      allow delete: if signedIn() && me() == uid;
     }
   }
 }
