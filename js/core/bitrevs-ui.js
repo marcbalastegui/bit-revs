@@ -431,8 +431,8 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
 // al pulsar "Sincronizar ahora"). Menú: sincronizar, cuándo fue la última vez y cambiar usuario.
 // Encendido (verde) si ya has sincronizado alguna vez.
 (function injectStatsfmHeaderBtn() {
-    const STATSFM_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
-        <line x1="6" y1="19" x2="6" y2="13"/><line x1="12" y1="19" x2="12" y2="5"/><line x1="18" y1="19" x2="18" y2="10"/>
+    const STATSFM_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <rect x="3.6" y="11.5" width="4.4" height="8.5" rx="2.2"/><rect x="9.8" y="4" width="4.4" height="16" rx="2.2"/><rect x="16" y="8.5" width="4.4" height="11.5" rx="2.2"/>
     </svg>`;
     const icon = name => `<span class="icon icon-${name}" aria-hidden="true"></span>`;
     const get  = path => (window.brSettings ? window.brSettings.get(path) : null);

@@ -208,7 +208,7 @@
             el.setAttribute('aria-live', 'polite');
             el.innerHTML = `
                 <div class="statsfm-toast-head">
-                    <span class="statsfm-toast-title">stats.fm</span>
+                    <span class="statsfm-toast-title"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3.6" y="11.5" width="4.4" height="8.5" rx="2.2"/><rect x="9.8" y="4" width="4.4" height="16" rx="2.2"/><rect x="16" y="8.5" width="4.4" height="11.5" rx="2.2"/></svg>stats.fm</span>
                     <button type="button" class="statsfm-toast-close" aria-label="Cerrar"><span class="icon icon-x" aria-hidden="true"></span></button>
                 </div>
                 <div class="statsfm-toast-text"></div>
