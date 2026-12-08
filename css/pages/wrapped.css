@@ -26,9 +26,10 @@
 .wrapped-aurora i:nth-child(2) { left: 34%; top: 0; background: #FF9F1C; animation-duration: 32s; animation-delay: -8s; }
 .wrapped-aurora i:nth-child(3) { left: 52%; background: #B533FF; animation-duration: 29s; animation-delay: -15s; }
 .wrapped-aurora::after {          /* grano, como el del icono */
-    content: ''; position: absolute; inset: 0; mix-blend-mode: overlay; opacity: 0.22;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%22120%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.9%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix type=%22saturate%22 values=%220%22/%3E%3C/filter%3E%3Crect width=%22120%22 height=%22120%22 filter=%22url(%23n)%22 opacity=%220.6%22/%3E%3C/svg%3E");
+    content: ''; position: absolute; inset: 0; mix-blend-mode: overlay; opacity: 0.55;
+    background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22140%22 height=%22140%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%221.1%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix type=%22saturate%22 values=%220%22/%3E%3C/filter%3E%3Crect width=%22140%22 height=%22140%22 filter=%22url(%23n)%22/%3E%3C/svg%3E") 0 0 / 140px 140px;
 }
+:root[data-theme="dark"] .wrapped-aurora::after { mix-blend-mode: soft-light; opacity: 0.7; }
 @keyframes aurora-drift {
     0%   { transform: translate(0, 0) scale(1); }
     50%  { transform: translate(8%, 6%) scale(1.12); }
@@ -44,8 +45,11 @@
     margin-bottom: 8px;
     padding-bottom: 0.08em;            /* que el degradado no corte las colas de la "p" */
     display: inline-block;             /* el degradado ocupa solo la palabra, no todo el ancho */
-    /* Mismo degradado que el icono de Wrapped de la cabecera (.nav-wrapped) */
-    background: linear-gradient(100deg, #FF4D6D 0%, #FF9F1C 50%, #B533FF 100%);
+    /* Mismo degradado que el icono de Wrapped de la cabecera (.nav-wrapped), con grano encima:
+       el ruido se mezcla con el degradado (overlay) y los dos se recortan a la forma de las letras */
+    background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22140%22 height=%22140%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%221.1%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix type=%22saturate%22 values=%220%22/%3E%3C/filter%3E%3Crect width=%22140%22 height=%22140%22 filter=%22url(%23n)%22 opacity=%220.6%22/%3E%3C/svg%3E") 0 0 / 140px 140px,
+                linear-gradient(100deg, #FF4D6D 0%, #FF9F1C 50%, #B533FF 100%);
+    background-blend-mode: overlay, normal;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
