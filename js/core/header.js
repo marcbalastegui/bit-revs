@@ -22,16 +22,18 @@
         'collections.html': 'collections',
         'top.html': 'top', 'wrapped.html': 'wrapped', 'lists.html': 'lists',
     };
-    const REVIEW_LINKS = [
-        ['movies',      'movies.html',      'Películas'],
-        ['series',      'series.html',      'Series'],
-        ['music',       'music.html',       'Música'],
-        ['collections', 'collections.html', 'Colecciones'],
-    ];
-    const MAIN_LINKS = [
-        ['top',     'top.html',     'Top'],
-        ['wrapped', 'wrapped.html', 'Wrapped'],
-        ['lists',   'lists.html',   'Listas'],
+    // Menú principal: un icono por sección (el nombre sale al pasar el ratón).
+    // [sección, página, nombre, icono de style.css]; null = separador
+    const NAV_ITEMS = [
+        ['home',        'home.html',        'Inicio',      'home'],
+        ['music',       'music.html',       'Música',      'music'],
+        ['movies',      'movies.html',      'Películas',   'film'],
+        ['series',      'series.html',      'Series',      'tv'],
+        ['collections', 'collections.html', 'Colecciones', 'layers'],
+        null,
+        ['top',         'top.html',         'Top',         'trophy'],
+        ['lists',       'lists.html',       'Listas',      'list'],
+        ['wrapped',     'wrapped.html',     'Wrapped',     'sparkles'],
     ];
 
     // Con direcciones limpias (bitrevs.com/music) la página llega sin .html
@@ -40,26 +42,20 @@
     const section = page === 'media-detail.html'
         ? (new URLSearchParams(window.location.search).get('type') === 'series' ? 'series' : 'movies')
         : (SECTION_BY_PAGE[page] || '');
-    const inReviews = REVIEW_LINKS.some(([s]) => s === section);
-    const activeAttrs = isActive => isActive ? ' class="active" aria-current="page"' : '';
-
-    const HOME_SVG  = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`;
-    const ARROW_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="nav-dropdown-arrow"><polyline points="6 9 12 15 18 9"/></svg>`;
+    const navHtml = NAV_ITEMS.map(item => {
+        if (!item) return '<span class="nav-sep" aria-hidden="true"></span>';
+        const [sec, href, label, icon] = item;
+        const active = sec === section;
+        return `<a href="${href}" class="nav-icon-link nav-${sec}${active ? ' active' : ''}" data-tip="${label}" aria-label="${label}"${active ? ' aria-current="page"' : ''}>
+            <span class="icon icon-${icon}" aria-hidden="true"></span>
+        </a>`;
+    }).join('');
 
     header.insertAdjacentHTML('afterbegin', `
         <div class="header-left">
             <a href="home.html" class="logo">BitRevs</a>
         </div>
-        <nav>
-            <a href="home.html" class="nav-home-icon${section === 'home' ? ' active' : ''}" title="Inicio" aria-label="Inicio"${section === 'home' ? ' aria-current="page"' : ''}>${HOME_SVG}</a>
-            <div class="nav-dropdown">
-                <span class="nav-dropdown-trigger${inReviews ? ' active' : ''}" tabindex="0">Reviews ${ARROW_SVG}</span>
-                <div class="nav-dropdown-menu">
-                    ${REVIEW_LINKS.map(([s, href, label]) => `<a href="${href}"${activeAttrs(s === section)}>${label}</a>`).join('')}
-                </div>
-            </div>
-            ${MAIN_LINKS.map(([s, href, label]) => `<a href="${href}"${activeAttrs(s === section)}>${label}</a>`).join('')}
-        </nav>`);
+        <nav aria-label="Menú principal">${navHtml}</nav>`);
 
     // ── Menú de la foto de perfil: Perfil / Ajustes ───────────────────────
     const avatar = header.querySelector('.header-avatar');

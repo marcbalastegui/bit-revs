@@ -27,18 +27,18 @@
 - Publicación automática en Firebase Hosting con cada push a `main` (`firebase-hosting-merge.yml`, pone la versión del commit).
 - Direcciones sin `.html` (`bitrevs.com/artist`), con el Redirect URI de Spotify siempre en `music.html`.
 - Cabecera igual en todas las páginas: "Comparar" del artista va en su banner.
+- Menú principal con iconos (nombre al pasar el ratón) y Wrapped con degradado; sin el desplegable "Reviews".
+- Tarjetas: brillo en el borde que sigue al ratón en vez de subir. Comparar: las cantidades se marcan como "Más" en gris.
 
 ## Pendiente (sin la parte social)
 
 1. **Activar el plan Blaze** en Firebase con alerta de presupuesto (lo hace Marc con su tarjeta).
 2. **GitHub Pages**: decidir si se queda de copia o se apaga (`pages.yml` sigue publicando con cada push).
-3. **Iconos en el menú principal**: en vez de texto, icono de música, de películas, de series... y Wrapped con un icono
-   que se distinga de los demás (otro color, degradado o similar).
-4. **Inicio de sesión con código por correo**: que BitRevs envíe un código de identificación al email. Firebase trae
+3. **Inicio de sesión con código por correo**: que BitRevs envíe un código de identificación al email. Firebase trae
    de serie el "enlace mágico" por correo; un código de 6 cifras propio necesita Cloud Functions (plan Blaze) y un
    servicio de envío de correos.
-5. **"Sobre BitRevs"**: un apartado sobre la página y su creador (en Ajustes o en el menú del avatar).
-6. **API de stats.fm**: sacar las reproducciones por canción y sumarlas por álbum, para tener las dos cosas.
+4. **"Sobre BitRevs"**: un apartado sobre la página y su creador (en Ajustes o en el menú del avatar).
+5. **API de stats.fm**: sacar las reproducciones por canción y sumarlas por álbum, para tener las dos cosas.
    Motivo: en BitRevs sale un álbum con unas 100 reproducciones, pero en stats.fm una sola canción suya pasa de 130.
    Posibles causas: el historial importado acaba en agosto de 2026 y stats.fm sigue contando hasta hoy, y stats.fm
    junta la canción aunque esté en el single, la versión deluxe o un recopilatorio, mientras que el importador
