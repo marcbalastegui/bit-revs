@@ -8,6 +8,30 @@ let wrappedYear  = /^\d{4}$/.test(_wq.get('year') || '') ? _wq.get('year') : 'al
 let wrappedMonth = /^(0[1-9]|1[0-2])$/.test(_wq.get('month') || '') && wrappedYear !== 'all' ? _wq.get('month') : 'all';
 let wrappedType  = ['music', 'movies', 'series'].includes(_wq.get('type')) ? _wq.get('type') : 'all';
 
+// stats.fm (si tienes usuario puesto): las escuchas de cada año y mes se piden en directo al
+// abrir el periodo (statsfmSync.period en statsfm-sync.js). Sin stats.fm, el historial de Spotify.
+//   years / months[año]: reproducciones por año y por mes, para activar esos botones
+//   period: { byAlbum: { id: { plays, ms } } } del periodo periodKey ('2026-all', '2026-09')
+const sf = { years: null, months: {}, period: null, periodKey: '' };
+let renderToken = 0;     // cada pintado tiene su número: si cambias de periodo, lo que llega tarde se ignora
+const hasStatsfm = () => !!setting('statsfm.user', '');
+
+// En un navegador nuevo los ajustes llegan de la nube después del primer pintado:
+// si entonces aparece tu usuario de stats.fm, se vuelve a pintar con tus escuchas
+document.addEventListener('br-settings-changed', e => {
+    if (!wrappedData || !e.detail?.fromCloud || !hasStatsfm()) return;
+    if ((wrappedType === 'all' || wrappedType === 'music') && !document.getElementById('sw-slot')) loadWrapped();
+});
+
+// Del primer día del periodo (00:00, hora local) al primer día del siguiente, en milisegundos
+function periodRange(year = wrappedYear, month = wrappedMonth) {
+    if (year === 'all') return null;
+    const y = Number(year);
+    const start = month === 'all' ? new Date(y, 0, 1) : new Date(y, Number(month) - 1, 1);
+    const end   = month === 'all' ? new Date(y + 1, 0, 1) : new Date(y, Number(month), 1);
+    return { after: start.getTime(), before: end.getTime() };
+}
+
 const MONTH_NAMES      = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 const MONTH_NAMES_LONG = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const WRAPPED_TYPES    = [['all', 'Todo'], ['music', 'Música'], ['movies', 'Películas'], ['series', 'Series']];
@@ -73,7 +97,9 @@ function renderPeriodSelectors() {
     }
 
     const dates = datesForType();
-    const years = [...new Set(dates.map(d => d.slice(0, 4)))].sort().reverse();
+    const withPlays = hasStatsfm() && (wrappedType === 'all' || wrappedType === 'music');   // años y meses con escuchas también cuentan
+    const sfYears = withPlays && sf.years ? Object.keys(sf.years).filter(y => sf.years[y] > 0) : [];
+    const years = [...new Set([...dates.map(d => d.slice(0, 4)), ...sfYears])].sort().reverse();
     if (yearBar) {
         if (years.length === 0) yearBar.innerHTML = '';
         else {
@@ -88,15 +114,33 @@ function renderPeriodSelectors() {
         if (wrappedYear === 'all') { monthBar.innerHTML = ''; monthBar.hidden = true; }
         else {
             const withData = new Set(dates.filter(d => d.startsWith(wrappedYear)).map(d => d.slice(5, 7)));
+            if (withPlays && sf.months[wrappedYear]) Object.entries(sf.months[wrappedYear])
+                .forEach(([m, n]) => { if (n > 0) withData.add(String(m).padStart(2, '0')); });
+            const emptyTitle = withPlays ? 'Sin reviews ni escuchas este mes' : 'Sin reviews con fecha este mes';
             monthBar.hidden = false;
             monthBar.innerHTML = [`<button type="button" class="wrapped-year-btn wrapped-month-btn${wrappedMonth === 'all' ? ' active' : ''}" data-month="all">Todo ${wrappedYear}</button>`,
                 ...MONTH_NAMES.map((name, i) => {
                     const m = String(i + 1).padStart(2, '0');
                     const has = withData.has(m);
-                    return `<button type="button" class="wrapped-year-btn wrapped-month-btn${m === wrappedMonth ? ' active' : ''}" data-month="${m}"${has || m === wrappedMonth ? '' : ' disabled'} title="${has ? '' : 'Sin reviews con fecha este mes'}">${name}</button>`;
+                    return `<button type="button" class="wrapped-year-btn wrapped-month-btn${m === wrappedMonth ? ' active' : ''}" data-month="${m}"${has || m === wrappedMonth ? '' : ' disabled'} title="${has ? '' : emptyTitle}">${name}</button>`;
                 })].join('');
             monthBar.querySelectorAll('button:not([disabled])').forEach(b => b.addEventListener('click', () => setWrappedFilter({ month: b.dataset.month })));
         }
+    }
+}
+
+// Pide a stats.fm qué años (y, con un año elegido, qué meses) tienen escuchas y repinta los botones
+async function loadStatsfmSelectors() {
+    if (!hasStatsfm() || !(wrappedType === 'all' || wrappedType === 'music') || !window.brStatsfm) return;
+    try {
+        const period = (await window.brStatsfm.load()).period;
+        let changed = false;
+        if (!sf.years) { sf.years = (await period.dates(null))?.years || {}; changed = true; }
+        const y = wrappedYear;
+        if (y !== 'all' && !sf.months[y]) { sf.months[y] = (await period.dates(periodRange(y, 'all')))?.months || {}; changed = true; }
+        if (changed) renderPeriodSelectors();
+    } catch (err) {
+        console.warn('stats.fm (años y meses):', err);
     }
 }
 
@@ -114,7 +158,9 @@ async function loadWrapped() {
         ]);
         wrappedData = { albums: allAlbums || [], movies: allMovies || [], series: allSeries || [] };
     }
+    const token = ++renderToken;
     renderPeriodSelectors();
+    loadStatsfmSelectors();
 
     // Filtro por periodo (año o mes) y por tipo de contenido
     const prefix   = wrappedYear === 'all' ? '' : wrappedYear + (wrappedMonth === 'all' ? '' : '-' + wrappedMonth);
@@ -122,6 +168,7 @@ async function loadWrapped() {
     const showMusic  = wrappedType === 'all' || wrappedType === 'music';
     const showMovies = wrappedType === 'all' || wrappedType === 'movies';
     const showSeries = wrappedType === 'all' || wrappedType === 'series';
+    const useStatsfm = showMusic && hasStatsfm();
     const albums = showMusic  ? wrappedData.albums.filter(a => inPeriod(itemDate.album(a)))  : [];
     const movies = showMovies ? wrappedData.movies.filter(m => inPeriod(itemDate.movie(m)))  : [];
     const series = showSeries ? wrappedData.series.filter(s => inPeriod(itemDate.series(s))) : [];
@@ -159,12 +206,13 @@ async function loadWrapped() {
     const ratedSeriesAll = series.filter(s => parseFloat(s.rating) > 0);
     if (scoredAlbums.length === 0 && uniqueTracks.length === 0 && ratedMoviesAll.length === 0 && ratedSeriesAll.length === 0) {
         grid.innerHTML = `
-            <div class="stat-card col-12 wrapped-empty">
+            <div class="stat-card col-12 wrapped-empty${useStatsfm && period ? ' wrapped-empty-slim' : ''}">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="var(--border-color)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:48px;height:48px;margin-bottom:16px;"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
                 <p>${period
                     ? `No hay valoraciones${typeName} con fecha en ${period}.`
                     : 'Todavía no tienes suficientes valoraciones.<br>Añade álbumes y puntúa canciones para ver tu Wrapped.'}</p>
-            </div>`;
+            </div>${useStatsfm ? statsfmSlotHtml() : ''}`;
+        if (useStatsfm) fillStatsfm(token, scoredAlbums);   // sin reviews en el periodo, pero quizá sí escuchas
         return;
     }
 
@@ -436,10 +484,13 @@ async function loadWrapped() {
             </div>`;
     }
 
-    // ── HISTORIAL DE SPOTIFY: lo que puntúas vs lo que escuchas ────────────
-    // No depende de la fecha de la review sino de cuándo lo escuchaste: en "Siempre"
-    // se usan los totales y en un año las reproducciones de ese año. Por meses no hay datos.
-    const spotifyHtml = showMusic && wrappedMonth === 'all' ? spotifyWrappedHtml(scoredAlbums) : '';
+    // ── ESCUCHAS: lo que puntúas vs lo que escuchas ────────────────────────
+    // No depende de la fecha de la review sino de cuándo lo escuchaste. Con stats.fm, cualquier
+    // año o mes (se pinta un hueco y se rellena al llegar los datos). Sin stats.fm, el historial
+    // de Spotify: totales en "Siempre" y reproducciones de cada año (por meses no tiene datos).
+    const spotifyHtml = !showMusic ? ''
+        : useStatsfm ? statsfmSlotHtml()
+        : (wrappedMonth === 'all' ? spotifyWrappedHtml(scoredAlbums) : '');
 
     // Sin música en este periodo: no enseñar tarjetas de música vacías (el resumen sí)
     if (!hasMusic) html = wrappedType === 'all' ? wrappedSummaryHtml(scoredAlbums, ratedMoviesAll, ratedSeriesAll, prefix) : '';
@@ -668,6 +719,7 @@ async function loadWrapped() {
     }
 
     grid.innerHTML = html;
+    if (useStatsfm) fillStatsfm(token, scoredAlbums);
 
     // Eventos botones "Más"
     document.querySelectorAll('.wrapped-more-btn').forEach(btn => {
@@ -762,12 +814,83 @@ function trackHighlightHtml(track, allTied) {
 
 loadWrapped();
 
-// ── HISTORIAL DE SPOTIFY EN WRAPPED ───────────────────────────────────────
-// Reproducciones de un álbum en el periodo elegido (todas o las de ese año)
-// "Siempre": stats.fm si está sincronizado. Por año: solo el historial (stats.fm aún no).
-function periodPlays(album) {
-    if (wrappedYear === 'all') return albumPlayStats(album)?.plays || 0;
-    return album.spotifyStats?.byYear?.[wrappedYear] || 0;
+// ── ESCUCHAS EN WRAPPED (stats.fm o historial de Spotify) ─────────────────
+// Reproducciones { plays, ms } de un álbum en el periodo elegido.
+// "Siempre": la última sincronización de stats.fm (o el historial). Año o mes: stats.fm en
+// directo si ya llegó ese periodo; si no, las de ese año del historial de Spotify.
+function periodPlayStats(album) {
+    if (wrappedYear === 'all') {
+        const s = albumPlayStats(album);
+        return { plays: s?.plays || 0, ms: s?.msPlayed || 0 };
+    }
+    if (sf.period && sf.periodKey === `${wrappedYear}-${wrappedMonth}`) {
+        const s = sf.period.byAlbum[album.id];
+        return { plays: s?.plays || 0, ms: s?.ms || 0 };
+    }
+    return { plays: wrappedMonth === 'all' ? (album.spotifyStats?.byYear?.[wrappedYear] || 0) : 0, ms: 0 };
+}
+function periodPlays(album) { return periodPlayStats(album).plays; }
+
+// Hueco que se rellena cuando llegan los datos de stats.fm (display: contents, sus tarjetas van a la rejilla)
+function statsfmSlotHtml() {
+    return `
+        <div id="sw-slot" class="sw-slot">
+            <div class="stat-card col-12 sw-loading">
+                <div class="stat-label">Tus escuchas${periodText() ? ' en ' + periodText() : ''}</div>
+                <p class="sw-help" id="sw-progress">Cargando tus escuchas de stats.fm…</p>
+            </div>
+        </div>`;
+}
+
+async function fillStatsfm(token, reviewedInPeriod) {
+    const slot = () => token === renderToken ? document.getElementById('sw-slot') : null;
+    const r = periodRange();
+    try {
+        const period = (await window.brStatsfm.load()).period;
+        const progress = n => {
+            const p = slot()?.querySelector('#sw-progress');
+            if (p) p.textContent = `Cargando tus escuchas de stats.fm: ${n.toLocaleString('es-ES')} canciones…`;
+        };
+        const [totals, plays] = await Promise.all([
+            period.totals(r),
+            r ? period.albumPlays(r, wrappedData.albums, progress) : null,
+        ]);
+        if (!slot()) return;                       // ya estás viendo otro periodo
+        if (plays) { sf.period = plays; sf.periodKey = `${wrappedYear}-${wrappedMonth}`; }
+        slot().innerHTML = listensCardHtml(totals) + spotifyWrappedHtml(reviewedInPeriod);
+    } catch (err) {
+        console.error('stats.fm (Wrapped):', err);
+        if (!slot()) return;
+        const fallback = wrappedMonth === 'all' ? spotifyWrappedHtml(reviewedInPeriod) : '';
+        slot().innerHTML = `
+            <div class="stat-card col-12">
+                <div class="stat-label">Tus escuchas</div>
+                <p class="sw-empty">No se pudieron cargar los datos de stats.fm: ${esc(err.message || String(err))}${fallback && wrappedYear !== 'all' ? ' Debajo tienes los de tu historial de Spotify.' : ''}</p>
+            </div>${fallback}`;
+    }
+}
+
+// Reproducciones, tiempo, artistas, álbumes y canciones distintas del periodo (stats.fm)
+function listensCardHtml(t) {
+    if (!t || !t.count) return '';
+    const when  = periodText();
+    const hours = t.durationMs / 3600000;
+    const time  = hours >= 1
+        ? { n: Math.round(hours).toLocaleString('es-ES'), unit: Math.round(hours) === 1 ? 'hora' : 'horas' }
+        : { n: Math.round(t.durationMs / 60000).toLocaleString('es-ES'), unit: 'minutos' };
+    const cell = (n, label) => `<div class="sw-listens-cell"><div class="stat-value-big">${n}</div><div class="stat-value-sub">${label}</div></div>`;
+    return `
+        <div class="stat-card col-12 sw-listens" data-spotify-wrapped>
+            <div class="stat-label">Tus escuchas${when ? ' en ' + when : ''}</div>
+            <div class="sw-listens-row">
+                ${cell(t.count.toLocaleString('es-ES'), 'reproducciones')}
+                ${cell(time.n, time.unit + ' de música')}
+                ${cell(t.artists.toLocaleString('es-ES'), 'artistas')}
+                ${cell(t.albums.toLocaleString('es-ES'), 'álbumes')}
+                ${cell(t.tracks.toLocaleString('es-ES'), 'canciones')}
+            </div>
+            <p class="sw-help sw-source">Datos de stats.fm</p>
+        </div>`;
 }
 
 // reviewedInPeriod: álbumes puntuados en el periodo (para "mejor puntuado")
@@ -775,11 +898,10 @@ function spotifyWrappedHtml(reviewedInPeriod) {
     const listened = wrappedData.albums
         .filter(a => parseFloat(a.rating) > 0 && periodPlays(a) > 0 && releaseCountsInRankings(a));
     if (listened.length < 3) return '';
-    const yearText = wrappedYear === 'all' ? '' : ` en ${wrappedYear}`;
+    const yearText = periodText() ? ` en ${periodText()}` : '';
     const playsText = a => {
-        const n = periodPlays(a);
-        const t = wrappedYear === 'all' ? ` · ${formatPlayTime(albumPlayStats(a)?.msPlayed || 0)}` : '';
-        return `${n.toLocaleString('es-ES')} repr.${t}`;
+        const { plays, ms } = periodPlayStats(a);
+        return `${plays.toLocaleString('es-ES')} repr.${ms ? ` · ${formatPlayTime(ms)}` : ''}`;
     };
     const asItem = a => ({ cover: a.coverBase64, title: a.title, sub: `${a.artist} · ${playsText(a)}`,
                            rating: a.rating, href: `album.html?id=${a.id}` });

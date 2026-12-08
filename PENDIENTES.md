@@ -27,6 +27,9 @@
 - Publicación automática en Firebase Hosting con cada push a `main` (`firebase-hosting-merge.yml`, pone la versión del commit).
 - Direcciones sin `.html` (`bitrevs.com/artist`), con el Redirect URI de Spotify siempre en `music.html`.
 - GitHub Pages apagado (8 dic): sin `pages.yml`; la web solo vive en `bitrevs.com`.
+- **Wrapped con stats.fm** (Kernel, 8 dic): cada año y mes pide en directo tus escuchas a stats.fm (con Plus, fechas a
+  medida): tarjeta "Tus escuchas", más escuchado vs mejor puntuado y nota frente a reproducciones. Los meses sin
+  reviews pero con escuchas también se pueden abrir. Sin stats.fm, sigue el historial de Spotify.
 - Cabecera igual en todas las páginas: "Comparar" del artista va en su banner.
 - Menú principal con iconos (nombre al pasar el ratón) y Wrapped con degradado; sin el desplegable "Reviews".
 - Tarjetas: brillo en el borde que sigue al ratón en vez de subir. Comparar: las cantidades se marcan como "Más" en gris.
@@ -43,8 +46,6 @@
 2. **Inicio de sesión con código por correo**: que BitRevs envíe un código de identificación al email. Firebase trae
    de serie el "enlace mágico" por correo; un código de 6 cifras propio necesita Cloud Functions (plan Blaze) y un
    servicio de envío de correos.
-3. **Wrapped con stats.fm** (segundo paso, decidido): usar los rangos de stats.fm para que el Wrapped por año y por mes
-   tenga datos hasta hoy (ahora "Siempre" ya usa stats.fm, pero los años salen del historial, que acaba en agosto).
 
 ## Decisiones tomadas
 
@@ -67,7 +68,8 @@
   sola). Ej.: "El cine japonés cambió mi vida". Encaja con el feed social; también puede existir antes
   como diario personal.
 - **IA integrada** (fase social): preguntarle cosas como "¿qué álbum ha cambiado más de nota?".
-- **Hora y día de cada escucha** de Spotify: "Blonde es tu álbum de madrugada".
+- **Hora y día de cada escucha** de Spotify: "Blonde es tu álbum de madrugada". Ya es posible con stats.fm:
+  `/streams/stats/dates` (y `/streams/albums/{id}/stats/dates` por álbum) da escuchas por hora y por día de la semana.
 
 ## Fase social (7 pasos)
 

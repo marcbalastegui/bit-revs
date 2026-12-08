@@ -77,7 +77,7 @@ Esta sección resume lo que hay que saber antes de tocar nada.
 | `collections.html` | Colecciones mixtas (álbumes, películas, series, artistas). |
 | `lists.html` | Listas ordenadas de álbumes o canciones. Una lista marcada como **Top** sube sus elementos en los rankings. |
 | `top.html` | Top 100 de canciones (y peores), con histórico diario guardado en este navegador, y pestaña "Más escuchado" (Spotify). |
-| `wrapped.html` | Resumen tipo "Wrapped". Filtros por tipo (Todo / Música / Películas / Series), año y mes, que van en la URL (`?year=2025&month=03&type=movies`). Con el historial de Spotify: "Lo que dices vs lo que escuchas" (nota frente a reproducciones) y "Lo que más pones vs lo que mejor puntúas". En las barras de distribución de notas, top 3 al pasar el ratón y lista completa al hacer clic. |
+| `wrapped.html` | Resumen tipo "Wrapped". Filtros por tipo (Todo / Música / Películas / Series), año y mes, que van en la URL (`?year=2025&month=03&type=movies`). Con stats.fm (o el historial de Spotify): "Tus escuchas" (reproducciones, horas, artistas, álbumes y canciones del periodo), "Lo que dices vs lo que escuchas" (nota frente a reproducciones) y "Lo que más pones vs lo que mejor puntúas", también por año y por mes. En las barras de distribución de notas, top 3 al pasar el ratón y lista completa al hacer clic. |
 | `profile.html` | Perfil: avatar, banner, bio, filas de lo mejor. |
 | `about.html` | Sobre BitRevs: lema, qué es, quién la hace y créditos (incluida la frase obligatoria de TMDB). Pública: no pide iniciar sesión. Se abre desde el menú del avatar. |
 | `settings.html` | Ajustes (sección 7). Incluye backup, CSV, optimizar imágenes, importar desde Letterboxd e importar el historial de Spotify. |
@@ -343,6 +343,12 @@ Todo está en `db.js`, para que todas las páginas ordenen igual.
   (`db.js`). Devuelven stats.fm si hay datos y, si no, el historial. Fechas (`firstPlayed`, `lastPlayed`), `byYear` y
   `playsBeforeReview` siguen viniendo del historial, porque stats.fm no las da en el top. `spotifyArtistStats` y
   `unreviewedAlbums()` también priorizan stats.fm.
+- **Wrapped por año y por mes** (`statsfmSync.period`, sin guardar nada en la base de datos): al abrir un periodo se
+  piden en directo los mismos tops con `after` / `before` (milisegundos, hora local) en vez de `range`, más
+  `/streams/stats` (totales) y `/streams/stats/dates` (qué años y meses tienen escuchas, para activar sus botones).
+  Las fechas a medida necesitan **stats.fm Plus**. Las reproducciones de cada álbum se cuentan igual que en la
+  sincronización (suma de sus canciones, `matchAlbums`). Caché en memoria y `sessionStorage` durante 30 min.
+  Si stats.fm falla, el Wrapped del año vuelve al historial de Spotify (`spotifyStats.byYear`).
 
 ### Letterboxd + TMDB (`js/pages/letterboxd-import.js`)
 

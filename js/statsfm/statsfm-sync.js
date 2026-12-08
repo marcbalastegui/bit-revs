@@ -8,6 +8,8 @@
 //   /users/{u}/top/tracks?range=lifetime&limit=500&offset=N   → hasta 10.000 canciones
 //   /users/{u}/top/artists?range=lifetime&limit=500           → artistas
 //   /users/{u}/top/albums?range=lifetime&limit=500            → álbumes (para "Pendientes")
+// Para el Wrapped por año y mes (al final, statsfmSync.period): los mismos tops con
+// after/before en vez de range, /streams/stats (totales) y /streams/stats/dates (por mes).
 //
 // Qué se guarda (stats.fm MANDA sobre el historial de Spotify; ver albumPlayStats en db.js):
 //   album.statsfm = { plays, msPlayed, matchedTracks, replayScore, updatedAt }
@@ -55,10 +57,11 @@
         throw new Error('stats.fm está ocupado. Prueba otra vez en un rato.');
     }
 
-    async function getAll(user, kind, maxItems, onPage) {
+    // query: 'range=lifetime' o 'after=…&before=…' (milisegundos; con Plus vale cualquier periodo)
+    async function getAll(user, kind, maxItems, onPage, query = 'range=lifetime') {
         const out = [];
         for (let offset = 0; offset < maxItems; offset += PAGE) {
-            const data = await getJson(`/users/${encodeURIComponent(user)}/top/${kind}?range=lifetime&limit=${PAGE}&offset=${offset}`);
+            const data = await getJson(`/users/${encodeURIComponent(user)}/top/${kind}?${query}&limit=${PAGE}&offset=${offset}`);
             const items = Array.isArray(data && data.items) ? data.items : [];
             out.push(...items);
             if (onPage) onPage(out.length);
@@ -88,8 +91,9 @@
         return byKey;
     }
 
-    // Calcula album.statsfm y los sfPlays de cada canción. Devuelve { changed, stats }
-    function applyToAlbums(albums, byKey, nowIso) {
+    // Reproducciones de cada álbum = suma de sus canciones encontradas en el índice.
+    // Devuelve [{ al, plays, ms, matched, perTrack }] (mismo orden que albums)
+    function matchAlbums(albums, byKey) {
         // Títulos de tus álbumes por artista, para no sumar a un álbum la canción homónima de otro
         // ("Intro" de dos discos del mismo artista)
         const titlesByArtist = new Map();
@@ -98,7 +102,7 @@
             titlesByArtist.get(a).add(loose(al.title));
         }));
 
-        const results = albums.map(al => {
+        return albums.map(al => {
             const albumArtists = artistsOf(al.artist);
             (al.featuredArtists || []).forEach(f => artistsOf(f).forEach(x => albumArtists.add(x)));
             const myTitle = loose(al.title);
@@ -124,6 +128,11 @@
             });
             return { al, plays, ms, matched, perTrack };
         });
+    }
+
+    // Calcula album.statsfm y los sfPlays de cada canción. Devuelve { changed, stats }
+    function applyToAlbums(albums, byKey, nowIso) {
+        const results = matchAlbums(albums, byKey);
 
         // "Volver a escucharlo": reproducciones por canción, en percentil (0-10)
         const withPlays = results.filter(r => r.plays > 0);
@@ -340,7 +349,76 @@
         }
     }
 
-    window.statsfmSync = { run, changeUser, isRunning: () => running };
+    // ── Periodos (Wrapped por año y por mes) ────────────────────────────────
+    // Se piden en directo al abrir cada periodo, sin guardar nada en la base de datos.
+    // Con stats.fm Plus, los tops y las estadísticas aceptan after/before (ms) además de range.
+    // Caché: en memoria y en sessionStorage (30 min), para no repetir peticiones en la visita.
+    const CACHE_MS = 30 * 60 * 1000;
+    const memo = new Map();
+    const timeZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid'; } catch { return 'Europe/Madrid'; } };
+
+    function cached(key, fn) {
+        if (memo.has(key)) return memo.get(key);
+        try {
+            const raw = sessionStorage.getItem('sf:' + key);
+            if (raw) {
+                const { at, value } = JSON.parse(raw);
+                if (Date.now() - at < CACHE_MS) { const p = Promise.resolve(value); memo.set(key, p); return p; }
+            }
+        } catch { /* sin sessionStorage */ }
+        const p = fn().then(value => {
+            try { sessionStorage.setItem('sf:' + key, JSON.stringify({ at: Date.now(), value })); } catch { /* lleno o bloqueado */ }
+            return value;
+        });
+        p.catch(() => memo.delete(key));     // si falla, el siguiente intento vuelve a pedirlo
+        memo.set(key, p);
+        return p;
+    }
+
+    const userNow = () => (window.brSettings && window.brSettings.get('statsfm.user')) || '';
+    const q = r => r ? `after=${Math.floor(r.after)}&before=${Math.floor(r.before)}` : 'range=lifetime';
+
+    // Totales del periodo: { count, durationMs, tracks, artists, albums }. r = { after, before } o null (siempre)
+    function totals(r) {
+        const user = userNow();
+        if (!user) return Promise.resolve(null);
+        return cached(`${user}|totals|${q(r)}`, async () => {
+            const data = await getJson(`/users/${encodeURIComponent(user)}/streams/stats?${q(r)}`);
+            const it = (data && data.items) || {};
+            const c = it.cardinality || {};
+            return { count: Number(it.count) || 0, durationMs: Number(it.durationMs) || 0,
+                     tracks: Number(c.tracks) || 0, artists: Number(c.artists) || 0, albums: Number(c.albums) || 0 };
+        });
+    }
+
+    // Escuchas por año o por mes: { years: { '2025': n }, months: { '1': n … '12': n } }
+    function dates(r) {
+        const user = userNow();
+        if (!user) return Promise.resolve(null);
+        return cached(`${user}|dates|${q(r)}`, async () => {
+            const data = await getJson(`/users/${encodeURIComponent(user)}/streams/stats/dates?${q(r)}&timeZone=${encodeURIComponent(timeZone())}`);
+            const it = (data && data.items) || {};
+            const counts = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, Number(v && v.count) || 0]));
+            return { years: counts(it.years), months: counts(it.months) };
+        });
+    }
+
+    // Reproducciones de tus álbumes en el periodo, contadas igual que en la sincronización
+    // (suma de sus canciones). Devuelve { byAlbum: { id: { plays, ms } }, tracks }
+    function albumPlays(r, albums, onProgress) {
+        const user = userNow();
+        if (!user || !r) return Promise.resolve(null);
+        return cached(`${user}|albums|${q(r)}|${albums.length}`, async () => {
+            const items = await getAll(user, 'tracks', MAX_TRACKS, onProgress, q(r));
+            const byAlbum = {};
+            matchAlbums(albums, indexTracks(items)).forEach(m => {
+                if (m.plays > 0) byAlbum[m.al.id] = { plays: m.plays, ms: m.ms };
+            });
+            return { byAlbum, tracks: items.length };
+        });
+    }
+
+    window.statsfmSync = { run, changeUser, isRunning: () => running, period: { totals, dates, albumPlays } };
     // Para pruebas
-    window._statsfm = { trackKey, artistsOf, indexTracks, applyToAlbums, artistsSummary, unreviewedSummary };
+    window._statsfm = { trackKey, artistsOf, indexTracks, matchAlbums, applyToAlbums, artistsSummary, unreviewedSummary };
 })();

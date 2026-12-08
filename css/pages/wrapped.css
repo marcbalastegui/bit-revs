@@ -346,3 +346,24 @@
     .wrapped-year-bar::-webkit-scrollbar { display: none; }
     .wrapped-year-btn { flex-shrink: 0; }
 }
+
+/* ── ESCUCHAS DE STATS.FM (año, mes o siempre) ── */
+.sw-slot { display: contents; }          /* sus tarjetas se colocan en la rejilla como las demás */
+.sw-loading .sw-help { margin: 6px 0 0; }
+.sw-listens-row {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-top: 6px;
+}
+.sw-listens-cell .stat-value-big { font-size: 2.4rem; letter-spacing: -1px; line-height: 1.1; }
+.sw-listens-cell:first-child .stat-value-big { color: var(--accent-red); }
+.sw-source { margin: 14px 0 0; }
+@media (max-width: 900px) {
+    .sw-listens-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+    .sw-listens-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sw-listens-cell .stat-value-big { font-size: 1.9rem; }
+}
+/* Sin reviews en el periodo pero con escuchas debajo: aviso pequeño */
+.wrapped-empty.wrapped-empty-slim { padding: 22px 20px; }
+.wrapped-empty-slim svg { display: none; }
+.wrapped-empty-slim p { margin-top: 0; font-size: 0.98rem; }
