@@ -384,7 +384,7 @@ function renderAlbumContent() {
                     <button class="track-btn delete br-edit" onclick="deleteTrack(${realIndex})" title="Borrar" aria-label="Borrar"><span class="icon icon-x" aria-hidden="true"></span></button>
                 </div>
                 ${trackPlaysHtml(track)}
-                ${favBtnHtml}
+                <span class="track-fav-slot">${favBtnHtml}</span>
                 <span class="${badgeClass}" style="background-color: ${trackColor}; font-size: ${track.isInterlude ? '0.7rem' : '1rem'}">${displayRating}</span>
             </div>
         `;

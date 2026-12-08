@@ -1395,12 +1395,17 @@ div.album-tag {
 .album-spotify-stats strong { color: var(--text-main); font-weight: 800; }
 /* Reproducciones de la canción: pastilla gris junto a la nota (la nota sigue mandando) */
 .track-plays {
-    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; margin-right: 8px; padding: 2px 9px 2px 7px;
+    display: inline-flex; align-items: center; justify-content: space-between; gap: 4px; flex-shrink: 0;
+    min-width: 58px; box-sizing: border-box; margin-right: 4px; padding: 2px 9px 2px 7px;
     border: 1px solid var(--border-color); border-radius: 999px; color: var(--text-muted);
     font-size: 0.78rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default;
 }
 .track-plays .icon { width: 10px; height: 10px; }
-@media (max-width: 600px) { .track-plays { padding: 1px 7px 1px 6px; margin-right: 6px; font-size: 0.72rem; } }
+@media (max-width: 600px) { .track-plays { min-width: 50px; padding: 1px 7px 1px 6px; font-size: 0.72rem; } }
+/* Columnas fijas a la derecha de cada canción (pastilla · estrella · nota): todas las filas quedan alineadas */
+.track-fav-slot { width: 24px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; margin-right: 4px; }
+.track-fav-slot .track-fav-btn { padding: 0; }
+.track-item .rating-badge { min-width: 42px; box-sizing: border-box; text-align: center; }
 .lb-item-rating.sh-plays { background: rgba(29,185,84,0.12); color: #1DB954; min-width: 0; padding: 2px 8px; }
 .lb-progress-bar.sh-progress-bar { background: #1DB954; }
 #sh-list .lb-item { grid-template-columns: 18px 1fr auto auto; }
