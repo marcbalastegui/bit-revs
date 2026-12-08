@@ -367,3 +367,20 @@
 .wrapped-empty.wrapped-empty-slim { padding: 22px 20px; }
 .wrapped-empty-slim svg { display: none; }
 .wrapped-empty-slim p { margin-top: 0; font-size: 0.98rem; }
+
+/* Tu álbum de cada momento */
+.sw-moments-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-top: 6px; }
+.sw-moment {
+    display: flex; flex-direction: column; gap: 3px; text-decoration: none; color: inherit;
+    padding: 12px; border-radius: 14px; transition: background 0.15s;
+}
+.sw-moment:hover { background: var(--bg-secondary); }
+.sw-moment-when { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; color: var(--accent-red); margin-bottom: 6px; }
+.sw-moment-cover { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; margin-bottom: 8px; box-shadow: var(--shadow-subtle); }
+.sw-moment-title { font-weight: 800; font-size: 0.95rem; line-height: 1.25; }
+.sw-moment-artist { font-size: 0.8rem; color: var(--text-muted); }
+.sw-moment-share { font-size: 0.78rem; color: var(--text-muted); margin-top: 6px; }
+.sw-moment-share strong { color: var(--text-main); }
+.sw-moment-base { font-size: 0.72rem; color: var(--text-muted); opacity: 0.8; }
+@media (max-width: 900px) { .sw-moments-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .sw-moments-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }

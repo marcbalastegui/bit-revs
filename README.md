@@ -66,7 +66,7 @@ Esta sección resume lo que hay que saber antes de tocar nada.
 | `auth.html` | Inicio de sesión / registro (Firebase Auth, email y contraseña). |
 | `home.html` | Inicio: muro de portadas animado, estadísticas, consejos "¿Sabías que...?", últimas añadidas, mejores reviews, línea de tiempo (una fila arrastrable), revisitar reviews antiguas (según tu última escucha en Spotify), pendientes de reseñar (lo que más escuchas y no tienes), artistas, directores, y géneros y países como tarjetas con mosaico. Secciones ordenables y ocultables. |
 | `music.html` | Cuadrícula de álbumes, singles y EPs. Filtros, orden (también por minutos y reproducciones de Spotify), vista normal / mini. Añadir álbum, con sugerencias de Spotify. |
-| `album.html?id=` | Detalle del álbum: canciones con nota (y reproducciones de Spotify), estrella de favorita, interludios, reviews por canción, créditos, factores personalizados, historial de cambios de nota, la canción más escuchada infravalorada y cuántas escuchas tenía al puntuarlo. |
+| `album.html?id=` | Detalle del álbum: canciones con nota (y reproducciones de Spotify), "Cuándo lo escuchas" (stats.fm, por hora y día), estrella de favorita, interludios, reviews por canción, créditos, factores personalizados, historial de cambios de nota, la canción más escuchada infravalorada y cuántas escuchas tenía al puntuarlo. |
 | `artist.html?name=` | Página de artista: foto, banner, mejores/peores canciones y álbumes, tarjeta "En Spotify". |
 | `genre.html?g=` | Género musical. |
 | `compare.html`, `compare-artists.html` | Comparar álbumes o artistas. |
@@ -349,6 +349,13 @@ Todo está en `db.js`, para que todas las páginas ordenen igual.
   Las fechas a medida necesitan **stats.fm Plus**. Las reproducciones de cada álbum se cuentan igual que en la
   sincronización (suma de sus canciones, `matchAlbums`). Caché en memoria y `sessionStorage` durante 30 min.
   Si stats.fm falla, el Wrapped del año vuelve al historial de Spotify (`spotifyStats.byYear`).
+- **Cuándo escuchas** (`statsfmSync.when`): `/streams/stats/dates` da escuchas por hora (`hours`, 0-23, hora local con
+  `timeZone`) y por día (`weekDays`, **1 = lunes … 7 = domingo**; en el código, 0 = lunes). Por álbum:
+  `/streams/albums/{id}/stats/dates`, con los ids de stats.fm sacados de tu top de álbumes (`period.albumIds`, por
+  título y artista; se suman edición normal y deluxe). Franjas: madrugada 0-6, mañana 6-12, tarde 12-21, noche 21-24.
+  Un álbum es "de noche" si su parte de escuchas en esa franja es la que más supera tu reparto general (y al menos
+  1,4 veces). En Wrapped: tarjeta "Cuándo escuchas" y "Tu álbum de cada momento" (de tus 15 álbumes puntuados más
+  escuchados, uno por franja y otro del finde, sin repetir). En la página del álbum, "Cuándo lo escuchas".
 
 ### Letterboxd + TMDB (`js/pages/letterboxd-import.js`)
 

@@ -846,18 +846,23 @@ async function fillStatsfm(token, reviewedInPeriod) {
     const slot = () => token === renderToken ? document.getElementById('sw-slot') : null;
     const r = periodRange();
     try {
-        const period = (await window.brStatsfm.load()).period;
+        const sync = await window.brStatsfm.load();
+        const period = sync.period;
         const progress = n => {
             const p = slot()?.querySelector('#sw-progress');
             if (p) p.textContent = `Cargando tus escuchas de stats.fm: ${n.toLocaleString('es-ES')} canciones…`;
         };
-        const [totals, plays] = await Promise.all([
+        const [totals, plays, when] = await Promise.all([
             period.totals(r),
             r ? period.albumPlays(r, wrappedData.albums, progress) : null,
+            period.dates(r).catch(() => null),     // horas y días: si falla, el resto se pinta igual
         ]);
         if (!slot()) return;                       // ya estás viendo otro periodo
         if (plays) { sf.period = plays; sf.periodKey = `${wrappedYear}-${wrappedMonth}`; }
-        slot().innerHTML = listensCardHtml(totals) + spotifyWrappedHtml(reviewedInPeriod);
+        slot().innerHTML = listensCardHtml(totals) + whenCardHtml(sync.when, when) +
+            (when && totals?.count ? `<div id="sw-moments" class="sw-slot">${momentsLoadingHtml()}</div>` : '') +
+            spotifyWrappedHtml(reviewedInPeriod);
+        if (when && totals?.count) fillMoments(token, r, when, sync);
     } catch (err) {
         console.error('stats.fm (Wrapped):', err);
         if (!slot()) return;
@@ -867,6 +872,71 @@ async function fillStatsfm(token, reviewedInPeriod) {
                 <div class="stat-label">Tus escuchas</div>
                 <p class="sw-empty">No se pudieron cargar los datos de stats.fm: ${esc(err.message || String(err))}${fallback && wrappedYear !== 'all' ? ' Debajo tienes los de tu historial de Spotify.' : ''}</p>
             </div>${fallback}`;
+    }
+}
+
+// ── CUÁNDO ESCUCHAS (stats.fm: escuchas por hora y por día de la semana) ──
+function whenCardHtml(when, d) {
+    if (!d || !d.hours.some(Boolean)) return '';
+    const p = periodText();
+    return `
+        <div class="stat-card col-12 sw-when" data-spotify-wrapped>
+            <div class="stat-label">Cuándo escuchas${p ? ' en ' + p : ''}</div>
+            <p class="when-phrase">${when.generalPhrase(d)}</p>
+            ${when.chartsHtml(d)}
+            ${when.slotsHtml(d)}
+        </div>`;
+}
+
+function momentsLoadingHtml() {
+    return `
+        <div class="stat-card col-12 sw-loading">
+            <div class="stat-label">Tu álbum de cada momento</div>
+            <p class="sw-help" id="sw-moments-progress">Buscando a qué hora suena cada uno de tus álbumes…</p>
+        </div>`;
+}
+
+// De tus 15 álbumes puntuados más escuchados del periodo: cuál es el de madrugada, mañana,
+// tarde, noche y finde (el que más se sale de tu reparto normal en esa franja).
+// Una petición por álbum (con caché), de 4 en 4.
+async function fillMoments(token, r, base, sync) {
+    const box = () => token === renderToken ? document.getElementById('sw-moments') : null;
+    try {
+        const top = wrappedData.albums
+            .filter(a => parseFloat(a.rating) > 0 && releaseCountsInRankings(a) && periodPlays(a) >= 10)
+            .sort((a, b) => periodPlays(b) - periodPlays(a)).slice(0, 15);
+        if (top.length < 3) { if (box()) box().innerHTML = ''; return; }
+        const ids = await sync.period.albumIds(r, top);
+        const withIds = top.filter(a => ids[a.id]);
+        const list = [];
+        for (let i = 0; i < withIds.length; i += 4) {
+            const part = withIds.slice(i, i + 4);
+            const ds = await Promise.all(part.map(a => sync.period.albumDates(ids[a.id], r).catch(() => null)));
+            part.forEach((a, k) => list.push({ album: a, d: ds[k] }));
+            const p = box()?.querySelector('#sw-moments-progress');
+            if (!box()) return;
+            if (p) p.textContent = `Buscando a qué hora suena cada uno de tus álbumes (${list.length} de ${withIds.length})…`;
+        }
+        const picks = sync.when.moments(list, base);
+        if (!box()) return;
+        box().innerHTML = picks.length < 2 ? '' : `
+            <div class="stat-card col-12 sw-moments" data-spotify-wrapped>
+                <div class="stat-label">Tu álbum de cada momento${periodText() ? ' en ' + periodText() : ''}</div>
+                <p class="sw-help">De tus álbumes más escuchados, el que más suena en cada franja comparado con tu música en general.</p>
+                <div class="sw-moments-grid">${picks.map(c => `
+                    <a class="sw-moment" href="album.html?id=${c.album.id}">
+                        <span class="sw-moment-when">${c.slot.title}</span>
+                        <img src="${c.album.coverBase64 || ''}" alt="" class="sw-moment-cover">
+                        <span class="sw-moment-title">${esc(c.album.title)}</span>
+                        <span class="sw-moment-artist">${esc(c.album.artist)}</span>
+                        <span class="sw-moment-share"><strong>${Math.round(c.share * 100)}&nbsp;%</strong> de sus escuchas, ${c.slot.range}</span>
+                        <span class="sw-moment-base">En tu música, el ${Math.round(c.base * 100)}&nbsp;%</span>
+                    </a>`).join('')}
+                </div>
+            </div>`;
+    } catch (err) {
+        console.warn('stats.fm (álbum de cada momento):', err);
+        if (box()) box().innerHTML = '';
     }
 }
 

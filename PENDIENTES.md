@@ -30,6 +30,9 @@
 - **Wrapped con stats.fm** (Kernel, 8 dic): cada año y mes pide en directo tus escuchas a stats.fm (con Plus, fechas a
   medida): tarjeta "Tus escuchas", más escuchado vs mejor puntuado y nota frente a reproducciones. Los meses sin
   reviews pero con escuchas también se pueden abrir. Sin stats.fm, sigue el historial de Spotify.
+- **Cuándo escuchas** (Kernel, 8 dic): con stats.fm, escuchas por hora y por día. En Wrapped, tarjeta "Cuándo
+  escuchas" (hora punta, día, reparto por franjas) y "Tu álbum de cada momento" (madrugada, mañana, tarde, noche y
+  finde). En cada álbum, "Cuándo lo escuchas" con una frase ("Es tu álbum de noche: …").
 - Cabecera igual en todas las páginas: "Comparar" del artista va en su banner.
 - Menú principal con iconos (nombre al pasar el ratón) y Wrapped con degradado; sin el desplegable "Reviews".
 - Tarjetas: brillo en el borde que sigue al ratón en vez de subir. Comparar: las cantidades se marcan como "Más" en gris.
@@ -70,8 +73,6 @@
   sola). Ej.: "El cine japonés cambió mi vida". Encaja con el feed social; también puede existir antes
   como diario personal.
 - **IA integrada** (fase social): preguntarle cosas como "¿qué álbum ha cambiado más de nota?".
-- **Hora y día de cada escucha** de Spotify: "Blonde es tu álbum de madrugada". Ya es posible con stats.fm:
-  `/streams/stats/dates` (y `/streams/albums/{id}/stats/dates` por álbum) da escuchas por hora y por día de la semana.
 
 ## Fase social (7 pasos)
 

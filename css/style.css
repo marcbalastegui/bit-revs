@@ -1584,3 +1584,29 @@ a.chart-list-row:hover { background: var(--bg-secondary); }
                 var(--wrapped-gradient) border-box;
 }
 @media (hover: none) { .nav-icon-link[data-tip]::after { display: none; } }
+
+/* ── CUÁNDO ESCUCHAS (stats.fm, por hora y por día): Wrapped y página del álbum ── */
+.when-phrase { font-size: 1rem; line-height: 1.55; color: var(--text-muted); margin: 6px 0 16px; max-width: 760px; }
+.when-phrase strong { color: var(--text-main); font-weight: 800; }
+.when-charts { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 28px; }
+.when-chart-title { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; }
+.when-bars { display: flex; align-items: stretch; gap: 3px; height: 120px; }
+.when-col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.when-bar { width: 100%; border-radius: 4px 4px 2px 2px; background: color-mix(in srgb, var(--accent-red) 28%, var(--bg-secondary)); transition: background 0.15s; }
+.when-bar.peak { background: var(--accent-red); }
+.when-col:hover .when-bar { background: var(--accent-red); }
+.when-label { height: 16px; margin-top: 5px; font-size: 0.68rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; overflow: visible; }
+.when-bars.days { gap: 6px; }
+.when-bars.days .when-label { text-align: center; }
+.when-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.when-slot { padding: 10px 12px; border-radius: 12px; background: var(--bg-secondary); display: flex; flex-direction: column; gap: 2px; }
+.when-slot-name { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); }
+.when-slot strong { font-size: 1.3rem; font-weight: 900; letter-spacing: -0.5px; color: var(--text-main); }
+.when-slot-range { font-size: 0.7rem; color: var(--text-muted); }
+.album-when h2 { margin-bottom: 4px; }
+.when-source { margin-top: 14px; font-size: 0.75rem; color: var(--text-muted); }
+@media (max-width: 700px) {
+    .when-charts { grid-template-columns: 1fr; gap: 18px; }
+    .when-bars { height: 96px; gap: 2px; }
+    .when-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

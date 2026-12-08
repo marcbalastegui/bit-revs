@@ -9,7 +9,8 @@
 //   /users/{u}/top/artists?range=lifetime&limit=500           → artistas
 //   /users/{u}/top/albums?range=lifetime&limit=500            → álbumes (para "Pendientes")
 // Para el Wrapped por año y mes (al final, statsfmSync.period): los mismos tops con
-// after/before en vez de range, /streams/stats (totales) y /streams/stats/dates (por mes).
+// after/before en vez de range, /streams/stats (totales) y /streams/stats/dates (por año, mes,
+// hora y día). Por álbum, /streams/albums/{id}/stats/dates (statsfmSync.when pinta los gráficos).
 //
 // Qué se guarda (stats.fm MANDA sobre el historial de Spotify; ver albumPlayStats en db.js):
 //   album.statsfm = { plays, msPlayed, matchedTracks, replayScore, updatedAt }
@@ -391,16 +392,168 @@
         });
     }
 
-    // Escuchas por año o por mes: { years: { '2025': n }, months: { '1': n … '12': n } }
+    // Escuchas repartidas en el tiempo (hora local):
+    //   years { '2025': n }, months { '1': n … '12': n },
+    //   hours [24] (0 = de 0 a 1 h), weekDays [7] (0 = lunes … 6 = domingo; stats.fm usa 1 = lunes, 7 = domingo)
+    const countsOf = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, Number(v && v.count) || 0]));
+    const arrayOf  = (o, n, first) => Array.from({ length: n }, (_, i) => Number(o && o[i + first] && o[i + first].count) || 0);
+    function parseDates(it) {
+        return { years: countsOf(it.years), months: countsOf(it.months),
+                 hours: arrayOf(it.hours, 24, 0), weekDays: arrayOf(it.weekDays, 7, 1) };
+    }
     function dates(r) {
         const user = userNow();
         if (!user) return Promise.resolve(null);
-        return cached(`${user}|dates|${q(r)}`, async () => {
+        return cached(`${user}|dates2|${q(r)}`, async () => {
             const data = await getJson(`/users/${encodeURIComponent(user)}/streams/stats/dates?${q(r)}&timeZone=${encodeURIComponent(timeZone())}`);
-            const it = (data && data.items) || {};
-            const counts = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, Number(v && v.count) || 0]));
-            return { years: counts(it.years), months: counts(it.months) };
+            return parseDates((data && data.items) || {});
         });
+    }
+
+    // Lo mismo para un álbum. ids: sus ids de stats.fm (edición normal, deluxe…), se suman
+    function albumDates(ids, r) {
+        const user = userNow();
+        if (!user || !ids || !ids.length) return Promise.resolve(null);
+        const one = id => cached(`${user}|adates|${id}|${q(r)}`, async () => {
+            const data = await getJson(`/users/${encodeURIComponent(user)}/streams/albums/${encodeURIComponent(id)}/stats/dates?${q(r)}&timeZone=${encodeURIComponent(timeZone())}`);
+            return parseDates((data && data.items) || {});
+        });
+        return Promise.all(ids.map(one)).then(list => {
+            const sum = (k, n) => Array.from({ length: n }, (_, i) => list.reduce((s, d) => s + (d[k][i] || 0), 0));
+            const hours = sum('hours', 24);
+            return { hours, weekDays: sum('weekDays', 7), count: hours.reduce((a, b) => a + b, 0) };
+        });
+    }
+
+    // Ids de stats.fm de tus álbumes según tu top de álbumes del periodo (siempre: los 1000 primeros).
+    // Devuelve { idDeTuÁlbum: [idsDeStatsfm] }. Un álbum casi sin escuchas puede no salir.
+    function albumIds(r, albums) {
+        const user = userNow();
+        if (!user) return Promise.resolve({});
+        return cached(`${user}|topalbums|${q(r)}`, async () => {
+            const items = await getAll(user, 'albums', r ? PAGE : 1000, null, q(r));
+            return items.filter(it => it && it.album && it.album.id).map(it => ({
+                id: it.album.id, k: loose(it.album.name),
+                a: (it.album.artists || []).map(x => norm(x && x.name)).filter(Boolean),
+            }));
+        }).then(list => {
+            const byTitle = new Map();
+            list.forEach(x => { if (!byTitle.has(x.k)) byTitle.set(x.k, []); byTitle.get(x.k).push(x); });
+            const out = {};
+            albums.forEach(al => {
+                const arts = artistsOf(al.artist);
+                (al.featuredArtists || []).forEach(f => artistsOf(f).forEach(x => arts.add(x)));
+                const ids = (byTitle.get(loose(al.title)) || []).filter(x => overlaps(new Set(x.a), arts)).map(x => x.id);
+                if (ids.length) out[al.id] = [...new Set(ids)];
+            });
+            return out;
+        });
+    }
+
+    // ── Cuándo escuchas: gráficos y frases (Wrapped y página del álbum) ─────
+    const SLOTS = [
+        { key: 'madrugada', name: 'madrugada', range: 'de 0 a 6 h',   from: 0,  to: 6 },
+        { key: 'manana',    name: 'mañana',    range: 'de 6 a 12 h',  from: 6,  to: 12 },
+        { key: 'tarde',     name: 'tarde',     range: 'de 12 a 21 h', from: 12, to: 21 },
+        { key: 'noche',     name: 'noche',     range: 'de 21 a 24 h', from: 21, to: 24 },
+    ];
+    const DAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+    const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+    const total = arr => arr.reduce((a, b) => a + b, 0);
+    const pct = x => Math.round(x * 100);
+    const argmax = arr => arr.reduce((best, v, i) => v > arr[best] ? i : best, 0);
+
+    // Parte de las escuchas en cada franja (y el finde): { madrugada: 0.04, …, finde: 0.2 }
+    function shares(d) {
+        const h = total(d.hours) || 1, w = total(d.weekDays) || 1;
+        const out = {};
+        SLOTS.forEach(s => { out[s.key] = total(d.hours.slice(s.from, s.to)) / h; });
+        out.finde = (d.weekDays[5] + d.weekDays[6]) / w;
+        return out;
+    }
+
+    function barsHtml(values, labels, title, cls) {
+        const max = Math.max(1, ...values), peak = argmax(values);
+        return `<div class="when-bars ${cls}" role="img" aria-label="${esc(title)}">${values.map((v, i) => `
+            <div class="when-col" title="${esc(labels.tip(i))}: ${v.toLocaleString('es-ES')} escucha${v !== 1 ? 's' : ''}">
+                <div class="when-bar${i === peak && v > 0 ? ' peak' : ''}" style="height:${Math.max(v ? 4 : 0, Math.round(v / max * 100))}%"></div>
+                <span class="when-label">${labels.show(i)}</span>
+            </div>`).join('')}</div>`;
+    }
+
+    // Dos gráficos: por hora (0-23) y por día de la semana
+    function chartsHtml(d) {
+        return `
+            <div class="when-charts">
+                <div class="when-chart when-chart-hours">
+                    <div class="when-chart-title">Por hora</div>
+                    ${barsHtml(d.hours, { tip: i => `De ${i} a ${i + 1} h`, show: i => i % 6 === 0 ? `${i} h` : '' }, 'Escuchas por hora del día', 'hours')}
+                </div>
+                <div class="when-chart when-chart-days">
+                    <div class="when-chart-title">Por día</div>
+                    ${barsHtml(d.weekDays, { tip: i => DAYS[i][0].toUpperCase() + DAYS[i].slice(1), show: i => DAY_LETTERS[i] }, 'Escuchas por día de la semana', 'days')}
+                </div>
+            </div>`;
+    }
+
+    // Reparto por franjas: "Madrugada 4 % · Mañana 31 % …"
+    function slotsHtml(d) {
+        const s = shares(d);
+        return `<div class="when-slots">${SLOTS.map(x => `
+            <div class="when-slot"><span class="when-slot-name">${x.name[0].toUpperCase() + x.name.slice(1)}</span><strong>${pct(s[x.key])}&nbsp;%</strong><span class="when-slot-range">${x.range}</span></div>`).join('')}</div>`;
+    }
+
+    // Tu reparto general: "Tu hora punta son las 10 h y tu día, el martes."
+    function generalPhrase(d) {
+        if (!total(d.hours)) return '';
+        const h = argmax(d.hours), day = argmax(d.weekDays);
+        return `Tu hora punta son las <strong>${h} h</strong> y tu día con más música, el <strong>${DAYS[day]}</strong>.`;
+    }
+
+    // Frase de un álbum comparado con el resto de tu música (base), o '' si hay pocas escuchas
+    function albumPhrase(d, base) {
+        if (!d || d.count < 10) return '';
+        const a = shares(d), g = base && total(base.hours) ? shares(base) : null;
+        let text;
+        // La franja que más se sale de lo normal: más puntos por encima de tu reparto general
+        // (con solo la proporción, la madrugada ganaría siempre porque en general casi no suena)
+        const best = SLOTS.map(s => ({ s, share: a[s.key], lift: g && g[s.key] ? a[s.key] / g[s.key] : 0, extra: g ? a[s.key] - g[s.key] : 0 }))
+            .filter(x => x.share >= 0.15 && x.lift >= 1.4).sort((x, y) => y.extra - x.extra)[0];
+        if (best) {
+            text = `Es tu álbum de <strong>${best.s.name}</strong>: el ${pct(best.share)}&nbsp;% de sus escuchas son ${best.s.range}` +
+                   ` (en tu música en general, el ${pct(g[best.s.key])}&nbsp;%).`;
+        } else {
+            text = `Lo escuchas a cualquier hora, como el resto de tu música. Su hora punta: las <strong>${argmax(d.hours)} h</strong>.`;
+        }
+        if (g && g.finde && a.finde / g.finde >= 1.4 && a.finde >= 0.3) text += ` Y suena sobre todo el <strong>finde</strong> (${pct(a.finde)}&nbsp;%).`;
+        else if (total(d.weekDays) >= 10) text += ` Su día: el <strong>${DAYS[argmax(d.weekDays)]}</strong>.`;
+        return text;
+    }
+
+    // Tu álbum de cada momento. list: [{ album, d }] (d de albumDates), base: tu reparto general.
+    // Para cada franja (y el finde), el álbum que más se sale de lo normal en ella; sin repetir álbum.
+    function moments(list, base) {
+        if (!base) return [];
+        const g = shares(base);
+        const slots = [...SLOTS.map(s => ({ key: s.key, title: `De ${s.name}`, range: s.range })),
+                       { key: 'finde', title: 'El finde', range: 'sábado y domingo' }];
+        const cands = [];
+        list.filter(x => x.d && x.d.count >= 10).forEach(x => {
+            const a = shares(x.d);
+            slots.forEach(s => {
+                const n = s.key === 'finde' ? x.d.weekDays[5] + x.d.weekDays[6]
+                        : total(x.d.hours.slice(SLOTS.find(t => t.key === s.key).from, SLOTS.find(t => t.key === s.key).to));
+                if (n < 3 || a[s.key] < 0.1 || !g[s.key]) return;
+                cands.push({ slot: s, album: x.album, share: a[s.key], base: g[s.key], lift: a[s.key] / g[s.key], extra: a[s.key] - g[s.key] });
+            });
+        });
+        cands.sort((p, q2) => q2.extra - p.extra);      // más puntos por encima de lo normal primero
+        const usedA = new Set(), usedS = new Set(), out = [];
+        cands.forEach(c => {
+            if (c.lift < 1.15 || usedA.has(c.album.id) || usedS.has(c.slot.key)) return;
+            usedA.add(c.album.id); usedS.add(c.slot.key); out.push(c);
+        });
+        return slots.map(s => out.find(c => c.slot.key === s.key)).filter(Boolean);
     }
 
     // Reproducciones de tus álbumes en el periodo, contadas igual que en la sincronización
@@ -418,7 +571,11 @@
         });
     }
 
-    window.statsfmSync = { run, changeUser, isRunning: () => running, period: { totals, dates, albumPlays } };
+    window.statsfmSync = {
+        run, changeUser, isRunning: () => running,
+        period: { totals, dates, albumPlays, albumDates, albumIds },
+        when: { chartsHtml, slotsHtml, generalPhrase, albumPhrase, moments, shares },
+    };
     // Para pruebas
     window._statsfm = { trackKey, artistsOf, indexTracks, matchAlbums, applyToAlbums, artistsSummary, unreviewedSummary };
 })();

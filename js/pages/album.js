@@ -8,6 +8,37 @@ let creditsTarget = null;
 let creditsEditMode = false; // false = vista lectura, true = edición
 let trackSortMode = 'default'; // 'default' | 'desc' | 'asc'
 
+// ── CUÁNDO LO ESCUCHAS (stats.fm: escuchas por hora y por día) ─────────────
+// Se pide una vez al abrir el álbum y se guarda aquí, porque la página se repinta al editar.
+const albumWhen = { state: 'idle', html: '' };
+
+async function loadAlbumWhen() {
+    if (albumWhen.state !== 'idle' || !currentAlbum || !setting('statsfm.user', '') || !window.brStatsfm) return;
+    albumWhen.state = 'loading';
+    try {
+        const sync = await window.brStatsfm.load();
+        const ids = (await sync.period.albumIds(null, [currentAlbum]))[currentAlbum.id];
+        if (ids) {
+            const [d, base] = await Promise.all([sync.period.albumDates(ids, null), sync.period.dates(null)]);
+            const phrase = sync.when.albumPhrase(d, base);
+            if (phrase) albumWhen.html = `
+                <div class="tracklist-section album-when" style="margin-top:32px;">
+                    <h2>Cuándo lo escuchas</h2>
+                    <p class="when-phrase">${phrase}</p>
+                    ${sync.when.chartsHtml(d)}
+                    <p class="when-source">${d.count.toLocaleString('es-ES')} escuchas según stats.fm</p>
+                </div>`;
+        }
+    } catch (err) {
+        console.warn('stats.fm (cuándo lo escuchas):', err);
+    }
+    albumWhen.state = 'done';
+    const slot = document.getElementById('album-when-slot');
+    if (slot) slot.innerHTML = albumWhen.html;
+}
+// En un navegador nuevo los ajustes llegan después: si aparece el usuario de stats.fm, se carga
+document.addEventListener('br-settings-changed', () => { if (currentAlbum) loadAlbumWhen(); });
+
 function getDisplayTracks() {
     const indexed = (currentAlbum.tracks || []).map((track, realIndex) => ({ track, realIndex }));
     if (trackSortMode === 'desc') {
@@ -393,8 +424,10 @@ function renderAlbumContent() {
             </div>
             <div id="tracks-list">${tracksHtml}</div>
         </div>
+        <div id="album-when-slot">${albumWhen.html}</div>
         ${buildRatingHistoryHtml()}
     `;
+    loadAlbumWhen();
 
     if (!isSorted) {
         document.querySelectorAll('.track-item').forEach((el, index) => addDragListeners(el, index));
@@ -798,4 +831,4 @@ function closeCoverZoom() {
     document.body.style.overflow = '';
 }
 
-loadAlbumDetails();
+loadAlbumDetails();
