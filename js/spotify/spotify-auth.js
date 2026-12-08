@@ -14,7 +14,9 @@
 const SPOTIFY_CLIENT_ID = '1360202c6e034a718948c968769baaac';
 
 // Funciona tanto en local como en GitHub Pages: usa el origen + la ruta actual.
-const SPOTIFY_REDIRECT_URI = window.location.origin + window.location.pathname;
+// Siempre .../music.html, que es lo registrado en Spotify: con direcciones limpias la página
+// se ve como /music, pero Spotify exige que el Redirect URI coincida exacto.
+const SPOTIFY_REDIRECT_URI = new URL('music.html', window.location.href).href.split(/[?#]/)[0];
 
 const SPOTIFY_SCOPES = [
     'user-top-read',

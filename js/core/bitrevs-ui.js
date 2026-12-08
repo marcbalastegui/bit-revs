@@ -292,7 +292,7 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
             else window.location.href = 'settings.html?spotify=import';
         } else if (action === 'connect') {
             // El Redirect URI de Spotify es music.html: el login tiene que empezar allí
-            if (typeof spotifyLogin === 'function' && /music\.html$/i.test(window.location.pathname)) spotifyLogin();
+            if (typeof spotifyLogin === 'function' && /\/music(\.html)?$/i.test(window.location.pathname)) spotifyLogin();
             else window.location.href = 'music.html?spotify=connect';
         } else if (action === 'disconnect') {
             const ok = typeof brConfirm === 'function'

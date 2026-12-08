@@ -34,7 +34,9 @@
         ['lists',   'lists.html',   'Listas'],
     ];
 
-    const page = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    // Con direcciones limpias (bitrevs.com/music) la página llega sin .html
+    let page = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    if (!page.endsWith('.html')) page += '.html';
     const section = page === 'media-detail.html'
         ? (new URLSearchParams(window.location.search).get('type') === 'series' ? 'series' : 'movies')
         : (SECTION_BY_PAGE[page] || '');
