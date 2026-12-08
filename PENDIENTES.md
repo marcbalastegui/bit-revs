@@ -23,11 +23,29 @@
 - Versión en los `<script>` y `<link>` (`?v=`) y publicación con GitHub Actions, para no ver archivos viejos de caché.
 - La web publicada vuelve a leer los datos (el fallo de "No se encontraron álbumes" ya no pasa).
 - README.md con la documentación del proyecto (también en el vault: `20 Proyectos/BitRevs - README`).
+- Dominio `bitrevs.com` (Cloudflare, DNS only) y Firebase Hosting, con `.git` y carpetas ocultas fuera de la publicación.
+- Publicación automática en Firebase Hosting con cada push a `main` (`firebase-hosting-merge.yml`, pone la versión del commit).
 
 ## Pendiente (sin la parte social)
 
-1. **Elegir y comprar el dominio** (propuesto `bitrevs.app`; también `.com` o `.es`). Lo compra Marc.
-2. **Activar el plan Blaze** en Firebase con alerta de presupuesto (lo hace Marc con su tarjeta).
+1. **Activar el plan Blaze** en Firebase con alerta de presupuesto (lo hace Marc con su tarjeta).
+2. **GitHub Pages**: decidir si se queda de copia o se apaga (`pages.yml` sigue publicando con cada push).
+3. **Quitar el `.html` de las direcciones** (`bitrevs.com/artist` en vez de `artist.html`). En Firebase Hosting es
+   `"cleanUrls": true` en `firebase.json`; hay que revisar los enlaces internos y el Redirect URI de Spotify
+   (`music.html`), que tiene que coincidir exacto.
+4. **La cabecera se descuadra según la página**: en la del artista, el botón "Comparar" va en la cabecera y empuja
+   el buscador. Moverlo junto al nombre del artista, como "+ Añadir" en Música, Películas y Series.
+5. **Iconos en el menú principal**: en vez de texto, icono de música, de películas, de series... y Wrapped con un icono
+   que se distinga de los demás (otro color, degradado o similar).
+6. **Inicio de sesión con código por correo**: que BitRevs envíe un código de identificación al email. Firebase trae
+   de serie el "enlace mágico" por correo; un código de 6 cifras propio necesita Cloud Functions (plan Blaze) y un
+   servicio de envío de correos.
+7. **"Sobre BitRevs"**: un apartado sobre la página y su creador (en Ajustes o en el menú del avatar).
+8. **API de stats.fm**: sacar las reproducciones por canción y sumarlas por álbum, para tener las dos cosas.
+   Motivo: en BitRevs sale un álbum con unas 100 reproducciones, pero en stats.fm una sola canción suya pasa de 130.
+   Posibles causas: el historial importado acaba en agosto de 2026 y stats.fm sigue contando hasta hoy, y stats.fm
+   junta la canción aunque esté en el single, la versión deluxe o un recopilatorio, mientras que el importador
+   cuenta por álbum. Antes de nada: probar si la API responde desde el navegador (CORS) y si el perfil es público.
 
 ## Decisiones tomadas
 
