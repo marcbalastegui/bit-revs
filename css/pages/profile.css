@@ -301,7 +301,7 @@
     width: 120px;
 }
 
-.ps-card:hover { transform: translateY(-3px); }
+/* .ps-card: al pasar el ratón, brillo en el borde (bitrevs-ui.js) en vez de subir */
 
 .ps-card.portrait { width: 108px; }
 

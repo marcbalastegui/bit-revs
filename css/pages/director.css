@@ -205,10 +205,8 @@
     cursor: pointer;
     transition: transform 0.2s, box-shadow 0.2s;
 }
-.dir-movie-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
-}
+
+/* .dir-movie-card: al pasar el ratón, brillo en el borde (bitrevs-ui.js) en vez de subir */
 .dir-movie-card img {
     width: 100%;
     aspect-ratio: 2/3;

@@ -27,7 +27,8 @@
     transition: transform 0.2s, box-shadow 0.2s; position: relative;
     animation: fadeUp 0.4s ease both;
 }
-.collection-card:hover { transform: translateY(-6px); box-shadow: 0 12px 32px rgba(0,0,0,0.1); }
+
+/* .collection-card: al pasar el ratón, brillo en el borde (bitrevs-ui.js) en vez de subir */
 @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
 
 .collection-collage { height: 200px; position: relative; overflow: hidden; }
@@ -102,7 +103,8 @@
     box-shadow: var(--shadow-subtle); position: relative;
     transition: transform 0.2s, box-shadow 0.2s; cursor: pointer;
 }
-.col-item:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+
+/* .col-item: al pasar el ratón, brillo en el borde (bitrevs-ui.js) en vez de subir */
 
 /* Format: cover-only */
 .col-item.fmt-cover img { width: 100%; display: block; }

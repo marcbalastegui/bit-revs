@@ -184,10 +184,8 @@
     transition: transform 0.2s, box-shadow 0.2s;
     overflow: hidden;
 }
-.home-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
-}
+
+/* .home-card: al pasar el ratón, brillo en el borde (bitrevs-ui.js) en vez de subir */
 
 .home-card-cover {
     width: 100%;
@@ -247,10 +245,8 @@
     padding: 20px 12px;
     text-align: center;
 }
-.home-artist-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
-}
+
+/* .home-artist-card: al pasar el ratón, brillo en el borde (bitrevs-ui.js) en vez de subir */
 
 .home-artist-avatar {
     width: 60px; height: 60px;
@@ -291,10 +287,8 @@
     align-items: center;
     padding: 14px;
 }
-.home-flashback-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
-}
+
+/* .home-flashback-card: al pasar el ratón, brillo en el borde (bitrevs-ui.js) en vez de subir */
 
 .home-flashback-cover {
     width: 56px; height: 56px;
@@ -405,7 +399,8 @@
     cursor: pointer;
     transition: transform 0.2s;
 }
-.timeline-card:hover { transform: translateY(-4px); }
+
+/* .timeline-card: al pasar el ratón, brillo en el borde (bitrevs-ui.js) en vez de subir */
 
 .timeline-card img {
     width: 100%;
@@ -450,7 +445,7 @@
     cursor: pointer; transition: transform 0.2s, border-color 0.2s;
     text-decoration: none; color: inherit; display: block;
 }
-.home-mosaic-card:hover { transform: translateY(-4px); border-color: var(--text-muted); }
+.home-mosaic-card:hover { border-color: var(--text-muted); }
 .home-mosaic {
     display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
     aspect-ratio: 1; border-radius: 9px; overflow: hidden; background: var(--bg-secondary);

@@ -426,6 +426,29 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
     });
 })();
 
+// ── BRILLO EN EL BORDE DE LAS TARJETAS ──────────────────────────────────
+// Al pasar el ratón, el borde se ilumina alrededor del puntero (en vez de que la tarjeta
+// suba). Se añade un <span class="br-glow"> a la tarjeta la primera vez y se le pasa la
+// posición del ratón con --mx / --my. Para añadir un tipo de tarjeta: GLOW_CARDS y el CSS.
+(function initCardGlow() {
+    const GLOW_CARDS = '.album-card, .stat-card[onclick], .genre-movie-card, .ps-card, .scene-card, .dir-movie-card, .genre-album-card, .collection-card, .col-item, .home-card, .home-artist-card, .home-flashback-card, .timeline-card, .home-mosaic-card';
+    document.addEventListener('pointermove', e => {
+        if (e.pointerType !== 'mouse') return;
+        const card = e.target.closest?.(GLOW_CARDS);
+        if (!card) return;
+        let glow = card.lastElementChild;
+        if (!glow || !glow.classList.contains('br-glow')) {
+            glow = document.createElement('span');
+            glow.className = 'br-glow';
+            glow.setAttribute('aria-hidden', 'true');
+            card.appendChild(glow);
+        }
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        card.style.setProperty('--my', `${e.clientY - r.top}px`);
+    }, { passive: true });
+})();
+
 // ── DESPLEGABLES (<select>) CON EL ESTILO DE LOS MENÚS DE BITREVS ─────────
 // El <select> se queda tal cual (aspecto cerrado, valor y eventos 'change' de cada
 // página no cambian); solo se sustituye la lista que se abre por una propia, igual

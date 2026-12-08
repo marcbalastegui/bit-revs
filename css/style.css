@@ -371,7 +371,8 @@ h1 { font-size: 2.8rem; font-weight: 900; margin-bottom: 30px; letter-spacing: -
     background: var(--bg-card); transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     border: 1px solid var(--border-color);
 }
-.album-card:hover { transform: translateY(-8px); box-shadow: var(--shadow-subtle); }
+
+/* .album-card: al pasar el ratón, brillo en el borde (bitrevs-ui.js) en vez de subir */
 
 .cover-container {
     width: 100%; overflow: hidden;
@@ -419,7 +420,8 @@ h1 { font-size: 2.8rem; font-weight: 900; margin-bottom: 30px; letter-spacing: -
     gap: 12px;
 }
 .album-grid.mini-grid .album-card { border-radius: 10px; overflow: hidden; }
-.album-grid.mini-grid .album-card:hover { transform: translateY(-4px); }
+
+/* .album-grid.mini-grid .album-card: al pasar el ratón, brillo en el borde (bitrevs-ui.js) en vez de subir */
 .album-grid.mini-grid .album-info,
 .album-grid.mini-grid .card-actions,
 .album-grid.mini-grid .card-fav-btn,
@@ -1073,10 +1075,8 @@ div.album-tag {
 
 /* ── WRAPPED CARDS CLICABLES ── */
 .stat-card[onclick] { transition: transform 0.2s, box-shadow 0.2s; }
-.stat-card[onclick]:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
-}
+
+/* .stat-card[onclick]: al pasar el ratón, brillo en el borde (bitrevs-ui.js) en vez de subir */
 
 /* ── SPOTIFY ── */
 .spotify-connect-btn {
@@ -1461,3 +1461,18 @@ a.chart-list-row:hover { background: var(--bg-secondary); }
     transition: background 0.15s;
 }
 .track-underrated:hover { background: rgba(29,185,84,0.22); }
+
+/* ── BRILLO EN EL BORDE DE LAS TARJETAS (sigue al ratón; lo crea bitrevs-ui.js) ── */
+.album-card, .stat-card[onclick], .genre-movie-card, .ps-card, .scene-card, .dir-movie-card, .genre-album-card, .collection-card, .col-item, .home-card, .home-artist-card, .home-flashback-card, .timeline-card, .home-mosaic-card { position: relative; }
+.br-glow {
+    position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    border-radius: inherit; padding: 1.5px;
+    background: radial-gradient(200px circle at var(--mx, 50%) var(--my, 50%), var(--glow-color), transparent 70%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0; transition: opacity 0.25s ease;
+}
+:hover > .br-glow { opacity: 1; }
+:root { --glow-color: rgba(17, 17, 19, 0.55); }
+:root[data-theme="dark"] { --glow-color: rgba(255, 255, 255, 0.9); }
