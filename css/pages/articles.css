@@ -298,3 +298,12 @@ body { overflow-x: clip; }                 /* 100vw incluye la barra de scroll: 
     .art-cover.full { height: 62vh; }
 }
 
+
+/* Autor bajo el titular */
+.art-byline { display: inline-flex; align-items: center; gap: 12px; margin-top: 22px; text-decoration: none; color: inherit; }
+.art-byline-avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.art-byline-initial { display: grid; place-items: center; background: var(--accent-red); color: #fff; font-weight: 900; font-size: 1.1rem; }
+.art-byline-text { display: flex; flex-direction: column; line-height: 1.3; }
+.art-byline-name { font-weight: 800; font-size: 0.98rem; color: var(--text-main); }
+.art-byline:hover .art-byline-name { text-decoration: underline; text-underline-offset: 3px; }
+.art-byline-meta { font-size: 0.82rem; color: var(--text-muted); font-weight: 500; }

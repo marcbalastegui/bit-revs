@@ -206,7 +206,7 @@ function blockViewHtml(b) {
 
 async function renderView() {
     editing = false;
-    await loadLibrary();
+    const [, profile] = await Promise.all([loadLibrary(), getUserProfileFromDB()]);
     const a = article;
     const root = document.getElementById('article-root');
     const draftNote = a.status !== 'published' ? '<span class="art-status draft">Borrador</span>' : '';
@@ -226,9 +226,10 @@ async function renderView() {
             </div>
             ${hasCover && !full ? `<div class="art-cover">${coverImg}</div>` : ''}
             <div class="art-head">
-                <div class="art-meta">${draftNote}<span>${when}</span><span>·</span><span>${readingMinutes(a)} min de lectura</span></div>
+                ${draftNote ? `<div class="art-meta">${draftNote}</div>` : ''}
                 <h1 class="art-title">${esc(a.title || 'Sin título')}</h1>
                 ${a.subtitle ? `<p class="art-subtitle">${esc(a.subtitle)}</p>` : ''}
+                ${bylineHtml(profile, when, readingMinutes(a))}
             </div>
             <div class="art-body">${(a.blocks || []).map(blockViewHtml).join('')}</div>
         </article>`;
@@ -237,6 +238,22 @@ async function renderView() {
         history.replaceState(null, '', `article.html?id=${a.id}&edit=1`);
         startEditing();
     });
+}
+
+// Autor: tu foto y tu nombre del perfil, con la fecha y los minutos de lectura
+function bylineHtml(profile, when, mins) {
+    const name = (profile?.userName || 'Tú').trim();
+    const avatar = profile?.avatarData
+        ? `<img class="art-byline-avatar" src="${profile.avatarData}" alt="">`
+        : `<span class="art-byline-avatar art-byline-initial">${esc(name.charAt(0).toUpperCase())}</span>`;
+    return `
+        <a class="art-byline" href="profile.html">
+            ${avatar}
+            <span class="art-byline-text">
+                <span class="art-byline-name">${esc(name)}</span>
+                <span class="art-byline-meta">${when} · ${mins} min de lectura</span>
+            </span>
+        </a>`;
 }
 
 // ── ESCRIBIR ──────────────────────────────────────────────────────────────
