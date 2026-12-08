@@ -13,7 +13,7 @@ let trackSortMode = 'default'; // 'default' | 'desc' | 'asc'
 const albumWhen = { state: 'idle', html: '' };
 
 async function loadAlbumWhen() {
-    if (albumWhen.state !== 'idle' || !currentAlbum || !setting('statsfm.user', '') || !window.brStatsfm) return;
+    if (albumWhen.state !== 'idle' || !currentAlbum || BR_VIEW_UID || !setting('statsfm.user', '') || !window.brStatsfm) return;
     albumWhen.state = 'loading';
     try {
         const sync = await window.brStatsfm.load();
@@ -65,6 +65,12 @@ function getDisplayTracks() {
 async function loadAlbumDetails() {
     const params  = new URLSearchParams(window.location.search);
     const albumId = params.get('id');
+    // album.html?id=…&u=usuario → el álbum de otra persona, en solo lectura
+    const view = await brViewAs();
+    if (view?.blocked) {
+        document.getElementById('album-detail-container').innerHTML = viewBlockedHtml(view);
+        return;
+    }
     currentAlbum = albumId ? await getAlbumByIdFromDB(albumId) : null;
     if (!currentAlbum) {
         brRenderNotFound(document.getElementById('album-detail-container'),
@@ -72,6 +78,7 @@ async function loadAlbumDetails() {
         return;
     }
     if (!currentAlbum.tracks) currentAlbum.tracks = [];
+    if (view) document.title = `BitRevs - ${currentAlbum.title} · @${view.profile.username}`;
 
     renderAlbumContent();
     initReviewModal();
@@ -169,17 +176,17 @@ function albumFactorsHtml() {
     const inputs = active.map(f => {
         const v = values[f.id];
         const removable = f.scope === 'selected'
-            ? `<button type="button" class="album-factor-remove" onclick="removeAlbumFactor('${f.id}')" title="Quitar de este álbum" aria-label="Quitar ${esc(f.name)} de este álbum"><span class="icon icon-x" aria-hidden="true"></span></button>` : '';
+            ? `<button type="button" class="album-factor-remove br-edit" onclick="removeAlbumFactor('${f.id}')" title="Quitar de este álbum" aria-label="Quitar ${esc(f.name)} de este álbum"><span class="icon icon-x" aria-hidden="true"></span></button>` : '';
         return `
             <label class="album-factor">
                 <span class="album-factor-name">${esc(f.name)} <small>${f.weight}%</small></span>
                 <input type="number" min="0" max="10" step="0.1" inputmode="decimal" placeholder="—"
-                    value="${v === null || v === undefined ? '' : esc(v)}" onchange="setAlbumFactor('${f.id}', this.value)">
+                    value="${v === null || v === undefined ? '' : esc(v)}" onchange="setAlbumFactor('${f.id}', this.value)"${BR_VIEW_UID ? ' disabled' : ''}>
                 ${removable}
             </label>`;
     }).join('');
     const addButtons = inactive.map(f =>
-        `<button type="button" class="album-factor-add" onclick="enableAlbumFactor('${f.id}')">+ ${esc(f.name)}</button>`).join('');
+        `<button type="button" class="album-factor-add br-edit" onclick="enableAlbumFactor('${f.id}')">+ ${esc(f.name)}</button>`).join('');
 
     const summary = details.factors.length
         ? `Canciones ${formatRating(details.base)} · ` + details.factors.map(f => `${esc(f.name)} ${formatRating(f.value)} (${f.weight}%)`).join(' · ') +
@@ -320,7 +327,7 @@ function creditsSVG(active) {
 }
 
 function buildTrackArtistDisplay(track) {
-    const artistLink = (name) =>
+    const artistLink = (name) => BR_VIEW_UID ? `<span style="color:var(--text-muted);font-weight:500;">${esc(name)}</span>` :
         `<a href="artist.html?name=${encodeURIComponent(name)}" style="color:var(--text-muted);text-decoration:none;font-weight:500;transition:color 0.2s;" onmouseover="this.style.color='var(--accent-red)'" onmouseout="this.style.color='var(--text-muted)'">${esc(name)}</a>`;
 
     if (!track.artist || track.artist.trim() === '') return artistLink(currentAlbum.artist);
@@ -351,11 +358,12 @@ function renderAlbumContent() {
         const badgeClass     = track.isInterlude ? 'rating-badge album-tag' : 'rating-badge';
         const trackHasReview = track.review && track.review.length > 0;
         const artistDisplay  = buildTrackArtistDisplay(track);
-        const dragHandle     = isSorted
+        const dragHandle     = BR_VIEW_UID ? '' : isSorted
             ? `<span class="drag-handle" style="opacity:0.2;cursor:default;" title="Desactiva el orden por nota para reordenar"><span class="icon icon-grip" aria-hidden="true"></span></span>`
             : `<span class="drag-handle" title="Arrastra para reordenar"><span class="icon icon-grip" aria-hidden="true"></span></span>`;
         const isPerfect   = !track.isInterlude && parseFloat(track.rating) >= 9.99;
-        const favBtnHtml  = isPerfect
+        const favBtnHtml  = isPerfect && BR_VIEW_UID ? (track.favorite ? favStarHtml(true) : '')
+            : isPerfect
             ? `<button class="track-fav-btn${track.favorite ? ' active' : ''}" onclick="toggleTrackFavorite(${realIndex})" title="${track.favorite ? 'Quitar de favoritos' : 'Marcar como favorito'}">${starSVG(!!track.favorite)}</button>`
             : '';
 
@@ -365,13 +373,13 @@ function renderAlbumContent() {
                 <div class="track-info">
                     <h4>${esc(track.title)}</h4>
                     <p>${artistDisplay}${trackPlaysHtml(track, artistDisplay)}</p>
-                    ${realIndex === underrated ? `<button type="button" class="track-underrated" onclick="editTrack(${realIndex})" title="Es la que más escuchas del álbum, pero está por debajo de la media">Tu más escuchada · ¿le subes la nota?</button>` : ''}
+                    ${realIndex === underrated && !BR_VIEW_UID ? `<button type="button" class="track-underrated" onclick="editTrack(${realIndex})" title="Es la que más escuchas del álbum, pero está por debajo de la media">Tu más escuchada · ¿le subes la nota?</button>` : ''}
                 </div>
                 <div class="track-actions">
-                    <button class="track-review-btn${trackHasReview ? ' has-review' : ''}" onclick="openReview('track', ${realIndex})" title="${trackHasReview ? 'Ver review' : 'Escribir review'}">${reviewPenSVG(trackHasReview)}</button>
+                    <button class="track-review-btn${trackHasReview ? ' has-review' : ' br-edit'}" onclick="openReview('track', ${realIndex})" title="${trackHasReview ? 'Ver review' : 'Escribir review'}">${reviewPenSVG(trackHasReview)}</button>
                     <button class="track-credits-btn track-review-btn" onclick="openCredits('track', ${realIndex})" title="Créditos">${creditsSVG(false)}</button>
-                    <button class="track-btn edit"   onclick="editTrack(${realIndex})"   title="Editar" aria-label="Editar"><span class="icon icon-pencil" aria-hidden="true"></span></button>
-                    <button class="track-btn delete" onclick="deleteTrack(${realIndex})" title="Borrar" aria-label="Borrar"><span class="icon icon-x" aria-hidden="true"></span></button>
+                    <button class="track-btn edit br-edit"   onclick="editTrack(${realIndex})"   title="Editar" aria-label="Editar"><span class="icon icon-pencil" aria-hidden="true"></span></button>
+                    <button class="track-btn delete br-edit" onclick="deleteTrack(${realIndex})" title="Borrar" aria-label="Borrar"><span class="icon icon-x" aria-hidden="true"></span></button>
                 </div>
                 ${favBtnHtml}
                 <span class="${badgeClass}" style="background-color: ${trackColor}; font-size: ${track.isInterlude ? '0.7rem' : '1rem'}">${displayRating}</span>
@@ -382,25 +390,25 @@ function renderAlbumContent() {
     let displayAlbumRating = "-";
     if (currentAlbum.tracks.length > 0) displayAlbumRating = formatRating(currentAlbum.rating);
 
-    container.innerHTML = `
+    container.innerHTML = `${viewingBarHtml()}
         <div class="album-header-banner">
             <img src="${currentAlbum.coverBase64}" alt="${esc(currentAlbum.title)}" class="detail-cover" onclick="openCoverZoom()" style="cursor:zoom-in;" title="Ver portada">
             <div class="detail-info">
                 <span class="detail-type">${typeText} • ${currentAlbum.year}</span>
                 <h1 class="detail-title">${esc(currentAlbum.title)}</h1>
                 <h2 class="detail-artist">
-                    <a href="artist.html?name=${encodeURIComponent(currentAlbum.artist)}"
+                    ${BR_VIEW_UID ? esc(currentAlbum.artist) : `<a href="artist.html?name=${encodeURIComponent(currentAlbum.artist)}"
                        style="color:inherit; text-decoration:none; transition:color 0.2s;"
                        onmouseover="this.style.color='var(--accent-red)'"
-                       onmouseout="this.style.color='inherit'">${esc(currentAlbum.artist)}</a>
+                       onmouseout="this.style.color='inherit'">${esc(currentAlbum.artist)}</a>`}
                 </h2>
                 <div style="display:flex; align-items:center; gap:12px; margin-top:auto; flex-wrap:wrap;">
                     <div class="rating-big" style="background-color: ${badgeColor};">${displayAlbumRating}</div>
-                    <button id="btn-album-favorite" class="album-fav-btn${isFav ? ' active' : ''}" onclick="toggleAlbumFavorite()">${heartSVG()}</button>
-                    <button class="album-review-btn${albumHasReview ? ' has-review' : ''}" onclick="openReview('album')">
+                    ${BR_VIEW_UID ? '' : `<button id="btn-album-favorite" class="album-fav-btn${isFav ? ' active' : ''}" onclick="toggleAlbumFavorite()">${heartSVG()}</button>`}
+                    <button class="album-review-btn${albumHasReview ? ' has-review' : ' br-edit'}" onclick="openReview('album')">
                         ${reviewPenSVG(albumHasReview)} ${albumHasReview ? 'Ver review' : 'Escribir review'}
                     </button>
-                    <button class="album-review-btn${albumHasCredits ? ' has-review' : ''}" onclick="openCredits('album')">
+                    <button class="album-review-btn${albumHasCredits ? ' has-review' : ' br-edit'}" onclick="openCredits('album')">
                         ${creditsSVG(albumHasCredits)} ${albumHasCredits ? 'Créditos' : 'Créditos'}
                     </button>
                 </div>
@@ -419,7 +427,7 @@ function renderAlbumContent() {
                         border-color:${isSorted ? 'var(--accent-red)' : 'var(--border-color)'};
                         transition:all 0.15s; white-space:nowrap;
                     ">${trackSortMode === 'default' ? 'Ordenar por nota' : trackSortMode === 'desc' ? 'Nota: alta a baja' : 'Nota: baja a alta'}</button>
-                    <button class="btn" style="background-color:var(--text-main); color:var(--bg-primary);" id="btn-add-track">+ Añadir Canción</button>
+                    <button class="btn br-edit" style="background-color:var(--text-main); color:var(--bg-primary);" id="btn-add-track">+ Añadir Canción</button>
                 </div>
             </div>
             <div id="tracks-list">${tracksHtml}</div>
@@ -429,7 +437,7 @@ function renderAlbumContent() {
     `;
     loadAlbumWhen();
 
-    if (!isSorted) {
+    if (!isSorted && !BR_VIEW_UID) {
         document.querySelectorAll('.track-item').forEach((el, index) => addDragListeners(el, index));
     }
     document.getElementById('btn-add-track').addEventListener('click', () => {
@@ -471,7 +479,7 @@ function renderCreditsModal(target, editMode) {
         // VISTA DE SOLO LECTURA
         body.innerHTML = `
             <div class="credits-view">
-                <button class="credits-edit-trigger" id="btn-credits-edit" title="Editar créditos" aria-label="Editar créditos"><span class="icon icon-pencil" aria-hidden="true"></span></button>
+                <button class="credits-edit-trigger br-edit" id="btn-credits-edit" title="Editar créditos" aria-label="Editar créditos"><span class="icon icon-pencil" aria-hidden="true"></span></button>
                 <div class="credits-view-row">
                     ${credits.produced ? `
                         <div class="credits-view-item">
@@ -584,6 +592,7 @@ function renderReviewEditor() {
         textarea.className = `review-block review-block-${block.type}`;
         textarea.placeholder = block.type === 'lyrics' ? 'Pega aquí los lyrics…' : 'Escribe tu análisis…';
         textarea.value = block.content;
+        textarea.readOnly = !!BR_VIEW_UID;          // review de otra persona: solo leer
         textarea.addEventListener('input', () => {
             reviewBlocks[i].content = textarea.value;
             textarea.style.height = 'auto';
@@ -831,4 +840,4 @@ function closeCoverZoom() {
     document.body.style.overflow = '';
 }
 
-loadAlbumDetails();
+loadAlbumDetails();

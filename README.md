@@ -75,6 +75,7 @@ Esta sección resume lo que hay que saber antes de tocar nada.
 | `media-detail.html?type=movies\|series&id=` | Detalle de película o serie. |
 | `director.html?name=`, `movie-genre.html?g=`, `country.html?country=` | Agrupaciones de películas. |
 | `collections.html` | Colecciones mixtas (álbumes, películas, series, artistas). `?id=` abre una. |
+| `friends.html` | Amigos (botón con personas en la cabecera, con el número de solicitudes): buscar por @usuario, solicitudes recibidas y enviadas, tus amigos. `?add=usuario` lo busca al entrar. |
 | `articles.html` | Artículos (diario personal): el último publicado en grande y el resto en rejilla. Pestañas Publicados / Borradores (`?tab=drafts`). |
 | `article.html` | Un artículo: `?id=` para leerlo, `&edit=1` para editarlo, `?new=1` para escribir uno. Editor por bloques (ver sección 9). |
 | `lists.html` | Listas ordenadas de álbumes o canciones (`?id=` abre una). Una lista marcada como **Top** sube sus elementos en los rankings. |
@@ -229,6 +230,8 @@ Fuera de `users/{uid}` (las pueden leer otros usuarios con sesión; ver `firesto
 | Colección | Id | Campos |
 |---|---|---|
 | `usernames` | el @usuario | `uid`, `createdAt`. Reserva el nombre: no se puede repetir |
+| `friendRequests` | `{de}_{para}` | `from`, `to`, `createdAt`. Solicitud pendiente: se borra al aceptar, rechazar o cancelar |
+| `friendships` | `{uidMenor}_{uidMayor}` | `users` (los dos uid ordenados), `since`. Solo se crea si había solicitud de la otra persona |
 | `profiles` | uid | `uid`, `username`, `displayName`, `avatarUrl` (solo si está en Storage), `bio`, `privacy` (`friends` por defecto, `private`, `public`), `updatedAt`. Se elige en Ajustes → Perfil público (`claimUsername`, transacción que libera el anterior) y se actualiza solo al guardar el perfil (`syncPublicProfile`) |
 
 **Imágenes:** se reducen en el navegador con `resizeImageToDataURL(fileOBlob, IMAGE_SIZES.x)` (`cover` 600, `photo` 500,
@@ -376,6 +379,19 @@ Todo está en `db.js`, para que todas las páginas ordenen igual.
   Un álbum es "de noche" si su parte de escuchas en esa franja es la que más supera tu reparto general (y al menos
   1,4 veces). En Wrapped: tarjeta "Cuándo escuchas" y "Tu álbum de cada momento" (de tus 15 álbumes puntuados más
   escuchados, uno por franja y otro del finde, sin repetir). En la página del álbum, "Cuándo lo escuchas".
+
+### Ver el BitRevs de otra persona (solo lectura)
+
+- `profile.html?u=usuario`, `album.html?id=…&u=usuario` y `article.html?id=…&u=usuario`. La página llama a `brViewAs()`
+  (`db.js`): si puedes verlo, `BR_VIEW_UID` hace que `userCol()` lea de su BitRevs; si no, `viewBlockedHtml()`.
+- Todo lo que escribe pasa por `assertWritable()` y falla en ese modo; lo tuyo (ajustes, cabecera, tu perfil) usa `myCol()`.
+  `body.br-readonly` oculta lo marcado con la clase `br-edit`. `viewHref(url)` conserva el `?u=` en los enlaces.
+- Se pinta con **su** paleta y su forma de puntuar: `setting()` mira antes `BR_VIEW_SETTINGS` para `display.palette`,
+  `albumRating`, `ranking` y `cards`.
+- Las reglas (`firestore.rules`, `canView`) dejan leer sus álbumes, pelis, series, artistas, directores, listas,
+  colecciones, imágenes de artículos, `userProfile/config` y `settings`, y solo los artículos publicados. Privacidad:
+  `friends` (sus amigos), `public` (cualquiera con cuenta), `private` (nadie). Películas, series, Música, Top y Wrapped
+  del amigo aún no se pueden abrir (sus tarjetas salen sin enlace).
 
 ### Artículos (`js/pages/article.js`, `js/pages/articles.js`)
 

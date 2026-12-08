@@ -1618,3 +1618,38 @@ a.chart-list-row:hover { background: var(--bg-secondary); }
     .nav-icon-link { width: 36px; height: 36px; }
     .nav-sep { margin: 0 4px; }
 }
+
+/* ── AMIGOS: botón de la cabecera, solo lectura y BitRevs cerrado ── */
+.friends-btn {
+    position: relative; width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+    border: 1px solid var(--border-color); background: var(--bg-secondary); color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center; transition: all 0.2s; text-decoration: none;
+}
+.friends-btn svg { width: 19px; height: 19px; }
+.friends-btn:hover, .friends-btn.active { color: var(--text-main); border-color: var(--text-muted); }
+.friends-badge {
+    position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+    background: var(--accent-red); color: #fff; font-size: 0.68rem; font-weight: 900; line-height: 18px; text-align: center;
+    box-shadow: 0 0 0 2px var(--bg-card);
+}
+.friends-badge[hidden] { display: none; }
+@media (max-width: 860px) { .friends-btn { width: 34px; height: 34px; } }
+
+/* Viendo el BitRevs de otra persona: fuera todo lo que edita */
+body.br-readonly .br-edit { display: none !important; }
+.br-viewing {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 0; padding: 10px 14px; border-radius: 12px;
+    background: var(--bg-secondary); font-size: 0.88rem; color: var(--text-muted);
+}
+.br-viewing a { color: var(--text-main); font-weight: 800; text-decoration: none; }
+.br-viewing img, .br-viewing .br-viewing-initial { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+.br-viewing-initial { display: grid; place-items: center; background: var(--accent-red); color: #fff; font-weight: 900; font-size: 0.8rem; }
+.br-blocked { text-align: center; padding: 80px 20px; color: var(--text-muted); }
+.br-blocked-avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; margin: 0 auto 14px; display: block; }
+.br-blocked-initial { display: grid; place-items: center; background: var(--accent-red); color: #fff; font-size: 2.2rem; font-weight: 900; }
+.br-blocked-name { font-size: 1.4rem; font-weight: 900; color: var(--text-main); margin-bottom: 6px; }
+.br-blocked p { font-size: 1.02rem; margin-bottom: 22px; }
+.br-blocked .save-btn { text-decoration: none; display: inline-block; }
+body.br-readonly .review-insert-bar, body.br-readonly .review-block-delete, body.br-readonly #btn-save-review { display: none !important; }
+body.br-readonly .album-factor input:disabled { opacity: 1; cursor: default; }
+@media (max-width: 400px) { .nav-icon-link { width: 34px; height: 34px; } .nav-icon-link .icon { width: 18px; height: 18px; } }

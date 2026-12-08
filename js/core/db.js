@@ -2,6 +2,11 @@
 
 // Lee un ajuste de js/core/settings.js; si no está cargado, devuelve el valor por defecto.
 function setting(path, fallback) {
+    // Viendo el BitRevs de un amigo: su paleta y su forma de puntuar (no su tema ni lo demás)
+    if (BR_VIEW_SETTINGS && VIEW_SETTING_KEYS.some(k => path === k || path.startsWith(k + '.'))) {
+        const v = path.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), BR_VIEW_SETTINGS);
+        if (v !== undefined) return v;
+    }
     if (window.brSettings) {
         const v = window.brSettings.get(path);
         if (v !== undefined) return v;
@@ -21,13 +26,90 @@ function waitForAuth() {
     });
 }
 
-function userCol(storeName) {
+// ── VER EL BITREVS DE OTRA PERSONA (solo lectura) ─────────────────────────
+// Las páginas que lo admiten (perfil, álbum, artículo) llaman a brViewAs(@usuario) si la dirección
+// lleva ?u=. Desde ahí userCol() lee del BitRevs de esa persona y cualquier escritura falla
+// (assertWritable). Lo tuyo (ajustes, cabecera, tu perfil) usa siempre myCol().
+let BR_VIEW_UID = null;            // uid de la persona cuyo BitRevs estás viendo, o null
+let BR_VIEW_PROFILE = null;        // su perfil público (profiles/{uid})
+let BR_VIEW_SETTINGS = null;       // sus ajustes, para pintar con su paleta y su forma de puntuar
+const VIEW_SETTING_KEYS = ['display.palette', 'albumRating', 'ranking', 'cards'];
+
+function myCol(storeName) {
     const uid = brAuth.currentUser?.uid;
     if (!uid) throw new Error('No autenticado');
     return brDB.collection('users').doc(uid).collection(storeName);
 }
 
+function userCol(storeName) {
+    const uid = BR_VIEW_UID || brAuth.currentUser?.uid;
+    if (!uid) throw new Error('No autenticado');
+    return brDB.collection('users').doc(uid).collection(storeName);
+}
+
+function assertWritable() {
+    if (BR_VIEW_UID) throw new Error('Estás viendo el BitRevs de otra persona: aquí no se puede cambiar nada.');
+}
+
+// Enlace a una página de su BitRevs conservando ?u= (o normal si es el tuyo)
+function viewHref(href) {
+    if (!BR_VIEW_PROFILE?.username) return href;
+    return href + (href.includes('?') ? '&' : '?') + 'u=' + encodeURIComponent(BR_VIEW_PROFILE.username);
+}
+
+// Si la dirección lleva ?u=usuario y no eres tú, pasa a ver su BitRevs.
+// Devuelve null (es el tuyo), { profile } o { profile, blocked: 'private' | 'friends' | 'missing' }.
+async function brViewAs(username) {
+    const u = normalizeUsername(username || new URLSearchParams(window.location.search).get('u'));
+    if (!u) return null;
+    await waitForAuth();
+    const me = brAuth.currentUser.uid;
+    const nameDoc = await brDB.collection('usernames').doc(u).get();
+    if (!nameDoc.exists) return { blocked: 'missing', profile: { username: u } };
+    const uid = nameDoc.data().uid;
+    if (uid === me) return null;
+    const profDoc = await brDB.collection('profiles').doc(uid).get();
+    const profile = profDoc.exists ? profDoc.data() : { uid, username: u };
+    const friends = await areFriends(uid);
+    if (profile.privacy === 'private' || (profile.privacy !== 'public' && !friends)) {
+        return { profile, blocked: profile.privacy === 'private' ? 'private' : 'friends', friends };
+    }
+    BR_VIEW_UID = uid;
+    BR_VIEW_PROFILE = profile;
+    document.body.classList.add('br-readonly');
+    try {
+        const s = await userCol('userProfile').doc('settings').get();
+        BR_VIEW_SETTINGS = s.exists ? s.data() : null;
+    } catch { BR_VIEW_SETTINGS = null; }
+    return { profile, friends };
+}
+
+// Aviso arriba de la página: "Estás viendo el BitRevs de @usuario"
+function viewingBarHtml() {
+    const p = BR_VIEW_PROFILE;
+    if (!p) return '';
+    const av = p.avatarUrl ? `<img src="${p.avatarUrl}" alt="">` : `<span class="br-viewing-initial">${esc((p.displayName || p.username || '?').charAt(0).toUpperCase())}</span>`;
+    return `<div class="br-viewing">${av}<span>Estás viendo el BitRevs de <a href="profile.html?u=${encodeURIComponent(p.username)}">${esc(p.displayName || '@' + p.username)}</a> · solo lectura</span></div>`;
+}
+
+// Pantalla de "no puedes verlo" para un BitRevs privado o solo para amigos
+function viewBlockedHtml(view) {
+    const p = view.profile || {};
+    const name = esc(p.displayName || p.username || '');
+    const msg = view.blocked === 'missing' ? `No existe nadie con el usuario @${esc(p.username)}.`
+        : view.blocked === 'private' ? `@${esc(p.username)} tiene su BitRevs en privado.`
+        : `El BitRevs de @${esc(p.username)} solo lo ven sus amigos.`;
+    return `
+        <div class="br-blocked">
+            ${p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" class="br-blocked-avatar">` : name ? `<div class="br-blocked-avatar br-blocked-initial">${name.charAt(0).toUpperCase()}</div>` : ''}
+            ${name && view.blocked !== 'missing' ? `<div class="br-blocked-name">${name}</div>` : ''}
+            <p>${msg}</p>
+            ${view.blocked === 'friends' ? `<a class="save-btn" href="friends.html?add=${encodeURIComponent(p.username)}">Enviar solicitud de amistad</a>` : '<a class="save-btn" href="friends.html">Ir a Amigos</a>'}
+        </div>`;
+}
+
 async function getNextId(storeName) {
+    assertWritable();
     const uid = brAuth.currentUser?.uid;
     if (!uid) throw new Error('No autenticado');
     const counterRef = brDB.collection('users').doc(uid).collection('_meta').doc('counters');
@@ -60,6 +142,7 @@ function stripUndefined(obj) {
 // ── FUNCIONES GENÉRICAS ───────────────────────────────────────────────────
 async function saveItemToDB(storeName, item) {
     await waitForAuth();
+    if (!(storeName === 'userProfile' && item.key === 'settings')) assertWritable();   // tus ajustes, siempre
     let docId;
     if (storeName === 'userProfile') {
         docId = item.key || 'config';
@@ -72,7 +155,7 @@ async function saveItemToDB(storeName, item) {
         docId = String(item.id);
     }
     await moveImagesToStorage(storeName, docId, item);
-    await userCol(storeName).doc(docId).set(stripUndefined(item));
+    await myCol(storeName).doc(docId).set(stripUndefined(item));
     return item.id;
 }
 
@@ -101,10 +184,11 @@ async function getItemByIdFromDB(storeName, id) {
 }
 
 async function deleteItemFromDB(storeName, id) {
+    assertWritable();
     try {
         await waitForAuth();
         await deleteDocImages(storeName, String(id));
-        await userCol(storeName).doc(String(id)).delete();
+        await myCol(storeName).doc(String(id)).delete();
         return true;
     } catch { return false; }
 }
@@ -173,7 +257,7 @@ async function moveImagesToStorage(storeName, docId, item) {
     const uid = brAuth.currentUser?.uid;
     if (!uid) return;
     let before = null;
-    try { const doc = await userCol(storeName).doc(docId).get(); before = doc.exists ? doc.data() : null; } catch { /* nuevo */ }
+    try { const doc = await myCol(storeName).doc(docId).get(); before = doc.exists ? doc.data() : null; } catch { /* nuevo */ }
     const folder = COVER_STORES.includes(storeName) ? 'covers' : 'images';
     const safeId = String(docId).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 60);
     const stamp  = Date.now().toString(36);
@@ -195,7 +279,7 @@ async function moveImagesToStorage(storeName, docId, item) {
 async function deleteDocImages(storeName, docId) {
     if (!IMAGE_FIELDS[storeName]) return;
     try {
-        const doc = await userCol(storeName).doc(docId).get();
+        const doc = await myCol(storeName).doc(docId).get();
         if (doc.exists) imageSlots(storeName, doc.data()).map(s => s.get()).filter(isStorageUrl).forEach(deleteStorageImage);
     } catch { /* nada */ }
 }
@@ -211,7 +295,7 @@ const deleteAlbumFromDB  = id    => deleteItemFromDB(STORE_ALBUMS, id);
 async function getUserProfileFromDB() {
     try {
         await waitForAuth();
-        const doc = await userCol('userProfile').doc('config').get();
+        const doc = await myCol('userProfile').doc('config').get();
         if (doc.exists) return doc.data();
         const user = brAuth.currentUser;
         return { key: 'config', userName: user?.email?.split('@')[0] || 'Usuario', avatarData: null, bannerData: null };
@@ -220,10 +304,20 @@ async function getUserProfileFromDB() {
     }
 }
 
+// Perfil (nombre, foto, banner, color) de quien estás viendo: el tuyo o el de tu amigo
+async function getViewedUserProfile() {
+    if (!BR_VIEW_UID) return getUserProfileFromDB();
+    try {
+        const doc = await userCol('userProfile').doc('config').get();
+        return doc.exists ? doc.data() : { key: 'config', userName: BR_VIEW_PROFILE?.displayName || BR_VIEW_PROFILE?.username || '' };
+    } catch { return { key: 'config', userName: BR_VIEW_PROFILE?.displayName || '' }; }
+}
+
 async function saveUserProfileToDB(profileData) {
+    assertWritable();
     await waitForAuth();
     await moveImagesToStorage('userProfile', 'config', profileData);
-    await userCol('userProfile').doc('config').set(stripUndefined(profileData));
+    await myCol('userProfile').doc('config').set(stripUndefined(profileData));
     await syncPublicProfile(profileData);
     return true;
 }
@@ -318,6 +412,113 @@ async function syncPublicProfile(profile) {
     } catch (err) { console.warn('Perfil público: no se pudo actualizar', err); }
 }
 
+// ── AMIGOS ────────────────────────────────────────────────────────────────
+//   friendRequests/{de}_{para}: { from, to, createdAt }   solicitud pendiente (se borra al aceptar o rechazar)
+//   friendships/{uidMenor}_{uidMayor}: { users: [a, b], since }   amistad aceptada
+// Las reglas (firestore.rules) solo dejan crear la amistad si la otra persona te había mandado solicitud,
+// y dejan leer tu BitRevs a tus amigos si tu privacidad es "Solo amigos" (o a cualquiera con cuenta si es "Público").
+const friendPairId = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`);
+const fsCol = name => brDB.collection(name);
+
+async function areFriends(uid) {
+    try {
+        const doc = await fsCol('friendships').doc(friendPairId(brAuth.currentUser.uid, uid)).get();
+        return doc.exists;
+    } catch { return false; }
+}
+
+// 'friends' | 'sent' | 'received' | 'none'
+async function friendStatus(uid) {
+    await waitForAuth();
+    const me = brAuth.currentUser.uid;
+    if (await areFriends(uid)) return 'friends';
+    try { if ((await fsCol('friendRequests').doc(`${me}_${uid}`).get()).exists) return 'sent'; } catch { /* nada */ }
+    try { if ((await fsCol('friendRequests').doc(`${uid}_${me}`).get()).exists) return 'received'; } catch { /* nada */ }
+    return 'none';
+}
+
+async function sendFriendRequest(uid) {
+    await waitForAuth();
+    const me = brAuth.currentUser.uid;
+    if (uid === me) throw new Error('No puedes enviarte una solicitud a ti.');
+    if (!(await getMyPublicProfile())) throw new Error('Elige antes tu @usuario en Ajustes → Perfil público, para que sepan quién eres.');
+    // Si esa persona ya te la había mandado, se acepta directamente
+    if ((await fsCol('friendRequests').doc(`${uid}_${me}`).get()).exists) return acceptFriendRequest(uid);
+    await fsCol('friendRequests').doc(`${me}_${uid}`).set({ from: me, to: uid, createdAt: new Date().toISOString() });
+}
+
+async function cancelFriendRequest(uid) {
+    await fsCol('friendRequests').doc(`${brAuth.currentUser.uid}_${uid}`).delete();
+}
+
+async function rejectFriendRequest(uid) {
+    await fsCol('friendRequests').doc(`${uid}_${brAuth.currentUser.uid}`).delete();
+}
+
+async function acceptFriendRequest(uid) {
+    const me = brAuth.currentUser.uid;
+    const batch = brDB.batch();
+    batch.set(fsCol('friendships').doc(friendPairId(me, uid)), { users: [me, uid].sort(), since: new Date().toISOString() });
+    batch.delete(fsCol('friendRequests').doc(`${uid}_${me}`));
+    await batch.commit();
+}
+
+async function removeFriend(uid) {
+    await fsCol('friendships').doc(friendPairId(brAuth.currentUser.uid, uid)).delete();
+}
+
+async function getProfilesByUid(uids) {
+    const docs = await Promise.all([...new Set(uids)].map(uid => fsCol('profiles').doc(uid).get().catch(() => null)));
+    const out = {};
+    docs.forEach(d => { if (d && d.exists) out[d.id] = d.data(); });
+    return out;
+}
+
+// { friends, incoming, sent }: listas de perfiles públicos (con since / createdAt)
+async function getFriendsOverview() {
+    await waitForAuth();
+    const me = brAuth.currentUser.uid;
+    const [fr, inc, out] = await Promise.all([
+        fsCol('friendships').where('users', 'array-contains', me).get(),
+        fsCol('friendRequests').where('to', '==', me).get(),
+        fsCol('friendRequests').where('from', '==', me).get(),
+    ]);
+    const friendRows = fr.docs.map(d => d.data()).map(f => ({ uid: f.users.find(u => u !== me), since: f.since }));
+    const incRows = inc.docs.map(d => d.data()).map(r => ({ uid: r.from, createdAt: r.createdAt }));
+    const outRows = out.docs.map(d => d.data()).map(r => ({ uid: r.to, createdAt: r.createdAt }));
+    const profiles = await getProfilesByUid([...friendRows, ...incRows, ...outRows].map(r => r.uid));
+    const withProfile = rows => rows.filter(r => profiles[r.uid]).map(r => ({ ...profiles[r.uid], ...r }));
+    return {
+        friends:  withProfile(friendRows).sort((a, b) => (a.username || '').localeCompare(b.username || '')),
+        incoming: withProfile(incRows).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))),
+        sent:     withProfile(outRows),
+    };
+}
+
+// Artículos publicados de quien estás viendo (filtrados en la consulta: las reglas no dejan a otros leer borradores)
+async function getPublishedArticles() {
+    try {
+        await waitForAuth();
+        const snap = await userCol('articles').where('status', '==', 'published').get();
+        return snap.docs.map(d => d.data());
+    } catch (err) { console.warn('Artículos:', err); return []; }
+}
+
+async function countIncomingRequests() {
+    await waitForAuth();
+    const snap = await fsCol('friendRequests').where('to', '==', brAuth.currentUser.uid).get();
+    return snap.size;
+}
+
+// Buscar por @usuario (empieza por…). Devuelve hasta 10 perfiles públicos, sin ti.
+async function searchProfiles(query) {
+    const q = normalizeUsername(query);
+    if (q.length < 2) return [];
+    await waitForAuth();
+    const snap = await fsCol('profiles').where('username', '>=', q).where('username', '<', q + '\uf8ff').limit(10).get();
+    return snap.docs.map(d => d.data()).filter(p => p.uid !== brAuth.currentUser.uid);
+}
+
 // ── ARTISTAS ──────────────────────────────────────────────────────────────
 async function getArtistFromDB(name) {
     try {
@@ -328,9 +529,10 @@ async function getArtistFromDB(name) {
 }
 
 async function saveArtistToDB(artistData) {
+    assertWritable();
     await waitForAuth();
     await moveImagesToStorage('artists', artistDocId(artistData.name), artistData);
-    await userCol('artists').doc(artistDocId(artistData.name)).set(artistData);
+    await myCol('artists').doc(artistDocId(artistData.name)).set(artistData);
     return true;
 }
 
@@ -873,6 +1075,38 @@ function brReportDbError(err) {
 // Si cambiaron desde otro dispositivo, se aplican del todo en la siguiente carga.
 document.addEventListener('DOMContentLoaded', () => {
     if (window.brSettings) window.brSettings.syncFromCloud().catch(() => {});
+});
+
+// ── BOTÓN DE AMIGOS EN LA CABECERA ────────────────────────────────────────
+// Letterboxd · Spotify · stats.fm · Amigos · avatar. Con un número si tienes solicitudes pendientes.
+document.addEventListener('DOMContentLoaded', () => {
+    const headerRight = document.querySelector('.header-right');
+    if (!headerRight || document.getElementById('friends-btn')) return;
+    const onFriends = /\/friends(\.html)?$/.test(window.location.pathname);
+    headerRight.insertAdjacentHTML('beforeend', `
+        <a href="friends.html" id="friends-btn" class="friends-btn${onFriends ? ' active' : ''}" title="Amigos" aria-label="Amigos">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5c.6-3.4 3.1-5.4 6.2-5.4s5.6 2 6.2 5.4"/>
+                <path d="M15.6 4.9a3.2 3.2 0 0 1 0 6.2"/><path d="M17.6 14.4c2 .6 3.3 2.3 3.6 5.1"/>
+            </svg>
+            <span class="friends-badge" hidden></span>
+        </a>`);
+    const btn = document.getElementById('friends-btn');
+    const avatarEl = headerRight.querySelector('.header-avatar');
+    const avatar = avatarEl ? (avatarEl.closest('.avatar-menu') || avatarEl) : null;
+    if (avatar && avatar.parentNode === headerRight) headerRight.insertBefore(btn, avatar);
+    const refreshBadge = async () => {
+        try {
+            const n = await countIncomingRequests();
+            const badge = btn.querySelector('.friends-badge');
+            badge.hidden = !n;
+            badge.textContent = n > 9 ? '9+' : String(n);
+            btn.title = n ? `Amigos · ${n} solicitud${n !== 1 ? 'es' : ''}` : 'Amigos';
+            btn.setAttribute('aria-label', btn.title);
+        } catch { /* sin conexión o sin reglas: sin número */ }
+    };
+    refreshBadge();
+    document.addEventListener('br-friends-changed', refreshBadge);
 });
 
 // ── AVATAR EN CABECERA ────────────────────────────────────────────────────

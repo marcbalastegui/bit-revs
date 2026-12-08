@@ -8,12 +8,37 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
 
-    // Tus datos: solo tú lees y escribes users/{tu uid}/**
-    match /users/{uid}/{document=**} {
-      allow read, write: if signedIn() && me() == uid;
+    // ¿Sois amigos? La amistad se guarda una vez, con los dos uid ordenados en el id.
+    function isFriendOf(uid) {
+      return exists(/databases/$(database)/documents/friendships/$(me() + '_' + uid))
+          || exists(/databases/$(database)/documents/friendships/$(uid + '_' + me()));
+    }
+    // ¿Puedo ver el BitRevs de uid? Público: cualquiera con cuenta. Solo amigos: sus amigos. Privado: nadie.
+    function canView(uid) {
+      let privacy = get(/databases/$(database)/documents/profiles/$(uid)).data.privacy;
+      return signedIn() && (privacy == 'public' || (privacy == 'friends' && isFriendOf(uid)));
     }
 
-    // @usuario único: un documento por nombre con el uid de su dueño.
+    // ── Tus datos: users/{uid}/** ──
+    match /users/{uid} {
+      // Todo lo tuyo: solo tú lees y escribes
+      match /{document=**} {
+        allow read, write: if signedIn() && me() == uid;
+      }
+      // Lo que pueden leer (nunca escribir) quienes ven tu BitRevs
+      match /{col}/{docId} {
+        allow read: if col in ['albums', 'movies', 'series', 'artists', 'directors', 'lists', 'collections', 'articleImages']
+                    && canView(uid);
+      }
+      match /articles/{docId} {
+        allow read: if canView(uid) && resource.data.status == 'published';   // los borradores, solo tú
+      }
+      match /userProfile/{docId} {
+        allow read: if docId in ['config', 'settings'] && canView(uid);       // nombre, banner, paleta
+      }
+    }
+
+    // ── @usuario único: un documento por nombre con el uid de su dueño ──
     // Se crea a la vez que tu perfil público (transacción) y solo si el perfil apunta a ese nombre.
     match /usernames/{name} {
       allow read: if signedIn();
@@ -25,8 +50,7 @@ service cloud.firestore {
       allow update: if false;
     }
 
-    // Perfil público: lo puede leer cualquiera con sesión (para buscarte); solo tú lo escribes,
-    // con estos campos y con un @usuario que sea tuyo.
+    // ── Perfil público: lo lee cualquiera con sesión (para buscarte); solo tú lo escribes ──
     match /profiles/{uid} {
       allow read: if signedIn();
       allow create, update: if signedIn() && me() == uid
@@ -35,6 +59,36 @@ service cloud.firestore {
         && request.resource.data.privacy in ['friends', 'private', 'public']
         && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid;
       allow delete: if signedIn() && me() == uid;
+    }
+
+    // ── Solicitudes de amistad: friendRequests/{de}_{para} ──
+    match /friendRequests/{id} {
+      allow read: if signedIn() && (resource.data.from == me() || resource.data.to == me());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['from', 'to', 'createdAt'])
+        && request.resource.data.from == me()
+        && request.resource.data.to != me()
+        && id == me() + '_' + request.resource.data.to
+        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.to));
+      allow delete: if signedIn() && (resource.data.from == me() || resource.data.to == me());
+      allow update: if false;
+    }
+
+    // ── Amistades: friendships/{uidMenor}_{uidMayor} ──
+    // Solo se crea si la otra persona te había mandado solicitud (y se borra la solicitud en el mismo lote).
+    match /friendships/{id} {
+      allow read: if signedIn() && me() in resource.data.users;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['users', 'since'])
+        && request.resource.data.users.size() == 2
+        && request.resource.data.users[0] < request.resource.data.users[1]
+        && id == request.resource.data.users[0] + '_' + request.resource.data.users[1]
+        && me() in request.resource.data.users
+        && exists(/databases/$(database)/documents/friendRequests/$(
+             (request.resource.data.users[0] == me() ? request.resource.data.users[1] : request.resource.data.users[0])
+             + '_' + me()));
+      allow delete: if signedIn() && me() in resource.data.users;
+      allow update: if false;
     }
   }
 }

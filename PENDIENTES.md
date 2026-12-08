@@ -41,6 +41,9 @@
 - **Imágenes en Cloud Storage** (Kernel, 8 dic): `saveItemToDB` sube las imágenes al guardar y deja la URL; botón
   en Ajustes → Datos para pasar las antiguas. Reglas en el repo (`firestore.rules`, `storage.rules`), se publican con
   `npx firebase-tools deploy --only firestore:rules,storage`.
+- **Amigos, paso 3 de la fase social** (Kernel, 8 dic): botón en la cabecera con solicitudes pendientes, `friends.html`
+  (buscar por @usuario, enviar, aceptar, rechazar, cancelar, quitar). Ver el perfil de un amigo y sus álbumes y
+  artículos en solo lectura, con su paleta. Reglas: `friendRequests`, `friendships` y lectura según la privacidad.
 - **@usuario y perfil público** (Kernel, 8 dic): Ajustes → Perfil público (único, minúsculas, números, punto y _),
   privacidad (solo amigos por defecto). Colecciones `usernames` y `profiles`, con sus reglas. Sale en tu perfil.
 - **Inicio: Tus artículos** (Kernel, 8 dic): los 3 últimos publicados (el último en grande). Se ordena u oculta en
@@ -86,9 +89,9 @@
 
 ## Fase social (7 pasos)
 
-1. Base: plan Blaze (Firebase Hosting con `bitrevs.com` y publicar al hacer push ya están hechos).
-2. Datos multiusuario: nombre de usuario único, portadas en Cloud Storage, carga parcial, reglas solo amigos.
-3. Amigos: buscar, solicitudes, ver su BitRevs (solo lectura).
+1. ✔ Base: Blaze, Firebase Hosting con `bitrevs.com` y publicar al hacer push.
+2. ✔ Datos multiusuario: @usuario único, imágenes en Cloud Storage, reglas en el repo. (Falta: carga parcial.)
+3. ✔ Amigos: buscar, solicitudes, ver su perfil, álbumes y artículos (solo lectura). (Falta: sus pelis, series, Música, Top y Wrapped.)
 4. Compartir álbum/review con enlace y vista previa (WhatsApp).
 5. Feed.
 6. Comparar con un amigo (notas y también criterios: paleta, factores...).

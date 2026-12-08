@@ -35,10 +35,26 @@ function getDefaultBannerGradient(accentColor) {
 
 // ── CARGA INICIAL ─────────────────────────────────────────────────────────
 
+// profile.html?u=usuario → el perfil de otra persona, en solo lectura (si puedes verlo)
+let viewing = null;
+
 async function loadProfilePage() {
-    currentProfileData = await getUserProfileFromDB();
+    viewing = await brViewAs();
+    if (viewing?.blocked) {
+        document.querySelector('main').innerHTML = viewBlockedHtml(viewing);
+        document.title = `BitRevs - @${viewing.profile?.username || ''}`;
+        return;
+    }
+    if (viewing) {
+        document.title = `BitRevs - ${viewing.profile.displayName || '@' + viewing.profile.username}`;
+        const titles = { 'section-albums': 'Mejores álbumes' };
+        Object.entries(titles).forEach(([id, text]) => { const el = document.querySelector(`#${id} .profile-section-title`); if (el) el.textContent = text; });
+    }
+    currentProfileData = viewing ? await getViewedUserProfile() : await getUserProfileFromDB();
+    if (!currentProfileData.userName && viewing) currentProfileData.userName = viewing.profile.displayName || viewing.profile.username;
     applyProfileDataToUI(currentProfileData);
     renderProfileHandle();
+    renderProfileArticles();
 
     const [allAlbums, allMovies, allSeries] = await Promise.all([
         getAllAlbumsFromDB(),
@@ -57,11 +73,61 @@ async function loadProfilePage() {
 async function renderProfileHandle() {
     const el = document.getElementById('profile-handle');
     if (!el) return;
-    const pub = await getMyPublicProfile();
     const PRIV = { friends: 'Solo amigos', private: 'Privado', public: 'Público' };
+    if (viewing) {
+        const p = viewing.profile;
+        el.innerHTML = `<span class="profile-handle-name">@${esc(p.username)}</span>`;
+        renderFriendButton();
+        return;
+    }
+    const pub = await getMyPublicProfile();
     el.innerHTML = pub?.username
         ? `<span class="profile-handle-name">@${esc(pub.username)}</span><span class="profile-handle-privacy">${PRIV[pub.privacy] || ''}</span>`
         : `<a href="settings.html#sec-public" class="profile-handle-claim">Elige tu @usuario</a>`;
+}
+
+// En el perfil de otra persona, en lugar de "Editar perfil": Amigos / Añadir / Aceptar…
+async function renderFriendButton() {
+    const p = viewing.profile;
+    const btn = document.createElement('div');
+    btn.className = 'profile-friend-actions';
+    btnEditProfile.replaceWith(btn);
+    const paint = async () => {
+        const s = await friendStatus(p.uid);
+        btn.innerHTML = s === 'friends' ? `<a class="edit-btn" href="friends.html">Amigos <span class="icon icon-check" aria-hidden="true"></span></a>`
+            : s === 'sent' ? `<span class="profile-friend-note">Solicitud enviada</span>`
+            : s === 'received' ? `<button type="button" class="save-btn" data-f="accept">Aceptar solicitud</button>`
+            : `<button type="button" class="save-btn" data-f="send">Añadir a amigos</button>`;
+    };
+    btn.addEventListener('click', async e => {
+        const b = e.target.closest('[data-f]');
+        if (!b) return;
+        b.disabled = true;
+        try {
+            if (b.dataset.f === 'send') await sendFriendRequest(p.uid);
+            if (b.dataset.f === 'accept') await acceptFriendRequest(p.uid);
+        } catch (err) { await brAlert(err.message || 'No se pudo hacer.', 'Amigos'); }
+        paint();
+    });
+    paint();
+}
+
+// Artículos publicados (los tuyos o los de quien estás viendo)
+async function renderProfileArticles() {
+    const section = document.getElementById('section-articles');
+    const box = document.getElementById('profile-articles');
+    if (!section || !box) return;
+    const list = (await getPublishedArticles())
+        .sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')));
+    if (!list.length) { section.style.display = 'none'; return; }
+    section.style.display = '';
+    const date = iso => iso ? new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    box.innerHTML = list.map(a => `
+        <a class="profile-article" href="${viewHref(`article.html?id=${a.id}`)}">
+            <div class="profile-article-cover">${a.coverThumb ? `<img src="${a.coverThumb}" alt="" loading="lazy">` : `<span>${esc((a.title || '?').charAt(0).toUpperCase())}</span>`}</div>
+            <div class="profile-article-date">${date(a.publishedAt)}</div>
+            <div class="profile-article-title">${esc(a.title || 'Sin título')}</div>
+        </a>`).join('');
 }
 
 // ── APPLY PROFILE DATA ────────────────────────────────────────────────────
@@ -162,8 +228,10 @@ function renderScrollSection(items, containerId, type) {
         return;
     }
 
+    // Viendo a otra persona: sus álbumes se abren en solo lectura; películas y series, aún no
     const getHref = (item) => {
-        if (type === 'album')  return `album.html?id=${item.id}`;
+        if (type === 'album')  return viewHref(`album.html?id=${item.id}`);
+        if (viewing) return '';
         if (type === 'movie')  return `media-detail.html?type=movies&id=${item.id}`;
         return `media-detail.html?type=series&id=${item.id}`;
     };
@@ -174,7 +242,7 @@ function renderScrollSection(items, containerId, type) {
         const href = getHref(item);
         const portrait = isPortrait ? ' portrait' : '';
 
-        return `<div class="ps-card${portrait}" onclick="window.location.href='${href}'">
+        return `<div class="ps-card${portrait}${href ? '' : ' no-link'}"${href ? ` onclick="window.location.href='${href}'"` : ''}>
             <div class="ps-card-cover${portrait}">
                 <img src="${item.coverBase64 || ''}" alt="" onerror="this.style.display='none'">
                 <div class="ps-card-badge" style="background:${badgeColor}">${formatRating(item.rating)}</div>
@@ -207,7 +275,8 @@ function renderActivity(allAlbums, allMovies, allSeries) {
 
     const labels = { album: 'Álbum', movie: 'Película', series: 'Serie' };
     const getHref = (item) => {
-        if (item._type === 'album')  return `album.html?id=${item.id}`;
+        if (item._type === 'album')  return viewHref(`album.html?id=${item.id}`);
+        if (viewing) return '';
         if (item._type === 'movie')  return `media-detail.html?type=movies&id=${item.id}`;
         return `media-detail.html?type=series&id=${item.id}`;
     };
@@ -217,7 +286,7 @@ function renderActivity(allAlbums, allMovies, allSeries) {
         const sub  = esc(item.artist || item.director || item.creator || '');
         const href = getHref(item);
 
-        return `<div class="activity-item" onclick="window.location.href='${href}'">
+        return `<div class="activity-item${href ? '' : ' no-link'}"${href ? ` onclick="window.location.href='${href}'"` : ''}>
             <img class="activity-thumb" src="${item.coverBase64 || ''}" alt="" onerror="this.style.opacity='0'">
             <div class="activity-info">
                 <div class="activity-title">${esc(item.title)}</div>

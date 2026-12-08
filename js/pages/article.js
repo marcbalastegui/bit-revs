@@ -153,9 +153,11 @@ const badge = rating => parseFloat(rating) > 0
 
 function cardHtml(ref, opts = {}) {
     const it = refItem(ref);
-    const tag = opts.link === false ? 'div' : 'a';
-    if (!it) return `<div class="art-card art-card-missing">Este elemento ya no está en tu BitRevs.</div>`;
-    const wrap = (href, inner, cls = '') => `<${tag} class="art-card ${cls}"${tag === 'a' ? ` href="${href}"` : ''}>${inner}</${tag}>`;
+    if (!it) return `<div class="art-card art-card-missing">Este elemento ya no está en ${BR_VIEW_UID ? 'su' : 'tu'} BitRevs.</div>`;
+    // Viendo el artículo de otra persona: solo sus álbumes se pueden abrir (en solo lectura)
+    const linkable = opts.link !== false && (!BR_VIEW_UID || ref.type === 'album' || ref.type === 'track');
+    const tag = linkable ? 'a' : 'div';
+    const wrap = (href, inner, cls = '') => `<${tag} class="art-card ${cls}"${tag === 'a' ? ` href="${viewHref(href)}"` : ''}>${inner}</${tag}>`;
     const info = (kind, title, sub, rating) => `
         <div class="art-card-info">
             <span class="art-card-kind">${kind}</span>
@@ -206,7 +208,7 @@ function blockViewHtml(b) {
 
 async function renderView() {
     editing = false;
-    const [, profile] = await Promise.all([loadLibrary(), getUserProfileFromDB()]);
+    const [, profile] = await Promise.all([loadLibrary(), getViewedUserProfile()]);
     const a = article;
     const root = document.getElementById('article-root');
     const draftNote = a.status !== 'published' ? '<span class="art-status draft">Borrador</span>' : '';
@@ -219,9 +221,9 @@ async function renderView() {
         <article class="art${full ? ' art-full' : ''}">
             ${full ? `<div class="art-cover full">${coverImg}</div>` : ''}
             <div class="art-topbar">
-                <a href="articles.html" class="art-back"><span class="icon icon-chevron-left" aria-hidden="true"></span> Artículos</a>
+                <a href="${BR_VIEW_PROFILE ? viewHref('profile.html') : 'articles.html'}" class="art-back"><span class="icon icon-chevron-left" aria-hidden="true"></span> ${BR_VIEW_PROFILE ? esc(BR_VIEW_PROFILE.displayName || '@' + BR_VIEW_PROFILE.username) : 'Artículos'}</a>
                 <div class="art-topbar-actions">
-                    <button type="button" class="secondary-btn" id="btn-edit"><span class="icon icon-pencil" aria-hidden="true"></span> Editar</button>
+                    <button type="button" class="secondary-btn br-edit" id="btn-edit"><span class="icon icon-pencil" aria-hidden="true"></span> Editar</button>
                 </div>
             </div>
             ${hasCover && !full ? `<div class="art-cover">${coverImg}</div>` : ''}
@@ -247,7 +249,7 @@ function bylineHtml(profile, when, mins) {
         ? `<img class="art-byline-avatar" src="${profile.avatarData}" alt="">`
         : `<span class="art-byline-avatar art-byline-initial">${esc(name.charAt(0).toUpperCase())}</span>`;
     return `
-        <a class="art-byline" href="profile.html">
+        <a class="art-byline" href="${viewHref('profile.html')}">
             ${avatar}
             <span class="art-byline-text">
                 <span class="art-byline-name">${esc(name)}</span>
@@ -749,11 +751,15 @@ window.addEventListener('beforeunload', e => {
         await startEditing();
         return;
     }
+    // article.html?id=…&u=usuario → el artículo de otra persona (solo los publicados, en solo lectura)
+    const view = await brViewAs();
+    if (view?.blocked) { document.getElementById('article-root').innerHTML = viewBlockedHtml(view); return; }
     article = await getItemByIdFromDB('articles', id);
     if (!article) {
-        brRenderNotFound(document.getElementById('article-root'), 'Este artículo no existe', 'articles.html', 'Ver tus artículos');
+        brRenderNotFound(document.getElementById('article-root'), 'Este artículo no existe',
+            view ? viewHref('profile.html') : 'articles.html', view ? 'Ver su perfil' : 'Ver tus artículos');
         return;
     }
-    if (artParams.get('edit')) await startEditing();
+    if (artParams.get('edit') && !view) await startEditing();
     else await renderView();
 })();

@@ -1,0 +1,69 @@
+/* friends.css - Amigos */
+
+.friends-page { max-width: 860px; padding-bottom: 70px; }
+.friends-hero { padding: 40px 0 22px; }
+.friends-hero h1 { font-family: 'Playfair Display', Georgia, serif; font-size: 3.2rem; font-weight: 900; letter-spacing: -1.4px; margin: 0 0 6px; }
+.friends-hero p { color: var(--text-muted); }
+
+.friends-notice {
+    padding: 14px 16px; border-radius: 14px; margin-bottom: 20px; font-size: 0.92rem; line-height: 1.5;
+    background: color-mix(in srgb, #FF9F1C 14%, transparent); border: 1px solid color-mix(in srgb, #FF9F1C 35%, transparent);
+}
+.friends-notice a { margin-left: 6px; color: var(--accent-red); font-weight: 800; }
+
+.friends-search { margin-bottom: 30px; }
+.friends-search-field {
+    display: flex; align-items: center; gap: 4px; padding: 0 16px; height: 50px; border-radius: 14px;
+    background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: var(--shadow-subtle); cursor: text;
+}
+.friends-search-field:focus-within { border-color: var(--accent-red); }
+.friends-search-field span { font-weight: 900; font-size: 1.1rem; color: var(--text-muted); }
+.friends-search-field input { flex: 1; border: none; outline: none; background: transparent; color: var(--text-main);
+    font-family: 'Inter', sans-serif; font-size: 1.05rem; font-weight: 600; }
+.friends-hint { color: var(--text-muted); font-size: 0.9rem; padding: 12px 4px; }
+
+.friends-section { margin-top: 30px; }
+.friends-section h2 { font-size: 1.3rem; font-weight: 900; letter-spacing: -0.3px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.friends-count { font-size: 0.8rem; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: var(--bg-secondary); color: var(--text-muted); }
+.friends-count:empty { display: none; }
+#sec-incoming .friends-count { background: var(--accent-red); color: #fff; }
+.friends-empty { color: var(--text-muted); font-size: 0.92rem; padding: 8px 0; }
+
+.friends-list { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.friend-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px;
+    border-radius: 14px; background: var(--bg-card); border: 1px solid var(--border-color);
+}
+.friend-who { display: flex; align-items: center; gap: 12px; min-width: 0; text-decoration: none; color: inherit; }
+.friend-avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.friend-initial { display: grid; place-items: center; background: var(--accent-red); color: #fff; font-weight: 900; }
+.friend-names { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.friend-name { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.friend-handle { font-size: 0.85rem; color: var(--text-muted); }
+.friend-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.friend-actions .save-btn, .friend-actions .secondary-btn { padding: 8px 14px; font-size: 0.85rem; text-decoration: none; }
+.friend-pending { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+
+.friends-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+.friend-card {
+    position: relative; border-radius: 18px; background: var(--bg-card); border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-subtle); transition: border-color 0.15s;
+}
+.friend-card:hover { border-color: var(--text-muted); }
+.friend-card-link { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 14px 18px; text-decoration: none; color: inherit; text-align: center; }
+.friend-card-link .friend-names { align-items: center; max-width: 100%; }
+.friend-card-avatar { width: 78px; height: 78px; border-radius: 50%; object-fit: cover; font-size: 1.8rem; }
+.friend-card-remove {
+    position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border-color);
+    background: var(--bg-card); color: var(--text-muted); cursor: pointer; display: grid; place-items: center; opacity: 0; transition: opacity 0.15s;
+}
+.friend-card:hover .friend-card-remove, .friend-card-remove:focus-visible { opacity: 1; }
+.friend-card-remove:hover { color: #c62828; border-color: #c62828; }
+@media (hover: none) { .friend-card-remove { opacity: 1; } }
+
+@media (max-width: 600px) {
+    .friends-hero h1 { font-size: 2.5rem; }
+    .friend-row { flex-wrap: wrap; }
+    .friend-actions { width: 100%; justify-content: flex-end; }
+}
+.friends-grid .friends-empty { grid-column: 1 / -1; }

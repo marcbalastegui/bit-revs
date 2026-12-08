@@ -254,11 +254,11 @@
 
         // Trae los ajustes de la nube. Devuelve true si algo cambió respecto a la caché.
         async syncFromCloud() {
-            if (typeof waitForAuth !== 'function' || typeof userCol !== 'function') return false;
+            if (typeof waitForAuth !== 'function' || typeof myCol !== 'function') return false;
             let cloud;
             try {
                 await waitForAuth();
-                const doc = await userCol('userProfile').doc('settings').get();
+                const doc = await myCol('userProfile').doc('settings').get();
                 cloud = doc.exists ? doc.data() : null;
             } catch (err) {
                 // Sin conexión o sin sesión: seguir con la caché y NO sobrescribir la nube

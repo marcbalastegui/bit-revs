@@ -429,3 +429,20 @@
 .profile-handle-privacy { font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--bg-secondary); color: var(--text-muted); }
 .profile-handle-claim { font-weight: 700; color: var(--profile-accent, var(--accent-red)); text-decoration: none; }
 .profile-handle-claim:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Perfil de otra persona */
+.profile-friend-actions { display: flex; align-items: center; gap: 8px; }
+.profile-friend-actions .edit-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.profile-friend-actions .save-btn { padding: 9px 16px; }
+.profile-friend-note { font-size: 0.85rem; font-weight: 700; color: var(--text-muted); }
+.ps-card.no-link, .activity-item.no-link { cursor: default; }
+
+/* Artículos en el perfil */
+.profile-articles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.profile-article { display: flex; flex-direction: column; text-decoration: none; color: inherit; }
+.profile-article-cover { aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--bg-secondary); display: grid; place-items: center; margin-bottom: 8px; }
+.profile-article-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; }
+.profile-article:hover .profile-article-cover img { transform: scale(1.03); }
+.profile-article-cover span { font-family: 'Playfair Display', Georgia, serif; font-size: 2.2rem; font-weight: 900; color: var(--border-color); }
+.profile-article-date { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); }
+.profile-article-title { font-family: 'Playfair Display', Georgia, serif; font-size: 1.15rem; font-weight: 900; line-height: 1.25; }

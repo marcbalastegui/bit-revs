@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BitRevs - Amigos</title>
+    <link rel="stylesheet" href="css/style.css?v=dev">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/pages/friends.css?v=dev">
+    <script src="js/core/settings.js?v=dev"></script>
+</head>
+<body>
+<header>
+    <div class="header-right">
+        <a href="profile.html" class="header-avatar" id="global-header-avatar" title="Mi Perfil">U</a>
+    </div>
+</header>
+<script src="js/core/header.js?v=dev"></script>
+
+<main class="friends-page">
+    <div class="friends-hero">
+        <h1>Amigos</h1>
+        <p>Busca a tus amigos por su @usuario y mira su BitRevs</p>
+    </div>
+
+    <div id="friends-need-username" class="friends-notice" hidden>
+        Para tener amigos necesitas un <strong>@usuario</strong>: así sabrán quién eres.
+        <a href="settings.html#sec-public">Elegir mi @usuario</a>
+    </div>
+
+    <div class="friends-search">
+        <label class="friends-search-field">
+            <span aria-hidden="true">@</span>
+            <input type="search" id="friends-search" placeholder="Buscar por @usuario" autocomplete="off" spellcheck="false" autocapitalize="none" aria-label="Buscar por @usuario">
+        </label>
+        <div id="friends-results" class="friends-list" aria-live="polite"></div>
+    </div>
+
+    <section class="friends-section" id="sec-incoming" hidden>
+        <h2>Solicitudes <span class="friends-count" id="count-incoming"></span></h2>
+        <div id="friends-incoming" class="friends-list"></div>
+    </section>
+
+    <section class="friends-section">
+        <h2>Tus amigos <span class="friends-count" id="count-friends"></span></h2>
+        <div id="friends-grid" class="friends-grid"><p class="friends-empty">Cargando…</p></div>
+    </section>
+
+    <section class="friends-section" id="sec-sent" hidden>
+        <h2>Enviadas</h2>
+        <div id="friends-sent" class="friends-list"></div>
+    </section>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="js/core/firebase-config.js?v=dev"></script>
+<script src="js/core/auth-guard.js?v=dev"></script>
+<script src="js/core/bitrevs-ui.js?v=dev"></script>
+<script src="js/core/db.js?v=dev"></script>
+<script src="js/pages/friends.js?v=dev"></script>
+</body>
+</html>
