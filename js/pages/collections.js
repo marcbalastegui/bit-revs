@@ -633,4 +633,9 @@ document.addEventListener('click', () => {
     document.querySelectorAll('.col-item-dropdown.open').forEach(d => d.classList.remove('open'));
 });
 
-initCollections().then(() => checkAddParam());
+initCollections().then(() => {
+    // ?id= abre esa colección (por ejemplo, desde la tarjeta de un artículo)
+    const wanted = allCollections.find(c => String(c.id) === new URLSearchParams(window.location.search).get('id'));
+    if (wanted) openCollection(wanted.id);
+    checkAddParam();
+});

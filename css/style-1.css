@@ -1121,8 +1121,8 @@ div.album-tag {
     cursor: pointer; color: var(--text-muted); transition: all 0.2s; flex-shrink: 0;
 }
 .statsfm-btn svg { width: 18px; height: 18px; }
-.statsfm-btn:hover, .statsfm-btn.synced { border-color: #1ED760; color: #1ED760; }
-.statsfm-btn.synced { background: rgba(30,215,96,0.08); }
+.statsfm-btn:hover, .statsfm-btn.synced { border-color: #18A24B; color: #18A24B; }
+.statsfm-btn.synced { background: rgba(24,162,75,0.10); }
 .statsfm-btn.busy svg { animation: statsfm-pulse 0.9s ease-in-out infinite; }
 @keyframes statsfm-pulse { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .statsfm-btn.busy svg { animation: none; } }
@@ -1140,7 +1140,8 @@ div.album-tag {
     display: flex; flex-direction: column; gap: 8px;
 }
 .statsfm-toast-head { display: flex; align-items: center; justify-content: space-between; }
-.statsfm-toast-title { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: #1ED760; }
+.statsfm-toast-title svg { width: 15px; height: 15px; flex-shrink: 0; }
+.statsfm-toast-title { display: inline-flex; align-items: center; gap: 7px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: #18A24B; }
 .statsfm-toast.error .statsfm-toast-title { color: var(--accent-red); }
 .statsfm-toast-close {
     width: 28px; height: 28px; border-radius: 50%; border: none; background: none; cursor: pointer;
@@ -1151,7 +1152,7 @@ div.album-tag {
 .statsfm-toast-text { font-size: 0.88rem; font-weight: 600; line-height: 1.45; }
 .statsfm-toast-bar { height: 6px; border-radius: 6px; background: var(--bg-secondary); overflow: hidden; }
 .statsfm-toast-bar[hidden] { display: none; }
-.statsfm-toast-bar > div { height: 100%; width: 0; background: #1ED760; transition: width 0.3s; }
+.statsfm-toast-bar > div { height: 100%; width: 0; background: #18A24B; transition: width 0.3s; }
 .statsfm-toast-extra:empty { display: none; }
 .statsfm-toast-extra { display: flex; flex-direction: column; gap: 8px; font-size: 0.8rem; color: var(--text-muted); }
 .statsfm-toast-extra summary { cursor: pointer; font-weight: 700; }
@@ -1326,6 +1327,7 @@ div.album-tag {
 .icon-chevron-right { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='9 5 16 12 9 19'/%3E%3C/svg%3E"); }
 .icon-chevron-left  { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='15 5 8 12 15 19'/%3E%3C/svg%3E"); }
 .icon-x           { --icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22none%22 stroke=%22black%22 stroke-width=%222.25%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22M6 6l12 12M18 6L6 18%22/%3E%3C/svg%3E"); }
+.icon-article     { --icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cg fill=%22none%22 stroke=%22black%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%224%22 y=%223%22 width=%2216%22 height=%2218%22 rx=%222.5%22/%3E%3Cpath d=%22M8 8h8M8 12h8M8 16h5%22/%3E%3C/g%3E%3C/svg%3E"); }
 .icon-pencil      { --icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22none%22 stroke=%22black%22 stroke-width=%222.25%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3zM14.5 7.5l3 3%22/%3E%3C/svg%3E"); }
 .icon-check       { --icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpolyline fill=%22none%22 stroke=%22black%22 stroke-width=%222.25%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 points=%225 12.5 10 17.5 19 7%22/%3E%3C/svg%3E"); }
 .icon-star        { --icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpolygon fill=%22none%22 stroke=%22black%22 stroke-width=%222.25%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 points=%2212 3.5 14.6 8.9 20.5 9.7 16.2 13.8 17.3 19.7 12 16.9 6.7 19.7 7.8 13.8 3.5 9.7 9.4 8.9%22/%3E%3C/svg%3E"); }
@@ -1583,3 +1585,36 @@ a.chart-list-row:hover { background: var(--bg-secondary); }
                 var(--wrapped-gradient) border-box;
 }
 @media (hover: none) { .nav-icon-link[data-tip]::after { display: none; } }
+
+/* ── CUÁNDO ESCUCHAS (stats.fm, por hora y por día): Wrapped y página del álbum ── */
+.when-phrase { font-size: 1rem; line-height: 1.55; color: var(--text-muted); margin: 6px 0 16px; max-width: 760px; }
+.when-phrase strong { color: var(--text-main); font-weight: 800; }
+.when-charts { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 28px; }
+.when-chart-title { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; }
+.when-bars { display: flex; align-items: stretch; gap: 3px; height: 120px; }
+.when-col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.when-bar { width: 100%; border-radius: 4px 4px 2px 2px; background: color-mix(in srgb, var(--accent-red) 28%, var(--bg-secondary)); transition: background 0.15s; }
+.when-bar.peak { background: var(--accent-red); }
+.when-col:hover .when-bar { background: var(--accent-red); }
+.when-label { height: 16px; margin-top: 5px; font-size: 0.68rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; overflow: visible; }
+.when-bars.days { gap: 6px; }
+.when-bars.days .when-label { text-align: center; }
+.when-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.when-slot { padding: 10px 12px; border-radius: 12px; background: var(--bg-secondary); display: flex; flex-direction: column; gap: 2px; }
+.when-slot-name { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); }
+.when-slot strong { font-size: 1.3rem; font-weight: 900; letter-spacing: -0.5px; color: var(--text-main); }
+.when-slot-range { font-size: 0.7rem; color: var(--text-muted); }
+.album-when h2 { margin-bottom: 4px; }
+.when-source { margin-top: 14px; font-size: 0.75rem; color: var(--text-muted); }
+@media (max-width: 700px) {
+    .when-charts { grid-template-columns: 1fr; gap: 18px; }
+    .when-bars { height: 96px; gap: 2px; }
+    .when-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Móvil estrecho: que quepan los 9 iconos del menú sin tener que deslizar (con Artículos ya no cabían) */
+@media (max-width: 480px) {
+    header nav { gap: 2px; }
+    .nav-icon-link { width: 36px; height: 36px; }
+    .nav-sep { margin: 0 4px; }
+}

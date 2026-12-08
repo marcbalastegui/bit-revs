@@ -74,8 +74,10 @@ Esta sección resume lo que hay que saber antes de tocar nada.
 | `series.html` | Series. |
 | `media-detail.html?type=movies\|series&id=` | Detalle de película o serie. |
 | `director.html?name=`, `movie-genre.html?g=`, `country.html?country=` | Agrupaciones de películas. |
-| `collections.html` | Colecciones mixtas (álbumes, películas, series, artistas). |
-| `lists.html` | Listas ordenadas de álbumes o canciones. Una lista marcada como **Top** sube sus elementos en los rankings. |
+| `collections.html` | Colecciones mixtas (álbumes, películas, series, artistas). `?id=` abre una. |
+| `articles.html` | Artículos (diario personal): el último publicado en grande y el resto en rejilla. Pestañas Publicados / Borradores (`?tab=drafts`). |
+| `article.html` | Un artículo: `?id=` para leerlo, `&edit=1` para editarlo, `?new=1` para escribir uno. Editor por bloques (ver sección 9). |
+| `lists.html` | Listas ordenadas de álbumes o canciones (`?id=` abre una). Una lista marcada como **Top** sube sus elementos en los rankings. |
 | `top.html` | Top 100 de canciones (y peores), con histórico diario guardado en este navegador, y pestaña "Más escuchado" (Spotify). |
 | `wrapped.html` | Resumen tipo "Wrapped". Filtros por tipo (Todo / Música / Películas / Series), año y mes, que van en la URL (`?year=2025&month=03&type=movies`). Con stats.fm (o el historial de Spotify): "Tus escuchas" (reproducciones, horas, artistas, álbumes y canciones del periodo), "Lo que dices vs lo que escuchas" (nota frente a reproducciones) y "Lo que más pones vs lo que mejor puntúas", también por año y por mes. En las barras de distribución de notas, top 3 al pasar el ratón y lista completa al hacer clic. |
 | `profile.html` | Perfil: avatar, banner, bio, filas de lo mejor. |
@@ -209,6 +211,8 @@ userCol(store)                       // referencia directa a users/{uid}/{store}
 | `series` | `id` | `title`, `year`, `rating`, `creator`, `genre`, `duration` (min/ep), `seasons`, `favSeason`, `startDate`, `endDate`, `quote`, `review`, `coverBase64` |
 | `lists` | `id` | `name`, `description`, `genre`, `itemType`, `isTop`, `items[]` (álbum: `{ id }`; canción: `{ type: 'track', albumId, trackTitle, trackRating }`) |
 | `collections` | `id` | `name`, `banner`, `items[]` (álbumes, películas, series, artistas) |
+| `articles` | `id` | `title`, `subtitle`, `status` (`draft` / `published`), `createdAt`, `updatedAt`, `publishedAt`, `coverImageId`, `coverThumb` (miniatura de 480 px para la lista), `blocks[]` |
+| `articleImages` | `id` | `articleId`, `data` (imagen a 1600 px). Cada imagen en su documento, por el límite de 1 MB |
 | `artists` | nombre del artista (con `/` → `\|`) | `name`, `photo`, `banner` |
 | `directors` | `id` | `name`, `photo` |
 | `userProfile` | `config` | `userName`, `bio`, `avatarData`, `bannerData` |
@@ -357,6 +361,19 @@ Todo está en `db.js`, para que todas las páginas ordenen igual.
   1,4 veces). En Wrapped: tarjeta "Cuándo escuchas" y "Tu álbum de cada momento" (de tus 15 álbumes puntuados más
   escuchados, uno por franja y otro del finde, sin repetir). En la página del álbum, "Cuándo lo escuchas".
 
+### Artículos (`js/pages/article.js`, `js/pages/articles.js`)
+
+- Diario personal: borradores y publicados (al publicar se guarda `publishedAt`). Menú: icono `article` tras Colecciones.
+- **Bloques** (`blocks[]`): `p { html }`, `h { text }` (subtítulo), `quote { html }`, `hr`, `image { imageId, caption }`,
+  `card { ref: { type: album | track | movie | series | list | collection, id, track? } }` y `embed { url }`
+  (YouTube con `youtube-nocookie.com`, o Spotify: track, album, playlist, artist, episode, show).
+- El texto con formato solo guarda **negrita, cursiva, enlaces http(s) y saltos de línea** (`cleanInline`, que se
+  aplica al guardar y al pintar). Pegar siempre pega texto plano.
+- Las **tarjetas** guardan solo la referencia: al leer se busca el elemento en tu biblioteca, así la nota es la de
+  ahora. Si lo borras, sale "Este elemento ya no está en tu BitRevs".
+- **Imágenes**: mientras editas van en memoria (`data`); al guardar, cada una se sube a `articleImages` y el bloque
+  se queda con su `imageId`. Las que quitas se borran al guardar; borrar el artículo borra todas.
+
 ### Letterboxd + TMDB (`js/pages/letterboxd-import.js`)
 
 - Letterboxd no tiene API pública. Se importa su exportación (Settings → Data → Export) desde Ajustes → Datos
@@ -490,6 +507,6 @@ El estado al día está en `PENDIENTES.md`. Resumen:
 
 **Ideas apuntadas**
 
-- **Artículos:** posts con titular, imágenes y tarjetas enlazadas a tus películas, álbumes y listas.
+- **Artículos públicos:** ya existen como diario personal (`articles.html`); en la fase social, que se puedan compartir y salgan en el feed.
 - **IA integrada:** preguntas sobre tus propios datos ("¿qué álbum ha cambiado más de nota?").
 - **Estilos compartibles:** paleta + factores + vista que otro usuario pueda copiar.

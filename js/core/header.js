@@ -20,6 +20,7 @@
         'movies.html': 'movies', 'country.html': 'movies', 'director.html': 'movies', 'movie-genre.html': 'movies',
         'series.html': 'series',
         'collections.html': 'collections',
+        'articles.html': 'articles', 'article.html': 'articles',
         'top.html': 'top', 'wrapped.html': 'wrapped', 'lists.html': 'lists',
     };
     // Menú principal: un icono por sección (el nombre sale al pasar el ratón).
@@ -30,6 +31,7 @@
         ['movies',      'movies.html',      'Películas',   'film'],
         ['series',      'series.html',      'Series',      'tv'],
         ['collections', 'collections.html', 'Colecciones', 'layers'],
+        ['articles',    'articles.html',    'Artículos',   'article'],
         null,
         ['top',         'top.html',         'Top',         'trophy'],
         ['lists',       'lists.html',       'Listas',      'list'],

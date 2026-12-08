@@ -33,6 +33,10 @@
 - **Cuándo escuchas** (Kernel, 8 dic): con stats.fm, escuchas por hora y por día. En Wrapped, tarjeta "Cuándo
   escuchas" (hora punta, día, reparto por franjas) y "Tu álbum de cada momento" (madrugada, mañana, tarde, noche y
   finde). En cada álbum, "Cuándo lo escuchas" con una frase ("Es tu álbum de noche: …").
+- **Wrapped** (Kernel, 8 dic): título "Wrapped" con el degradado del icono, aurora sutil con grano detrás.
+- **Artículos** (Kernel, 8 dic): diario personal con icono propio en el menú. Borradores y publicados, imagen de
+  cabecera, texto con formato, subtítulos, citas, imágenes con pie, tarjetas de BitRevs (álbum, canción, película,
+  serie, lista o colección, con tu nota al día) y vídeos de YouTube o Spotify. Listas y colecciones se abren con `?id=`.
 - Cabecera igual en todas las páginas: "Comparar" del artista va en su banner.
 - Menú principal con iconos (nombre al pasar el ratón) y Wrapped con degradado; sin el desplegable "Reviews".
 - Tarjetas: brillo en el borde que sigue al ratón en vez de subir. Comparar: las cantidades se marcan como "Más" en gris.
@@ -68,10 +72,7 @@
 
 ## Ideas para más adelante
 
-- **Artículos**: posts con titular, subtítulo e imagen de cabecera, texto con formato, imágenes dentro
-  y tarjetas enlazadas a tus películas, series, álbumes y listas (con portada y tu nota, que se actualiza
-  sola). Ej.: "El cine japonés cambió mi vida". Encaja con el feed social; también puede existir antes
-  como diario personal.
+- **Artículos en la fase social**: compartirlos con enlace y que salgan en el feed (hoy son tu diario privado).
 - **IA integrada** (fase social): preguntarle cosas como "¿qué álbum ha cambiado más de nota?".
 
 ## Fase social (7 pasos)

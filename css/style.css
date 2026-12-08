@@ -1327,6 +1327,7 @@ div.album-tag {
 .icon-chevron-right { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='9 5 16 12 9 19'/%3E%3C/svg%3E"); }
 .icon-chevron-left  { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='15 5 8 12 15 19'/%3E%3C/svg%3E"); }
 .icon-x           { --icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22none%22 stroke=%22black%22 stroke-width=%222.25%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22M6 6l12 12M18 6L6 18%22/%3E%3C/svg%3E"); }
+.icon-article     { --icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cg fill=%22none%22 stroke=%22black%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%224%22 y=%223%22 width=%2216%22 height=%2218%22 rx=%222.5%22/%3E%3Cpath d=%22M8 8h8M8 12h8M8 16h5%22/%3E%3C/g%3E%3C/svg%3E"); }
 .icon-pencil      { --icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22none%22 stroke=%22black%22 stroke-width=%222.25%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3zM14.5 7.5l3 3%22/%3E%3C/svg%3E"); }
 .icon-check       { --icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpolyline fill=%22none%22 stroke=%22black%22 stroke-width=%222.25%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 points=%225 12.5 10 17.5 19 7%22/%3E%3C/svg%3E"); }
 .icon-star        { --icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpolygon fill=%22none%22 stroke=%22black%22 stroke-width=%222.25%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 points=%2212 3.5 14.6 8.9 20.5 9.7 16.2 13.8 17.3 19.7 12 16.9 6.7 19.7 7.8 13.8 3.5 9.7 9.4 8.9%22/%3E%3C/svg%3E"); }
@@ -1609,4 +1610,11 @@ a.chart-list-row:hover { background: var(--bg-secondary); }
     .when-charts { grid-template-columns: 1fr; gap: 18px; }
     .when-bars { height: 96px; gap: 2px; }
     .when-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Móvil estrecho: que quepan los 9 iconos del menú sin tener que deslizar (con Artículos ya no cabían) */
+@media (max-width: 480px) {
+    header nav { gap: 2px; }
+    .nav-icon-link { width: 36px; height: 36px; }
+    .nav-sep { margin: 0 4px; }
 }

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BitRevs - Artículos</title>
+    <link rel="stylesheet" href="css/style.css?v=dev">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/pages/articles.css?v=dev">
+    <script src="js/core/settings.js?v=dev"></script>
+</head>
+<body>
+<header>
+    <div class="header-right">
+        <a href="profile.html" class="header-avatar" id="global-header-avatar" title="Mi Perfil">U</a>
+    </div>
+</header>
+<script src="js/core/header.js?v=dev"></script>
+
+<main class="articles-page">
+    <div class="articles-hero">
+        <div>
+            <h1>Artículos</h1>
+            <p>Tu diario: lo que escuchas, lo que ves y lo que piensas de ello</p>
+        </div>
+        <a class="save-btn articles-write" href="article.html?new=1"><span class="icon icon-pencil" aria-hidden="true"></span> Escribir</a>
+    </div>
+    <div class="articles-tabs" id="articles-tabs" role="group" aria-label="Publicados o borradores"></div>
+    <div class="articles-grid" id="articles-grid">
+        <p class="articles-loading">Cargando artículos…</p>
+    </div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="js/core/firebase-config.js?v=dev"></script>
+<script src="js/core/auth-guard.js?v=dev"></script>
+<script src="js/core/bitrevs-ui.js?v=dev"></script>
+<script src="js/core/db.js?v=dev"></script>
+<script src="js/pages/articles.js?v=dev"></script>
+</body>
+</html>

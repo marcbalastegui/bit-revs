@@ -30,7 +30,9 @@ async function initLists() {
     if (datalist) datalist.innerHTML = [...genreSet].sort().map(g => `<option value="${esc(g)}">`).join('');
 
     renderListsSidebar();
-    if (allLists.length > 0) openList(allLists[0].id);
+    // ?id= abre esa lista (por ejemplo, desde la tarjeta de un artículo)
+    const wanted = allLists.find(l => String(l.id) === new URLSearchParams(window.location.search).get('id'));
+    if (allLists.length > 0) openList((wanted || allLists[0]).id);
     else renderEmptyState();
 
     document.getElementById('btn-new-list').addEventListener('click', () => openListModal(null));
