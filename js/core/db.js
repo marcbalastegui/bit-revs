@@ -128,6 +128,9 @@ async function _brViewAs(username) {
     return { profile, friends };
 }
 
+// Enseña la página (settings.js la tapa con "Cargando…" mientras se resuelve el ?u=)
+function brViewShown() { document.documentElement.classList.remove('br-view-pending'); }
+
 // Aviso arriba de la página: "Estás viendo el BitRevs de @usuario"
 function viewingBarHtml() {
     const p = BR_VIEW_PROFILE;
@@ -1147,6 +1150,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const view = await viewReady();
     const page = pageOf(window.location.pathname);
     const main = document.querySelector('main');
+    // El perfil se enseña él solo cuando ya tiene su nombre y su foto; álbum y artículo, al siguiente paso
+    if (page !== 'profile' || !view || view.blocked) setTimeout(brViewShown, 0);
     if (!main) return;
     if (!VIEW_PAGES.includes(page)) return;
     const selfHandled = ['profile', 'album', 'article'].includes(page);

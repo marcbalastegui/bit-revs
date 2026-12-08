@@ -20,6 +20,17 @@
     if (!signedIn) window.location.replace('auth.html');
 })();
 
+// Viendo el BitRevs de un amigo (?u=): hasta saber de quién es, la página no se enseña (sale "Cargando…").
+// Si no, se vería 1 segundo tu Música con tus botones y luego se recolocaría todo. db.js lo quita
+// (brViewShown) en cuanto la página ya es la suya; por si algo falla, a los 8 s se quita solo.
+(function hideUntilViewReady() {
+    const page = ((window.location.pathname.split('/').pop() || 'index').toLowerCase()).replace(/\.html$/, '') || 'index';
+    const pages = ['profile', 'album', 'article', 'music', 'movies', 'series', 'media-detail', 'top', 'wrapped'];   // = VIEW_PAGES
+    if (!new URLSearchParams(window.location.search).get('u') || !pages.includes(page)) return;
+    document.documentElement.classList.add('br-view-pending');
+    setTimeout(() => document.documentElement.classList.remove('br-view-pending'), 8000);
+})();
+
 (function () {
     const CACHE_KEY = 'bitrevs_settings';
 

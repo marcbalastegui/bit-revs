@@ -1659,6 +1659,14 @@ a.chart-list-row:hover { background: var(--bg-secondary); }
 
 /* Viendo el BitRevs de otra persona: fuera todo lo que edita */
 body.br-readonly .br-edit { display: none !important; }
+/* Mientras se sabe de quién es la página (?u=): "Cargando…" en vez de tu página un segundo */
+html.br-view-pending main { visibility: hidden; }
+html.br-view-pending body::after {
+    content: 'Cargando…'; position: fixed; left: 50%; top: 38vh; transform: translateX(-50%);
+    color: var(--text-muted); font-weight: 700; font-size: 0.95rem; animation: brPendingPulse 1.2s ease-in-out infinite;
+}
+@keyframes brPendingPulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { html.br-view-pending body::after { animation: none; } }
 .br-viewing {
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 0; padding: 10px 14px; border-radius: 12px;
     background: var(--bg-secondary); font-size: 0.88rem; color: var(--text-muted);
