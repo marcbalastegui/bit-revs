@@ -119,4 +119,20 @@ document.addEventListener('click', async e => {
     const mine = await getMyPublicProfile();
     document.getElementById('friends-need-username').hidden = !!mine;
     await refresh();
+    renderFeed();
+    if (mine) ensureActivitySeeded();
 })();
+
+// Lo último de tus amigos: notas nuevas, cambios de nota y artículos publicados
+async function renderFeed() {
+    const sec = document.getElementById('novedades');
+    const box = document.getElementById('friends-feed');
+    try {
+        const { friends, items } = await getFriendsFeed(40);
+        if (!friends) return;
+        sec.hidden = false;
+        box.innerHTML = items.length ? items.map(feedItemHtml).join('')
+            : '<p class="friends-empty">Cuando tus amigos puntúen algo o publiquen un artículo, saldrá aquí.</p>';
+        if (location.hash === '#novedades') sec.scrollIntoView({ block: 'start' });
+    } catch (err) { console.warn('Novedades:', err); }
+}

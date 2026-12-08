@@ -308,6 +308,7 @@ async function loadHome() {
     // ── PENDIENTES DE RESEÑAR (historial de Spotify) ─────────────────────
     renderUnreviewed(albums);
     renderHomeArticles();
+    renderHomeFeed();
 
     // ── ARTISTAS MEJOR VALORADOS (SLIDER) ────────────────────────────────
     const artistStats = {};
@@ -482,6 +483,23 @@ function albumCard(item, href, extra = '') {
 
 // Álbumes muy escuchados en Spotify que aún no tienes (los guarda el importador).
 // Al añadir uno, Música abre "Nueva reseña" con el título y el artista ya puestos.
+// ── NOVEDADES DE TUS AMIGOS ───────────────────────────────────────────────
+// Las 6 últimas cosas que han puntuado o publicado. Sin amigos (o sin actividad), no sale.
+async function renderHomeFeed() {
+    ensureActivitySeeded();                          // la primera vez, apunta lo tuyo para tus amigos
+    const section = document.getElementById('section-friends-feed');
+    const box = document.getElementById('home-feed');
+    if (!section || !box) return;
+    const pref = (setting('home.sections', []) || []).find(x => x.id === 'friends-feed');
+    if (pref && pref.visible === false) return;
+    let items = [];
+    try { items = (await getFriendsFeed(6, 6)).items; } catch (err) { console.warn('Novedades:', err); }
+    if (!items.length) { section.style.display = 'none'; refreshHomeDividers(); return; }
+    box.innerHTML = items.map(feedItemHtml).join('');
+    section.style.display = '';
+    refreshHomeDividers();
+}
+
 // ── TUS ARTÍCULOS ─────────────────────────────────────────────────────────
 // El último publicado en grande y los dos anteriores al lado. Sin artículos publicados, no sale.
 async function renderHomeArticles() {

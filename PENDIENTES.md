@@ -41,6 +41,9 @@
 - **Imágenes en Cloud Storage** (Kernel, 8 dic): `saveItemToDB` sube las imágenes al guardar y deja la URL; botón
   en Ajustes → Datos para pasar las antiguas. Reglas en el repo (`firestore.rules`, `storage.rules`), se publican con
   `npx firebase-tools deploy --only firestore:rules,storage`.
+- **Feed: novedades de tus amigos** (Kernel, 8 dic): al puntuar o publicar se apunta en `users/{uid}/activity`;
+  sale en Amigos → Novedades y en Inicio. La primera vez se apuntan tus 30 últimas reviews. Hay que publicar las
+  reglas (`npx firebase-tools deploy --only firestore:rules`).
 - **Amigos, paso 3 de la fase social** (Kernel, 8 dic): botón en la cabecera con solicitudes pendientes, `friends.html`
   (buscar por @usuario, enviar, aceptar, rechazar, cancelar, quitar). Ver el perfil de un amigo y sus álbumes y
   artículos en solo lectura, con su paleta. Reglas: `friendRequests`, `friendships` y lectura según la privacidad.
@@ -84,7 +87,7 @@
 
 ## Ideas para más adelante
 
-- **Artículos en la fase social**: compartirlos con enlace y que salgan en el feed (hoy son tu diario privado).
+- **Artículos en la fase social**: compartirlos con enlace (en el feed de tus amigos ya salen al publicarlos).
 - **IA integrada** (fase social): preguntarle cosas como "¿qué álbum ha cambiado más de nota?".
 
 ## Fase social (7 pasos)
@@ -93,7 +96,7 @@
 2. ✔ Datos multiusuario: @usuario único, imágenes en Cloud Storage, reglas en el repo. (Falta: carga parcial.)
 3. ✔ Amigos: buscar, solicitudes y ver todo su BitRevs en solo lectura (perfil, Música, álbumes, Películas, Series, Top, Wrapped y artículos).
 4. Compartir álbum/review con enlace y vista previa (WhatsApp).
-5. Feed.
+5. ✔ Feed: novedades de tus amigos (Amigos e Inicio).
 6. Comparar con un amigo (notas y también criterios: paleta, factores...).
 7. Privacidad, borrar cuenta, cuota ampliada de Spotify.
 

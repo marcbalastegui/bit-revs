@@ -199,7 +199,9 @@ async function saveItemToDB(storeName, item) {
         docId = String(item.id);
     }
     await moveImagesToStorage(storeName, docId, item);
+    const prev = ACTIVITY_TYPES[storeName] ? await myCol(storeName).doc(docId).get().then(d => d.exists ? d.data() : null).catch(() => null) : null;
     await myCol(storeName).doc(docId).set(stripUndefined(item));
+    if (ACTIVITY_TYPES[storeName]) recordActivity(storeName, item, prev);   // sin esperar: el feed de tus amigos
     return item.id;
 }
 
@@ -237,6 +239,7 @@ async function deleteItemFromDB(storeName, id) {
         await waitForAuth();
         await deleteDocImages(storeName, String(id));
         await myCol(storeName).doc(String(id)).delete();
+        if (ACTIVITY_TYPES[storeName]) myCol('activity').doc(`${ACTIVITY_TYPES[storeName]}-${id}`).delete().catch(() => {});
         return true;
     } catch { return false; }
 }
@@ -1150,6 +1153,136 @@ document.addEventListener('DOMContentLoaded', async () => {
     brFixLinks(main);
     new MutationObserver(() => brFixLinks(main)).observe(main, { childList: true, subtree: true });
 });
+
+// ── ACTIVIDAD Y FEED ──────────────────────────────────────────────────────
+// Cada vez que puntúas algo nuevo, cambias una nota o publicas un artículo, se apunta en
+// users/{uid}/activity/{tipo}-{id} (uno por elemento: si vuelves a cambiarlo, sube arriba). Tus amigos lo
+// leen para su feed (las reglas usan la misma privacidad que el resto de tu BitRevs).
+//   { type: album | movie | series | article, refId, title, sub, cover (solo URLs), rating, at, isNew }
+const ACTIVITY_TYPES = { albums: 'album', movies: 'movie', series: 'series', articles: 'article' };
+const httpsOnly = v => (typeof v === 'string' && /^https:\/\//.test(v) ? v : null);
+
+function activityDocFor(storeName, item, prev) {
+    const type = ACTIVITY_TYPES[storeName];
+    if (type === 'article') {
+        if (item.status !== 'published') return null;
+        if (prev?.status === 'published') return undefined;           // ya estaba publicado: no se repite
+        return { type, refId: item.id, title: item.title || 'Sin título', sub: item.subtitle || '', cover: item.coverThumb || null, rating: null, isNew: true };
+    }
+    const rating = parseFloat(item.rating) || 0;
+    const before = parseFloat(prev?.rating) || 0;
+    if (rating <= 0 || (prev && Math.abs(rating - before) < 0.001)) return undefined;   // sin nota, o la misma
+    return {
+        type, refId: item.id, title: item.title || '', rating,
+        sub: item.artist || item.director || item.creator || '', cover: httpsOnly(item.coverBase64), isNew: before <= 0,
+    };
+}
+
+async function recordActivity(storeName, item, prev) {
+    try {
+        const doc = activityDocFor(storeName, item, prev);
+        const ref = myCol('activity').doc(`${ACTIVITY_TYPES[storeName]}-${item.id}`);
+        if (doc === null) { await ref.delete(); return; }             // artículo que vuelve a borrador
+        if (!doc) return;
+        // Puntuar un álbum canción a canción cambia su nota muchas veces: si lo puntuaste por primera
+        // vez hace menos de un día, sigue siendo "puntuó" (no "cambió la nota")
+        if (!doc.isNew) {
+            const old = await ref.get().then(d => d.exists ? d.data() : null).catch(() => null);
+            if (old?.isNew && Date.now() - new Date(old.at).getTime() < 864e5) doc.isNew = true;
+        }
+        await ref.set({ ...doc, at: new Date().toISOString() });
+    } catch (err) { console.warn('Actividad:', err); }
+}
+
+// La primera vez, apunta tus últimas 30 reviews y tus artículos publicados, para que tus amigos no
+// vean un feed vacío. Con la fecha de cada review (o de cuando lo añadiste).
+async function ensureActivitySeeded() {
+    try {
+        await waitForAuth();
+        await viewReady();
+        if (BR_VIEW_UID) return;
+        const key = `br_activity_seeded_${brAuth.currentUser.uid}`;
+        try { if (localStorage.getItem(key)) return; } catch { /* nada */ }
+        const existing = await myCol('activity').limit(1).get();
+        if (existing.empty) {
+            const dateOf = it => it.reviewDate || it.watchDate || it.endDate || (typeof it.id === 'number' && it.id > 1e12 ? new Date(it.id).toISOString() : '');
+            const items = [];
+            for (const store of ['albums', 'movies', 'series']) {
+                (await myCol(store).get()).docs.map(d => d.data())
+                    .filter(it => parseFloat(it.rating) > 0)
+                    .forEach(it => items.push({ store, it, at: dateOf(it) }));
+            }
+            const top = items.filter(x => x.at).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 30);
+            const arts = (await myCol('articles').where('status', '==', 'published').get()).docs.map(d => d.data());
+            const batch = brDB.batch();
+            top.forEach(({ store, it, at }) => {
+                const doc = activityDocFor(store, it, null);
+                if (doc) batch.set(myCol('activity').doc(`${ACTIVITY_TYPES[store]}-${it.id}`), { ...doc, at: new Date(at).toISOString() });
+            });
+            arts.forEach(a => {
+                const doc = activityDocFor('articles', a, null);
+                if (doc) batch.set(myCol('activity').doc(`article-${a.id}`), { ...doc, at: a.publishedAt || new Date().toISOString() });
+            });
+            await batch.commit();
+        }
+        try { localStorage.setItem(key, '1'); } catch { /* nada */ }
+    } catch (err) { console.warn('Actividad (primera vez):', err); }
+}
+
+// Lo último de tus amigos: hasta `perFriend` cosas de cada uno, juntas y de más nueva a más vieja
+async function getFriendsFeed(limit = 40, perFriend = 10) {
+    await waitForAuth();
+    const me = brAuth.currentUser.uid;
+    const fr = await fsCol('friendships').where('users', 'array-contains', me).get();
+    const uids = fr.docs.map(d => d.data().users.find(u => u !== me)).filter(Boolean);
+    if (!uids.length) return { friends: 0, items: [] };
+    const profiles = await getProfilesByUid(uids);
+    const lists = await Promise.all(uids.filter(uid => profiles[uid]).map(uid =>
+        brDB.collection('users').doc(uid).collection('activity').orderBy('at', 'desc').limit(perFriend).get()
+            .then(s => s.docs.map(d => ({ ...d.data(), who: profiles[uid] })))
+            .catch(() => [])));          // privado, o sin permiso: no sale
+    const items = lists.flat().sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, limit);
+    return { friends: uids.length, items };
+}
+
+// "hace 5 min", "hace 3 h", "ayer"… (para el feed; timeAgoEs es por días)
+function timeAgoShort(iso) {
+    const s = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (!isFinite(s)) return '';
+    if (s < 60) return 'ahora';
+    if (s < 3600) return `hace ${Math.floor(s / 60)} min`;
+    if (s < 86400) return `hace ${Math.floor(s / 3600)} h`;
+    if (s < 172800) return 'ayer';
+    return timeAgoEs(iso);
+}
+
+function feedItemHtml(it) {
+    const w = it.who || {};
+    const href = (it.type === 'album' ? `album.html?id=${it.refId}`
+        : it.type === 'movie' ? `media-detail.html?type=movies&id=${it.refId}`
+        : it.type === 'series' ? `media-detail.html?type=series&id=${it.refId}`
+        : `article.html?id=${it.refId}`) + `&u=${encodeURIComponent(w.username || '')}`;
+    const verb = it.type === 'article' ? 'publicó un artículo'
+        : `${it.isNew ? 'puntuó' : 'cambió la nota de'} ${it.type === 'album' ? 'un álbum' : it.type === 'movie' ? 'una película' : 'una serie'}`;
+    const av = w.avatarUrl ? `<img class="feed-avatar" src="${w.avatarUrl}" alt="">`
+        : `<span class="feed-avatar feed-initial">${esc((w.displayName || w.username || '?').charAt(0).toUpperCase())}</span>`;
+    const portrait = it.type === 'movie' || it.type === 'series';
+    return `
+        <a class="feed-item" href="${href}">
+            ${av}
+            <div class="feed-main">
+                <div class="feed-line"><strong>${esc(w.displayName || '@' + w.username)}</strong> ${verb} <span class="feed-time">· ${timeAgoShort(it.at)}</span></div>
+                <div class="feed-card">
+                    ${it.cover ? `<img class="feed-cover${portrait ? ' portrait' : it.type === 'article' ? ' wide' : ''}" src="${it.cover}" alt="" loading="lazy">` : ''}
+                    <div class="feed-card-text">
+                        <span class="feed-title">${esc(it.title)}</span>
+                        ${it.sub ? `<span class="feed-sub">${esc(it.sub)}</span>` : ''}
+                    </div>
+                    ${it.rating ? `<span class="feed-badge" style="background:${getColorByRating(it.rating)}">${formatRating(it.rating)}</span>` : ''}
+                </div>
+            </div>
+        </a>`;
+}
 
 // ── BOTÓN DE AMIGOS EN LA CABECERA ────────────────────────────────────────
 // Letterboxd · Spotify · stats.fm · Amigos · avatar. Con un número si tienes solicitudes pendientes.

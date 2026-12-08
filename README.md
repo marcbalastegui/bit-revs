@@ -225,6 +225,7 @@ userCol(store)                       // referencia directa a users/{uid}/{store}
 | `directors` | `id` | `name`, `photo` |
 | `userProfile` | `config` | `userName`, `bio`, `avatarData`, `bannerData` |
 | `userProfile` | `settings` | los ajustes (sección 7) |
+| `activity` | `{tipo}-{id}` (`album-12`, `movie-…`, `series-…`, `article-…`) | `type`, `refId`, `title`, `sub`, `cover` (solo URL `https://`), `rating`, `isNew`, `at` (ISO). Lo que ven tus amigos en su feed; ver sección 9 |
 | `_meta` | `counters` | último id usado por colección |
 
 Fuera de `users/{uid}` (las pueden leer otros usuarios con sesión; ver `firestore.rules`):
@@ -397,6 +398,21 @@ Todo está en `db.js`, para que todas las páginas ordenen igual.
   colecciones, imágenes de artículos, `userProfile/config` y `settings`, y solo los artículos publicados. Privacidad:
   `friends` (sus amigos), `public` (cualquiera con cuenta), `private` (nadie). Su Wrapped usa su usuario de stats.fm
   (`statsfm` y `spotifyHistory` también salen de sus ajustes).
+
+### Feed: novedades de tus amigos
+
+- Cada vez que guardas una nota nueva o distinta (álbum, peli o serie) o publicas un artículo, `saveItemToDB` llama a
+  `recordActivity` (sin esperar) y escribe `users/{uid}/activity/{tipo}-{id}`: un documento por elemento, así que si
+  cambias la nota otra vez sube arriba en vez de repetirse. Puntuar un álbum canción a canción cambia su nota muchas
+  veces: durante 24 h sigue saliendo como "puntuó", no "cambió la nota". Volver a borrador o borrar el elemento borra
+  su actividad.
+- `ensureActivitySeeded()` (Inicio y Amigos): la primera vez apunta tus 30 últimas reviews con su fecha y tus
+  artículos publicados, para que tus amigos no vean un feed vacío. Marca en `localStorage` (`br_activity_seeded_{uid}`).
+- `getFriendsFeed(limit, porAmigo)` lee las amistades y, de cada amigo, su `activity` ordenada por `at`; lo junta y
+  ordena. `feedItemHtml(item)` pinta cada fila (enlace con `?u=`). Se ve en Amigos → Novedades (40) y en Inicio →
+  "Novedades de tus amigos" (6, se ordena u oculta en Ajustes → Inicio; sin amigos no sale).
+- Reglas: `activity` está en la lista de colecciones que puede leer quien puede ver tu BitRevs (`canView`). Si un
+  amigo es privado, su lectura falla y simplemente no sale.
 
 ### Artículos (`js/pages/article.js`, `js/pages/articles.js`)
 

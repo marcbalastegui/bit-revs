@@ -27,7 +27,7 @@ service cloud.firestore {
       }
       // Lo que pueden leer (nunca escribir) quienes ven tu BitRevs
       match /{col}/{docId} {
-        allow read: if col in ['albums', 'movies', 'series', 'artists', 'directors', 'lists', 'collections', 'articleImages']
+        allow read: if col in ['albums', 'movies', 'series', 'artists', 'directors', 'lists', 'collections', 'articleImages', 'activity']
                     && canView(uid);
       }
       match /articles/{docId} {

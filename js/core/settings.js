@@ -29,6 +29,7 @@
 
     const HOME_SECTIONS = [
         ['recent',       'Últimas añadidas'],
+        ['friends-feed', 'Novedades de tus amigos'],
         ['best',         'Mis mejores reviews'],
         ['articles',     'Tus artículos'],
         ['timeline',     'Línea de tiempo'],
@@ -177,7 +178,12 @@
     function normalizeHome(s) {
         const known = HOME_SECTIONS.map(([id]) => id);
         const saved = (s.home.sections || []).filter(x => x && known.includes(x.id));
-        known.forEach(id => { if (!saved.some(x => x.id === id)) saved.push({ id, visible: true }); });
+        // Una sección nueva entra detrás de la que tiene antes en la lista (no al final del todo)
+        known.forEach((id, i) => {
+            if (saved.some(x => x.id === id)) return;
+            const after = saved.findIndex(x => x.id === known[i - 1]);
+            saved.splice(after + 1, 0, { id, visible: true });
+        });
         s.home.sections = saved;
         return s;
     }
