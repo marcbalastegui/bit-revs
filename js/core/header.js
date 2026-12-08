@@ -33,7 +33,7 @@
         null,
         ['top',         'top.html',         'Top',         'trophy'],
         ['lists',       'lists.html',       'Listas',      'list'],
-        ['wrapped',     'wrapped.html',     'Wrapped',     'sparkles'],
+        ['wrapped',     'wrapped.html',     'Wrapped',     'rewind'],
     ];
 
     // Con direcciones limpias (bitrevs.com/music) la página llega sin .html
