@@ -30,7 +30,8 @@
 - Menú principal con iconos (nombre al pasar el ratón) y Wrapped con degradado; sin el desplegable "Reviews".
 - Tarjetas: brillo en el borde que sigue al ratón en vez de subir. Comparar: las cantidades se marcan como "Más" en gris.
 - **"Sobre BitRevs"** (Kernel, 8 dic): `about.html` (pública, sin iniciar sesión), en el menú del avatar. Lema, qué es,
-  gratis, quién la hace y créditos (TMDB con su frase obligatoria, stats.fm, Spotify, Letterboxd, Firebase, flagcdn).
+  gratis, quién la hace y créditos con los logos oficiales (`assets/logos/`) de TMDB (con su frase obligatoria), Spotify,
+  stats.fm y Letterboxd, más Firebase y flagcdn.
 - **stats.fm** (Kernel, 8 dic): botón en la cabecera y en Ajustes → Datos para sincronizar a mano. Reproducciones de cada
   álbum = suma de sus canciones con el total de stats.fm (cuenta también el single). stats.fm manda sobre el historial
   en toda la app; fechas y años siguen saliendo del historial. También artistas y "Pendientes de reseñar".
@@ -42,9 +43,7 @@
 3. **Inicio de sesión con código por correo**: que BitRevs envíe un código de identificación al email. Firebase trae
    de serie el "enlace mágico" por correo; un código de 6 cifras propio necesita Cloud Functions (plan Blaze) y un
    servicio de envío de correos.
-4. **Logo de TMDB** para "Sobre BitRevs": descargar el oficial de themoviedb.org/about/logos-attribution y guardarlo
-   como `assets/tmdb-logo.svg` (sin él sale la palabra "TMDB" en una etiqueta). Lo pide TMDB.
-5. **Wrapped con stats.fm** (segundo paso, decidido): usar los rangos de stats.fm para que el Wrapped por año y por mes
+4. **Wrapped con stats.fm** (segundo paso, decidido): usar los rangos de stats.fm para que el Wrapped por año y por mes
    tenga datos hasta hoy (ahora "Siempre" ya usa stats.fm, pero los años salen del historial, que acaba en agosto).
 
 ## Decisiones tomadas

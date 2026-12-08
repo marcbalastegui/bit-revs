@@ -46,17 +46,26 @@
 .about-credits-intro { margin-bottom: 18px; }
 .about-credit {
     display: flex; align-items: center; gap: 22px;
-    padding: 16px 0; border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color);
+    padding: 16px 0; border-top: 1px solid var(--border-color);
 }
+.about-credit:last-of-type { border-bottom: 1px solid var(--border-color); }
 .about-credit p { font-size: 0.9rem; margin: 0; }
 .about-credit p + p { margin-top: 6px; }
-/* El logo de TMDB va más discreto que el de BitRevs (lo piden sus normas) */
-.about-tmdb-logo { flex-shrink: 0; display: inline-flex; align-items: center; }
-.about-tmdb-logo img { width: 110px; height: auto; display: block; }
-.about-tmdb-text {
-    display: inline-block; padding: 6px 12px; border-radius: 8px;
-    font-weight: 900; letter-spacing: 1px; color: #fff; background: #0d253f;
-}
+/* Logos oficiales (assets/logos), sin modificar. Todos en una columna de 130px para alinear los textos.
+   El de TMDB va más discreto que el de BitRevs (lo piden sus normas). */
+.about-tmdb-logo, .about-logo { flex: 0 0 130px; display: inline-flex; align-items: center; text-decoration: none; }
+.about-tmdb-logo img { width: 84px; height: auto; display: block; }
+.about-logo-spotify img { width: 110px; height: auto; display: block; }     /* Spotify: mínimo 70px de ancho */
+.about-logo-letterboxd img { width: 150px; max-width: none; height: auto; display: block; margin-left: -10px; }
+.about-logo-statsfm { gap: 8px; }
+.about-logo-statsfm img { width: 24px; height: 24px; display: block; }
+.about-logo-statsfm span { font-size: 1.15rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.3px; }
+.about-section .about-logo, .about-section .about-tmdb-logo { color: inherit; }
+.about-section .about-logo:hover, .about-section .about-tmdb-logo:hover { text-decoration: none; opacity: 0.85; }
+/* Letterboxd tiene versión para fondo claro y para fondo oscuro */
+.about-logo-letterboxd .logo-dark { display: none; }
+:root[data-theme="dark"] .about-logo-letterboxd .logo-light { display: none; }
+:root[data-theme="dark"] .about-logo-letterboxd .logo-dark { display: block; }
 .about-credit-list { margin: 16px 0 0 18px; display: flex; flex-direction: column; gap: 8px; }
 .about-credit-list li { font-size: 0.92rem; line-height: 1.55; color: var(--text-muted); }
 
@@ -66,5 +75,6 @@
     .about-hero { padding: 32px 0 28px; }
     .about-grid { grid-template-columns: 1fr; }
     .about-credits { padding: 20px 18px; }
-    .about-credit { flex-direction: column; align-items: flex-start; gap: 14px; }
+    .about-credit { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .about-tmdb-logo, .about-logo { flex: 0 0 auto; }
 }
