@@ -125,10 +125,16 @@ a.art-card:hover { border-color: var(--text-muted); }
 }
 
 /* ── EDITOR ── */
-.ed { padding-bottom: 120px; }
+.ed { padding-bottom: 120px; margin-top: -20px; }   /* la barra va pegada a la cabecera, sin hueco */
 .ed-bar {
     position: sticky; top: var(--header-h, 0px); z-index: 20; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;   /* justo debajo de la cabecera, que también es fija */
-    padding: 12px 0; margin-bottom: 18px; background: var(--bg-primary); border-bottom: 1px solid var(--border-color);
+    padding: 12px 0; margin-bottom: 18px; isolation: isolate;
+}
+/* El fondo de la barra ocupa todo el ancho de la ventana (como la cabecera), aunque los botones sigan
+   alineados con el texto: así no queda una caja suelta encima de la cabecera a pantalla completa */
+.ed-bar::before {
+    content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%);
+    background: var(--bg-card); border-bottom: 1px solid var(--border-color);
 }
 .ed-saved { font-size: 0.8rem; color: var(--text-muted); }
 .ed-format { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--bg-secondary); margin-left: auto; }
@@ -292,19 +298,3 @@ body { overflow-x: clip; }                 /* 100vw incluye la barra de scroll: 
     .art-cover.full { height: 62vh; }
 }
 
-/* Barra flotante de formato, encima del texto seleccionado */
-.ed-bubble {
-    position: fixed; z-index: 120; display: flex; gap: 2px; padding: 4px; border-radius: 11px;
-    background: #111113; box-shadow: 0 8px 24px rgba(0,0,0,0.3); animation: ed-bubble-in 0.12s ease-out;
-}
-:root[data-theme="dark"] .ed-bubble { background: #f1f1f3; }
-.ed-bubble[hidden] { display: none; }
-.ed-bubble button {
-    width: 34px; height: 30px; border: none; border-radius: 8px; background: transparent; cursor: pointer;
-    color: #fff; font-family: Georgia, serif; font-size: 1rem; display: grid; place-items: center;
-}
-:root[data-theme="dark"] .ed-bubble button { color: #111; }
-.ed-bubble button:hover { background: rgba(255,255,255,0.15); }
-:root[data-theme="dark"] .ed-bubble button:hover { background: rgba(0,0,0,0.1); }
-@keyframes ed-bubble-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .ed-bubble { animation: none; } }

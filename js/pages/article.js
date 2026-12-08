@@ -464,7 +464,7 @@ function bindEditor() {
         if (!e.target.closest('.ed-insert')) document.querySelectorAll('.ed-insert.open').forEach(x => x.classList.remove('open'));
     });
 
-    // Barras de formato (la de arriba y la flotante): mousedown para no perder la selección del texto
+    // Barra de formato: mousedown para no perder la selección del texto
     const onFormat = async e => {
         const btn = e.target.closest('[data-cmd]');
         if (!btn) return;
@@ -485,38 +485,9 @@ function bindEditor() {
             document.execCommand(btn.dataset.cmd);
         }
         setDirty();
-        placeBubble();
     };
     root.querySelector('.ed-format').addEventListener('mousedown', onFormat);
 
-    // Barra flotante: al seleccionar texto aparece encima de la selección con B, I y enlace,
-    // así no hace falta subir hasta la barra de arriba en un artículo largo
-    document.getElementById('ed-bubble')?.remove();
-    document.body.insertAdjacentHTML('beforeend', `
-        <div class="ed-bubble" id="ed-bubble" role="toolbar" aria-label="Formato del texto seleccionado" hidden>
-            <button type="button" data-cmd="bold" title="Negrita (Ctrl+B)" aria-label="Negrita"><strong>B</strong></button>
-            <button type="button" data-cmd="italic" title="Cursiva (Ctrl+I)" aria-label="Cursiva"><em>I</em></button>
-            <button type="button" data-cmd="link" title="Enlace" aria-label="Enlace"><span class="icon icon-link" aria-hidden="true"></span></button>
-        </div>`);
-    const bubble = document.getElementById('ed-bubble');
-    bubble.addEventListener('mousedown', onFormat);
-    function placeBubble() {
-        const sel = window.getSelection();
-        const node = sel.rangeCount ? sel.anchorNode : null;
-        const inText = (node?.nodeType === 1 ? node : node?.parentElement)?.closest('#ed-blocks [contenteditable]');
-        if (!editing || !inText || sel.isCollapsed) { bubble.hidden = true; return; }
-        const r = sel.getRangeAt(0).getBoundingClientRect();
-        if (!r.width && !r.height) { bubble.hidden = true; return; }
-        bubble.hidden = false;
-        const w = bubble.offsetWidth, h = bubble.offsetHeight;
-        const top = r.top - h - 10 < (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0) + 60
-            ? r.bottom + 10 : r.top - h - 10;            // si no cabe encima (pegado a la barra), debajo
-        bubble.style.top  = `${Math.round(top)}px`;
-        bubble.style.left = `${Math.round(Math.min(window.innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2)))}px`;
-    }
-    document.addEventListener('selectionchange', placeBubble);
-    window.addEventListener('scroll', placeBubble, { passive: true });
-    window.addEventListener('resize', placeBubble);
 
     document.getElementById('ed-file').addEventListener('change', async e => {
         const file = e.target.files[0];
