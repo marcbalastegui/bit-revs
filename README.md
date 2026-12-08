@@ -63,8 +63,8 @@ Esta sección resume lo que hay que saber antes de tocar nada.
 | Página | Para qué |
 |---|---|
 | `index.html` | Redirige a la página de inicio elegida en Ajustes (por defecto `home.html`). |
-| `auth.html` | Inicio de sesión / registro (Firebase Auth, email y contraseña). |
-| `home.html` | Inicio: muro de portadas animado, estadísticas, consejos "¿Sabías que...?", últimas añadidas, mejores reviews, línea de tiempo (una fila arrastrable), revisitar reviews antiguas (según tu última escucha en Spotify), pendientes de reseñar (lo que más escuchas y no tienes), artistas, directores, y géneros y países como tarjetas con mosaico. Secciones ordenables y ocultables. |
+| `auth.html` | Inicio de sesión / registro (Firebase Auth): email y contraseña, enlace por correo sin contraseña y contraseña olvidada. |
+| `home.html` | Inicio: muro de portadas animado, estadísticas, consejos "¿Sabías que...?", últimas añadidas, mejores reviews, tus artículos (los 3 últimos publicados; no sale si no hay), línea de tiempo (una fila arrastrable), revisitar reviews antiguas (según tu última escucha en Spotify), pendientes de reseñar (lo que más escuchas y no tienes), artistas, directores, y géneros y países como tarjetas con mosaico. Secciones ordenables y ocultables. |
 | `music.html` | Cuadrícula de álbumes, singles y EPs. Filtros, orden (también por minutos y reproducciones de Spotify), vista normal / mini. Añadir álbum, con sugerencias de Spotify. |
 | `album.html?id=` | Detalle del álbum: canciones con nota (y reproducciones de Spotify), "Cuándo lo escuchas" (stats.fm, por hora y día), estrella de favorita, interludios, reviews por canción, créditos, factores personalizados, historial de cambios de nota, la canción más escuchada infravalorada y cuántas escuchas tenía al puntuarlo. |
 | `artist.html?name=` | Página de artista: foto, banner, mejores/peores canciones y álbumes, tarjeta "En Spotify". |
@@ -99,7 +99,10 @@ Solo puede haber un menú de la cabecera abierto a la vez.
 
 - **Frontend:** HTML, CSS y JavaScript sin frameworks. Fuente **Inter** (y Playfair Display en Wrapped).
 - **Backend:** **Firebase** (SDK *compat* v9.23 desde el CDN de gstatic):
-  - **Auth:** email y contraseña.
+  - **Auth:** email y contraseña, o **enlace por correo** (`sendSignInLinkToEmail`, vuelve a `auth.html`; el correo se
+    guarda en `localStorage` `br_emailForSignIn` y, si abres el enlace en otro navegador, se pide). Necesita activar
+    "Vínculo de correo electrónico (acceso sin contraseña)" en Firebase → Authentication → Método de acceso.
+    "¿Has olvidado la contraseña?" usa `sendPasswordResetEmail`. Correos en español (`languageCode = 'es'`).
   - **Firestore:** todos los datos del usuario.
   - Proyecto `bitrevs`, plan **Spark** (gratis). La configuración pública está en `js/core/firebase-config.js`
     (la `apiKey` de Firebase web es pública por diseño; la seguridad está en las reglas de Firestore).

@@ -548,3 +548,34 @@
     .home-tip-eyebrow { padding-right: 104px; line-height: 30px; margin-top: -6px; }
     .tip-palette-row { flex-direction: column; align-items: flex-start; gap: 4px; }
 }
+
+/* ── TUS ARTÍCULOS ── */
+.home-articles { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: auto auto; gap: 16px; }
+.home-articles.single { grid-template-columns: minmax(0, 1fr); }
+.home-article {
+    display: flex; gap: 14px; text-decoration: none; color: inherit; border-radius: 16px; overflow: hidden;
+    background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: var(--shadow-subtle);
+}
+.home-article.main { grid-row: span 2; flex-direction: column; gap: 0; }
+.home-articles.single .home-article.main { flex-direction: row; }
+.home-article-cover { flex: 0 0 150px; background: var(--bg-secondary); display: grid; place-items: center; overflow: hidden; }
+.home-article.main .home-article-cover { flex: none; aspect-ratio: 16 / 7; max-height: 280px; }
+.home-articles.single .home-article.main .home-article-cover { flex: 0 0 42%; aspect-ratio: auto; height: 240px; max-height: none; }
+.home-articles.single .home-article.main .home-article-body { align-self: center; }
+.home-article-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; }
+.home-article:hover .home-article-cover img { transform: scale(1.03); }
+.home-article-cover span { font-family: 'Playfair Display', Georgia, serif; font-size: 2.4rem; font-weight: 900; color: var(--border-color); }
+.home-article-body { padding: 14px 16px 16px 0; align-self: center; min-width: 0; }
+.home-article.main .home-article-body { padding: 16px 20px 20px; align-self: stretch; }
+.home-article-date { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+.home-article-title { font-family: 'Playfair Display', Georgia, serif; font-weight: 900; font-size: 1.15rem; line-height: 1.2; color: var(--text-main); }
+.home-article.main .home-article-title { font-size: 1.7rem; letter-spacing: -0.4px; }
+.home-article-excerpt { margin-top: 8px; font-size: 0.9rem; line-height: 1.5; color: var(--text-muted);
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 760px) {
+    .home-articles, .home-articles.single { grid-template-columns: minmax(0, 1fr); }
+    .home-article.main { grid-row: auto; }
+    .home-articles.single .home-article.main { flex-direction: column; }
+    .home-articles.single .home-article.main .home-article-cover { flex: none; }
+    .home-article-cover { flex-basis: 110px; }
+}

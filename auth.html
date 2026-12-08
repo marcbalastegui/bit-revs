@@ -29,6 +29,22 @@
             <label>Contraseña</label>
             <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password">
             <button class="auth-btn" id="btn-login">Entrar</button>
+            <button type="button" class="auth-link" id="btn-forgot">¿Has olvidado la contraseña?</button>
+            <div class="auth-sep"><span>o</span></div>
+            <button type="button" class="auth-btn auth-btn-secondary" id="btn-email-link">Entrar con un enlace por correo</button>
+            <p class="auth-hint">Te mandamos un enlace al correo de arriba y entras sin contraseña.</p>
+        </div>
+
+        <!-- Enlace enviado / confirmar el correo al volver del enlace -->
+        <div class="auth-form" id="form-link">
+            <div class="auth-error" id="link-error"></div>
+            <div class="auth-info" id="link-info"></div>
+            <div id="link-confirm" hidden>
+                <label>Confirma tu correo</label>
+                <input type="email" id="link-email" placeholder="tu@correo.com" autocomplete="email">
+                <button class="auth-btn" id="btn-link-confirm">Entrar</button>
+            </div>
+            <button type="button" class="auth-link" id="btn-link-back">Volver</button>
         </div>
 
         <!-- Registro -->

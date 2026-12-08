@@ -102,7 +102,114 @@ document.getElementById('register-password2').addEventListener('keydown', e => {
     if (e.key === 'Enter') document.getElementById('btn-register').click();
 });
 
+// ── ENTRAR CON UN ENLACE POR CORREO (sin contraseña) ─────────────────────
+// Firebase manda un correo con un enlace que vuelve a esta página. El correo se guarda en este
+// navegador para no tener que escribirlo otra vez; si abres el enlace en otro dispositivo, se pide.
+// Requiere activar "Vínculo de correo electrónico (acceso sin contraseña)" en Firebase →
+// Authentication → Método de acceso → Correo electrónico/contraseña.
+const LINK_EMAIL_KEY = 'br_emailForSignIn';
+
+function showLinkPanel(html, { confirm = false } = {}) {
+    document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+    document.querySelector('.auth-tabs').hidden = true;
+    document.getElementById('form-link').classList.add('active');
+    const info = document.getElementById('link-info');
+    info.innerHTML = html || '';
+    info.style.display = html ? 'block' : 'none';
+    document.getElementById('link-confirm').hidden = !confirm;
+}
+
+document.getElementById('btn-email-link').addEventListener('click', async () => {
+    const email   = document.getElementById('login-email').value.trim();
+    const errorEl = document.getElementById('login-error');
+    const btn     = document.getElementById('btn-email-link');
+    errorEl.style.display = 'none';
+    if (!email) {
+        showError(errorEl, 'Escribe tu correo arriba y te mandamos el enlace.');
+        document.getElementById('login-email').focus();
+        return;
+    }
+    if (typeof brAuth === 'undefined') { showError(errorEl, 'Error de conexión con Firebase. Recarga la página.'); return; }
+    btn.disabled = true;
+    btn.textContent = 'Enviando...';
+    try {
+        brAuth.languageCode = 'es';
+        await brAuth.sendSignInLinkToEmail(email, {
+            url: window.location.origin + window.location.pathname,
+            handleCodeInApp: true,
+        });
+        try { localStorage.setItem(LINK_EMAIL_KEY, email); } catch { /* sin localStorage: se pedirá al volver */ }
+        showLinkPanel(`Te hemos mandado un enlace a <strong>${escHtml(email)}</strong>. Ábrelo y entrarás directamente.<br><br>` +
+                      'Si no llega en un par de minutos, mira en la carpeta de spam.');
+    } catch (err) {
+        showError(errorEl, getAuthErrorMsg(err.code));
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Entrar con un enlace por correo';
+    }
+});
+
+async function finishEmailLink(email) {
+    const errorEl = document.getElementById('link-error');
+    errorEl.style.display = 'none';
+    try {
+        await brAuth.signInWithEmailLink(email, window.location.href);
+        try { localStorage.removeItem(LINK_EMAIL_KEY); } catch { /* nada */ }
+        window.location.replace(window.brSettings ? brSettings.startPage() : 'home.html');
+    } catch (err) {
+        showLinkPanel('', { confirm: err.code === 'auth/invalid-email' });
+        showError(errorEl, getAuthErrorMsg(err.code));
+    }
+}
+
+// Al volver desde el enlace del correo
+if (typeof brAuth !== 'undefined' && brAuth.isSignInWithEmailLink(window.location.href)) {
+    let saved = null;
+    try { saved = localStorage.getItem(LINK_EMAIL_KEY); } catch { /* nada */ }
+    if (saved) {
+        showLinkPanel('Entrando…');
+        finishEmailLink(saved);
+    } else {
+        showLinkPanel('Has abierto el enlace en otro dispositivo o navegador. Escribe el correo al que te llegó.', { confirm: true });
+    }
+}
+document.getElementById('btn-link-confirm').addEventListener('click', () => {
+    const email = document.getElementById('link-email').value.trim();
+    if (!email) { showError(document.getElementById('link-error'), 'Escribe tu correo.'); return; }
+    finishEmailLink(email);
+});
+document.getElementById('link-email').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('btn-link-confirm').click();
+});
+document.getElementById('btn-link-back').addEventListener('click', () => {
+    window.location.replace(window.location.pathname);    // sin el código del enlace en la dirección
+});
+
+// ── CONTRASEÑA OLVIDADA ───────────────────────────────────────────────────
+document.getElementById('btn-forgot').addEventListener('click', async () => {
+    const email   = document.getElementById('login-email').value.trim();
+    const errorEl = document.getElementById('login-error');
+    errorEl.style.display = 'none';
+    if (!email) {
+        showError(errorEl, 'Escribe tu correo arriba y te mandamos un enlace para cambiar la contraseña.');
+        document.getElementById('login-email').focus();
+        return;
+    }
+    try {
+        brAuth.languageCode = 'es';
+        await brAuth.sendPasswordResetEmail(email);
+        showLinkPanel(`Si hay una cuenta con <strong>${escHtml(email)}</strong>, te llegará un correo para cambiar la contraseña.` +
+                      '<br><br>Si no lo ves, mira en la carpeta de spam. También puedes entrar con un enlace, sin contraseña.');
+    } catch (err) {
+        showError(errorEl, getAuthErrorMsg(err.code));
+    }
+});
+
 // ── HELPERS ───────────────────────────────────────────────────────────────
+function escHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 function showError(el, msg) {
     el.textContent   = msg;
     el.style.display = 'block';
@@ -118,6 +225,12 @@ function getAuthErrorMsg(code) {
         'auth/too-many-requests':      'Demasiados intentos. Espera un momento.',
         'auth/network-request-failed': 'Error de red. Comprueba tu conexión.',
         'auth/invalid-credential':     'Correo o contraseña incorrectos.',
+        'auth/operation-not-allowed':  'El acceso con enlace por correo no está activado todavía en Firebase.',
+        'auth/invalid-action-code':    'Este enlace ya se ha usado o ha caducado. Pide otro.',
+        'auth/expired-action-code':    'Este enlace ha caducado. Pide otro.',
+        'auth/missing-email':          'Escribe tu correo.',
+        'auth/unauthorized-continue-uri': 'Este dominio no está autorizado en Firebase para enviar enlaces.',
+        'auth/quota-exceeded':         'Se ha alcanzado el límite de correos de hoy. Prueba mañana o entra con contraseña.',
     };
     return msgs[code] || 'Error inesperado. Inténtalo de nuevo.';
 }

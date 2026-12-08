@@ -77,7 +77,7 @@
     --text-muted: #626262;
     --accent-red: #e63946;
     --accent-red-hover: #c12a36;
-    --border-color: var(--border-color);
+    --border-color: #e6e6eb;     /* antes apuntaba a sí misma y en tema claro no se veía ningún borde */
     --shadow-subtle: 0 4px 20px rgba(0,0,0,0.05);
     --bg-card: #ffffff;          /* tarjetas, cabecera, menús, modales */
     --bg-input: #ffffff;         /* campos dentro de barras grises */

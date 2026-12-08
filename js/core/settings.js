@@ -18,6 +18,7 @@
     const HOME_SECTIONS = [
         ['recent',       'Últimas añadidas'],
         ['best',         'Mis mejores reviews'],
+        ['articles',     'Tus artículos'],
         ['timeline',     'Línea de tiempo'],
         ['revisit',      'Revisita reviews antiguas'],
         ['unreviewed',   'Pendientes de reseñar'],

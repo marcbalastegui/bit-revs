@@ -307,6 +307,7 @@ async function loadHome() {
 
     // ── PENDIENTES DE RESEÑAR (historial de Spotify) ─────────────────────
     renderUnreviewed(albums);
+    renderHomeArticles();
 
     // ── ARTISTAS MEJOR VALORADOS (SLIDER) ────────────────────────────────
     const artistStats = {};
@@ -481,6 +482,43 @@ function albumCard(item, href, extra = '') {
 
 // Álbumes muy escuchados en Spotify que aún no tienes (los guarda el importador).
 // Al añadir uno, Música abre "Nueva reseña" con el título y el artista ya puestos.
+// ── TUS ARTÍCULOS ─────────────────────────────────────────────────────────
+// El último publicado en grande y los dos anteriores al lado. Sin artículos publicados, no sale.
+async function renderHomeArticles() {
+    const section = document.getElementById('section-articles');
+    const box = document.getElementById('home-articles');
+    if (!section || !box) return;
+    const pref = (setting('home.sections', []) || []).find(x => x.id === 'articles');
+    if (pref && pref.visible === false) return;
+    const list = (await getAllItemsFromDB('articles'))
+        .filter(a => a.status === 'published')
+        .sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')))
+        .slice(0, 3);
+    if (!list.length) { section.style.display = 'none'; refreshHomeDividers(); return; }
+    const text = html => new DOMParser().parseFromString(`<div>${html || ''}</div>`, 'text/html').body.textContent || '';
+    const excerpt = a => {
+        if (a.subtitle) return a.subtitle;
+        const p = (a.blocks || []).find(b => (b.type === 'p' || b.type === 'quote') && text(b.html).trim());
+        const t = p ? text(p.html).trim() : '';
+        return t.length > 160 ? t.slice(0, 157).replace(/\s+\S*$/, '') + '…' : t;
+    };
+    const date = iso => iso ? new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    box.classList.toggle('single', list.length === 1);
+    box.innerHTML = list.map((a, i) => `
+        <a class="home-article${i === 0 ? ' main' : ''}" href="article.html?id=${a.id}">
+            <div class="home-article-cover">
+                ${a.coverThumb ? `<img src="${a.coverThumb}" alt="" loading="lazy">` : `<span>${esc((a.title || '?').charAt(0).toUpperCase())}</span>`}
+            </div>
+            <div class="home-article-body">
+                <div class="home-article-date">${date(a.publishedAt)}</div>
+                <div class="home-article-title">${esc(a.title || 'Sin título')}</div>
+                ${i === 0 && excerpt(a) ? `<p class="home-article-excerpt">${esc(excerpt(a))}</p>` : ''}
+            </div>
+        </a>`).join('');
+    section.style.display = '';
+    refreshHomeDividers();
+}
+
 function renderUnreviewed(albums) {
     const section = document.getElementById('section-unreviewed');
     const grid = document.getElementById('grid-unreviewed');

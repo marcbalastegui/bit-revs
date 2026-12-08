@@ -34,6 +34,9 @@
   escuchas" (hora punta, día, reparto por franjas) y "Tu álbum de cada momento" (madrugada, mañana, tarde, noche y
   finde). En cada álbum, "Cuándo lo escuchas" con una frase ("Es tu álbum de noche: …").
 - **Wrapped** (Kernel, 8 dic): título "Wrapped" con el degradado del icono, aurora sutil con grano detrás.
+- **Tema claro** (Kernel, 8 dic): `--border-color` se apuntaba a sí misma y no se veía ningún borde; ahora `#e6e6eb`.
+- **Entrar con enlace por correo** (Kernel, 8 dic): sin contraseña, gratis (sin Blaze). También "¿Has olvidado la
+  contraseña?". Hay que activar el vínculo de correo en Firebase → Authentication → Método de acceso.
 - **Artículos** (Kernel, 8 dic): diario personal con icono propio en el menú. Borradores y publicados, imagen de
   cabecera, texto con formato, subtítulos, citas, imágenes con pie, tarjetas de BitRevs (álbum, canción, película,
   serie, lista o colección, con tu nota al día) y vídeos de YouTube o Spotify. Listas y colecciones se abren con `?id=`.
@@ -52,9 +55,8 @@
 ## Pendiente (sin la parte social)
 
 1. **Activar el plan Blaze** en Firebase con alerta de presupuesto (lo hace Marc con su tarjeta).
-2. **Inicio de sesión con código por correo**: que BitRevs envíe un código de identificación al email. Firebase trae
-   de serie el "enlace mágico" por correo; un código de 6 cifras propio necesita Cloud Functions (plan Blaze) y un
-   servicio de envío de correos.
+2. **Código de 6 cifras por correo** (opcional): el enlace por correo ya está hecho; un código propio necesitaría
+   Cloud Functions (plan Blaze) y un servicio de envío de correos.
 
 ## Decisiones tomadas
 
