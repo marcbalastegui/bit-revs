@@ -165,8 +165,11 @@ function renderComparison(a, b) {
     const worstTiesA = worstA ? sortedByWorstA.filter(t => parseFloat(t.rating) === parseFloat(worstA.rating)) : [];
     const worstTiesB = worstB ? sortedByWorstB.filter(t => parseFloat(t.rating) === parseFloat(worstB.rating)) : [];
 
+    // Dieces en porcentaje: con el número a secas, el disco más largo tendría ventaja
     const perfectA = tracksA.filter(t => parseFloat(t.rating) === 10).length;
     const perfectB = tracksB.filter(t => parseFloat(t.rating) === 10).length;
+    const perfectPctA = tracksA.length ? Math.round(perfectA / tracksA.length * 100) : 0;
+    const perfectPctB = tracksB.length ? Math.round(perfectB / tracksB.length * 100) : 0;
 
     const above7A  = tracksA.filter(t => parseFloat(t.rating) >= 7).length;
     const above7B  = tracksB.filter(t => parseFloat(t.rating) >= 7).length;
@@ -198,8 +201,8 @@ function renderComparison(a, b) {
         ${infoCell('Total canciones puntuadas', tracksB.length)}
     </div>`;
     html += `<div class="compare-row" style="margin-top:12px;">
-        ${statCell('Canciones perfectas (10)', perfectA, perfectA > perfectB, 'more')}
-        ${statCell('Canciones perfectas (10)', perfectB, perfectB > perfectA, 'more')}
+        ${statCell('Canciones perfectas (10)', `${perfectPctA}%`, perfectPctA > perfectPctB, 'best', `${perfectA} de ${tracksA.length} canciones`)}
+        ${statCell('Canciones perfectas (10)', `${perfectPctB}%`, perfectPctB > perfectPctA, 'best', `${perfectB} de ${tracksB.length} canciones`)}
     </div>`;
     html += `<div class="compare-row" style="margin-top:12px;">
         ${trackHighlightCell('Mejor canción', bestA, bestTiesA, parseFloat(bestA?.rating || -1) > parseFloat(bestB?.rating || -1))}
@@ -285,14 +288,16 @@ function winnerBadgeHtml(isWinner, label = 'Mejor') {
     return `<span class="compare-winner-badge" style="visibility:${isWinner ? 'visible' : 'hidden'}"><span class="icon icon-caret-up" aria-hidden="true"></span> ${label}</span>`;
 }
 
-// kind 'more': cantidades → "Más", en gris (un álbum más largo tiene más 10 sin ser mejor)
-function statCell(label, value, isWinner, kind = 'best') {
+// kind 'more': cantidades → "Más", en gris (tener más canciones no es ser mejor).
+// sub: línea pequeña bajo el valor ("4 de 10 canciones")
+function statCell(label, value, isWinner, kind = 'best', sub = '') {
     const more = kind === 'more';
     return `
         <div class="compare-cell${isWinner ? (more ? ' more' : ' winner') : ''}">
             ${winnerBadgeHtml(isWinner, more ? 'Más' : 'Mejor')}
             <div class="compare-stat-label">${label}</div>
             <div class="compare-stat-value accent">${value}</div>
+            ${sub ? `<div class="compare-stat-sub">${sub}</div>` : ''}
         </div>`;
 }
 
@@ -375,4 +380,4 @@ function genreCell(genres, sharedGenres) {
         </div>`;
 }
 
-initCompare();
+initCompare();

@@ -33,6 +33,8 @@
 - Cabecera igual en todas las páginas: "Comparar" del artista va en su banner.
 - Menú principal con iconos (nombre al pasar el ratón) y Wrapped con degradado; sin el desplegable "Reviews".
 - Tarjetas: brillo en el borde que sigue al ratón en vez de subir. Comparar: las cantidades se marcan como "Más" en gris.
+- Comparar (álbumes y artistas): las canciones perfectas van en porcentaje ("50 %", con "4 de 8 canciones" debajo)
+  y gana el porcentaje más alto, así el disco más largo no tiene ventaja (pregunta de Shell, 8 dic).
 - **"Sobre BitRevs"** (Kernel, 8 dic): `about.html` (pública, sin iniciar sesión), en el menú del avatar. Lema, qué es,
   gratis, quién la hace y créditos con los logos oficiales (`assets/logos/`) de TMDB (con su frase obligatoria), Spotify,
   stats.fm y Letterboxd, más Firebase y flagcdn.

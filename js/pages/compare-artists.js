@@ -120,6 +120,7 @@ function getArtistStats(name) {
         : 0;
     const bestTrack = [...allTracks].sort((a, b) => parseFloat(b.rating) - parseFloat(a.rating))[0] || null;
     const perfects  = allTracks.filter(t => parseFloat(t.rating) === 10).length;
+    const perfectPct = allTracks.length ? Math.round(perfects / allTracks.length * 100) : 0;   // justo aunque uno tenga más discos
     const genres    = new Set();
     ownAlbums.forEach(a => { if (a.genres) a.genres.forEach(g => genres.add(g)); });
 
@@ -137,7 +138,7 @@ function getArtistStats(name) {
 
     const worstAlbum = [...ratedAlbums].sort((a, b) => parseFloat(a.rating) - parseFloat(b.rating))[0] || null;
 
-    return { ownAlbums, ratedAlbums, avgAlbum, bestAlbum, worstAlbum, allTracks, avgTrack, bestTrack, perfects, genres, featCount };
+    return { ownAlbums, ratedAlbums, avgAlbum, bestAlbum, worstAlbum, allTracks, avgTrack, bestTrack, perfects, perfectPct, genres, featCount };
 }
 
 async function renderArtistComparison(nameA, nameB) {
@@ -189,8 +190,8 @@ async function renderArtistComparison(nameA, nameB) {
         ${statCell('Nota media canciones', formatRating(sB.avgTrack), parseFloat(sB.avgTrack) > parseFloat(sA.avgTrack))}
     </div>`;
     html += `<div class="compare-row" style="margin-top:12px;">
-        ${statCell('Canciones perfectas (10)', sA.perfects, sA.perfects > sB.perfects, 'more')}
-        ${statCell('Canciones perfectas (10)', sB.perfects, sB.perfects > sA.perfects, 'more')}
+        ${statCell('Canciones perfectas (10)', `${sA.perfectPct}%`, sA.perfectPct > sB.perfectPct, 'best', `${sA.perfects} de ${sA.allTracks.length} canciones`)}
+        ${statCell('Canciones perfectas (10)', `${sB.perfectPct}%`, sB.perfectPct > sA.perfectPct, 'best', `${sB.perfects} de ${sB.allTracks.length} canciones`)}
     </div>`;
     html += `<div class="compare-row" style="margin-top:12px;">
         ${bestTrackCell(sA.bestTrack, sB.bestTrack)}
@@ -241,13 +242,15 @@ function sectionTitle(text) {
 
 // kind 'best': métricas de calidad (nota media, mejor álbum...) → "Mejor", en rojo.
 // kind 'more': cantidades (álbumes, canciones, feats...) → "Más", en gris: tener más no es ser mejor.
-function statCell(label, value, isWinner, kind = 'best') {
+// sub: línea pequeña bajo el valor ("12 de 40 canciones")
+function statCell(label, value, isWinner, kind = 'best', sub = '') {
     const more = kind === 'more';
     return `
         <div class="compare-cell${isWinner ? (more ? ' more' : ' winner') : ''}">
             <span class="compare-winner-badge" style="visibility:${isWinner ? 'visible' : 'hidden'};"><span class="icon icon-caret-up" aria-hidden="true"></span> ${more ? 'Más' : 'Mejor'}</span>
             <div class="compare-stat-label">${label}</div>
             <div class="compare-stat-value accent">${value ?? '–'}</div>
+            ${sub ? `<div class="compare-stat-sub">${sub}</div>` : ''}
         </div>`;
 }
 

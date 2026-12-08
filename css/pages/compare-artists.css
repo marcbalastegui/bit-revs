@@ -58,3 +58,6 @@
     .compare-vs { display:none; }
     .compare-hero h1 { font-size:2.5rem; }
 }
+
+/* Línea pequeña bajo un valor ("12 de 40 canciones") */
+.compare-stat-sub { margin-top: 2px; font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
