@@ -955,3 +955,76 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
     }
 
 })();
+// ── COMPARTIR CON ENLACE ──────────────────────────────────────────────────
+// brShareItem('albums', currentAlbum): ventana con tu enlace (lo crea la primera vez), Copiar, Compartir…
+// (menú del móvil) y Desactivar enlace. Los datos y el enlace están en db.js (createShare).
+window.brShareItem = async function (storeName, item) {
+    if (!item?.id) return;
+    document.querySelector('.br-share-overlay')?.remove();
+    const ov = document.createElement('div');
+    ov.className = 'br-share-overlay';
+    ov.innerHTML = `<div class="br-share" role="dialog" aria-modal="true" aria-labelledby="br-share-title">
+        <button type="button" class="br-share-close" aria-label="Cerrar"><span class="icon icon-x" aria-hidden="true"></span></button>
+        <h2 id="br-share-title">Compartir</h2>
+        <div class="br-share-body"><p class="br-share-hint">Creando el enlace…</p></div>
+    </div>`;
+    document.body.appendChild(ov);
+    const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    ov.addEventListener('click', e => { if (e.target === ov) close(); });
+    ov.querySelector('.br-share-close').onclick = close;
+    const body = ov.querySelector('.br-share-body');
+
+    let share;
+    try { share = await createShare(storeName, item); }
+    catch (err) {
+        body.innerHTML = err.message === 'NO_USERNAME'
+            ? `<p class="br-share-hint">Para compartir necesitas un <strong>@usuario</strong>: el enlace lleva a tu BitRevs.</p>
+               <a class="save-btn" href="settings.html#sec-public">Elegirlo en Ajustes</a>`
+            : `<p class="br-share-hint">No se ha podido crear el enlace. Inténtalo otra vez.</p>`;
+        console.error('Compartir:', err);
+        return;
+    }
+    const url = shareUrlOf(share.id);
+    const who = share.privacy === 'public' ? 'Podrá abrirlo cualquiera con cuenta en BitRevs; sin cuenta, solo se ve la vista previa.'
+              : share.privacy === 'private' ? 'Tu BitRevs es privado: nadie podrá abrirlo, solo verán la vista previa.'
+              : 'Solo podrán abrirlo tus amigos; el resto verá la vista previa.';
+    body.innerHTML = `
+        <p class="br-share-hint">En WhatsApp y otras apps se verá la portada, tu nota y tu reseña. ${who}</p>
+        <div class="br-share-row">
+            <input type="text" readonly value="${url}" aria-label="Enlace">
+            <button type="button" class="save-btn br-share-copy">Copiar</button>
+        </div>
+        <div class="br-share-actions">
+            ${navigator.share ? '<button type="button" class="secondary-btn br-share-native"><span class="icon icon-share" aria-hidden="true"></span> Compartir…</button>' : ''}
+            <button type="button" class="danger-btn br-share-revoke"><span class="icon icon-unlink" aria-hidden="true"></span> Desactivar enlace</button>
+        </div>`;
+    const input = body.querySelector('input');
+    input.addEventListener('focus', () => input.select());
+    body.querySelector('.br-share-copy').onclick = async e => {
+        try { await navigator.clipboard.writeText(url); } catch { input.select(); document.execCommand('copy'); }
+        e.target.textContent = 'Copiado';
+        setTimeout(() => { e.target.textContent = 'Copiar'; }, 1600);
+    };
+    body.querySelector('.br-share-native')?.addEventListener('click', () => {
+        navigator.share({ title: share.title, url }).catch(() => {});
+    });
+    const revoke = body.querySelector('.br-share-revoke');
+    revoke.onclick = async () => {
+        if (!revoke.dataset.sure) {   // dos toques: el enlace deja de funcionar para siempre
+            revoke.dataset.sure = '1';
+            revoke.innerHTML = '¿Seguro? Quien lo tenga ya no podrá abrirlo';
+            return;
+        }
+        revoke.disabled = true;
+        try {
+            await deleteShare(share.id);
+            body.innerHTML = '<p class="br-share-hint">Enlace desactivado. Si vuelves a compartir, se creará uno nuevo.</p>';
+        } catch (err) {
+            console.error('Compartir:', err);
+            revoke.disabled = false;
+            revoke.textContent = 'No se ha podido desactivar. Reintentar';
+        }
+    };
+};

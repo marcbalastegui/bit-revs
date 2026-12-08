@@ -397,7 +397,7 @@ function renderAlbumContent() {
                 <span class="detail-type">${typeText} • ${currentAlbum.year}</span>
                 <h1 class="detail-title">${esc(currentAlbum.title)}</h1>
                 <h2 class="detail-artist">
-                    ${BR_VIEW_UID ? esc(currentAlbum.artist) : `<a href="artist.html?name=${encodeURIComponent(currentAlbum.artist)}"
+                    ${`<a href="artist.html?name=${encodeURIComponent(currentAlbum.artist)}"
                        style="color:inherit; text-decoration:none; transition:color 0.2s;"
                        onmouseover="this.style.color='var(--accent-red)'"
                        onmouseout="this.style.color='inherit'">${esc(currentAlbum.artist)}</a>`}
@@ -410,6 +410,9 @@ function renderAlbumContent() {
                     </button>
                     <button class="album-review-btn${albumHasCredits ? ' has-review' : ' br-edit'}" onclick="openCredits('album')">
                         ${creditsSVG(albumHasCredits)} ${albumHasCredits ? 'Créditos' : 'Créditos'}
+                    </button>
+                    <button class="album-review-btn br-edit" onclick="brShareItem('albums', currentAlbum)" title="Compartir con un enlace">
+                        <span class="icon icon-share" aria-hidden="true"></span> Compartir
                     </button>
                 </div>
                 ${albumSpotifyStatsHtml()}

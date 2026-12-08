@@ -223,6 +223,7 @@ async function renderView() {
             <div class="art-topbar">
                 <a href="${BR_VIEW_PROFILE ? viewHref('profile.html') : 'articles.html'}" class="art-back"><span class="icon icon-chevron-left" aria-hidden="true"></span> ${BR_VIEW_PROFILE ? esc(BR_VIEW_PROFILE.displayName || '@' + BR_VIEW_PROFILE.username) : 'Artículos'}</a>
                 <div class="art-topbar-actions">
+                    ${a.status === 'published' ? `<button type="button" class="secondary-btn br-edit" onclick="brShareItem('articles', article)"><span class="icon icon-share" aria-hidden="true"></span> Compartir</button>` : ''}
                     <button type="button" class="secondary-btn br-edit" id="btn-edit"><span class="icon icon-pencil" aria-hidden="true"></span> Editar</button>
                 </div>
             </div>

@@ -7,7 +7,7 @@
             else localStorage.removeItem('br_signed_in');
         } catch (e) { /* sin localStorage */ }
         if (!user) {
-            window.location.replace('auth.html');
+            window.location.replace('auth.html?next=' + encodeURIComponent(window.location.pathname + window.location.search));
         }
     });
 })();

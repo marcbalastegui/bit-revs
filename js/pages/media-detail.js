@@ -90,6 +90,9 @@ function renderDetail() {
                 ${quoteHtml}
                 <div class="media-detail-actions">
                     <span class="rating-big" style="background:${badgeColor};">${formatRating(currentItem.rating)}</span>
+                    <button class="album-review-btn br-edit" onclick="brShareItem(storeType, currentItem)" title="Compartir con un enlace">
+                        <span class="icon icon-share" aria-hidden="true"></span> Compartir
+                    </button>
                 </div>
             </div>
         </div>

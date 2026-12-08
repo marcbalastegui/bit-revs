@@ -76,6 +76,24 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // ── Enlaces para compartir: shares/{id} ──
+    // Los crea quien comparte (botón Compartir). Nadie más los lee desde la web: la Cloud Function `share`
+    // (functions/index.js) los lee con permisos de administrador para la vista previa de bitrevs.com/s/{id}.
+    function validShare(d) {
+      return d.keys().hasOnly(['uid', 'username', 'ref', 'type', 'refId', 'title', 'sub', 'cover', 'rating', 'review', 'createdAt', 'updatedAt'])
+        && d.uid == me()
+        && d.type in ['album', 'movie', 'series', 'article']
+        && d.title is string && d.title.size() <= 300
+        && d.review is string && d.review.size() <= 400
+        && (d.cover == null || (d.cover is string && d.cover.size() <= 1500 && d.cover.matches('^https://.*')));
+    }
+    match /shares/{id} {
+      allow get, list: if signedIn() && resource.data.uid == me();
+      allow create: if signedIn() && id.matches('^[A-Za-z0-9]{10}$') && validShare(request.resource.data);
+      allow update: if signedIn() && resource.data.uid == me() && validShare(request.resource.data);
+      allow delete: if signedIn() && resource.data.uid == me();
+    }
+
     // ── Amistades: friendships/{uidMenor}_{uidMayor} ──
     // Solo se crea si la otra persona te había mandado solicitud (y se borra la solicitud en el mismo lote).
     match /friendships/{id} {

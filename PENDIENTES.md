@@ -66,6 +66,13 @@
   álbum = suma de sus canciones con el total de stats.fm (cuenta también el single). stats.fm manda sobre el historial
   en toda la app; fechas y años siguen saliendo del historial. También artistas y "Pendientes de reseñar".
 
+- **Vista de amigo completa** (Shell, 8 dic): también artista, listas, colecciones, artículos (solo publicados), género,
+  país, director y género de pelis, en solo lectura.
+- **Compartir con enlace** (Shell, 8 dic): botón Compartir en álbumes, películas, series y artículos publicados →
+  `bitrevs.com/s/…`. Vista previa (portada, nota y reseña) con la Cloud Function `share`; al abrirlo entra quien puede
+  ver tu BitRevs según tu privacidad, el resto solo ve la vista previa. El enlace lleva tu nota de ahora y se puede
+  desactivar. Al iniciar sesión vuelves a la página que te mandó a acceder (`?next=`).
+
 ## Pendiente (sin la parte social)
 
 1. **Código de 6 cifras por correo** (opcional): el enlace por correo ya está hecho; un código propio necesitaría
@@ -95,7 +102,7 @@
 1. ✔ Base: Blaze, Firebase Hosting con `bitrevs.com` y publicar al hacer push.
 2. ✔ Datos multiusuario: @usuario único, imágenes en Cloud Storage, reglas en el repo. (Falta: carga parcial.)
 3. ✔ Amigos: buscar, solicitudes y ver todo su BitRevs en solo lectura (perfil, Música, álbumes, Películas, Series, Top, Wrapped y artículos).
-4. Compartir álbum/review con enlace y vista previa (WhatsApp).
+4. ✔ Compartir álbum, película, serie o artículo con enlace y vista previa (WhatsApp).
 5. ✔ Feed: novedades de tus amigos (Amigos e Inicio).
 6. Comparar con un amigo (notas y también criterios: paleta, factores...).
 7. Privacidad, borrar cuenta, cuota ampliada de Spotify.

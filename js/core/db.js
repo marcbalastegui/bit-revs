@@ -213,6 +213,7 @@ async function saveItemToDB(storeName, item) {
     const prev = ACTIVITY_TYPES[storeName] ? await myCol(storeName).doc(docId).get().then(d => d.exists ? d.data() : null).catch(() => null) : null;
     await myCol(storeName).doc(docId).set(stripUndefined(item));
     if (ACTIVITY_TYPES[storeName]) recordActivity(storeName, item, prev);   // sin esperar: el feed de tus amigos
+    if (SHARE_TYPES[storeName]) refreshShares(storeName, item);              // sin esperar: los enlaces, con tu nota de ahora
     return item.id;
 }
 
@@ -251,6 +252,7 @@ async function deleteItemFromDB(storeName, id) {
         await deleteDocImages(storeName, String(id));
         await myCol(storeName).doc(String(id)).delete();
         if (ACTIVITY_TYPES[storeName]) myCol('activity').doc(`${ACTIVITY_TYPES[storeName]}-${id}`).delete().catch(() => {});
+        if (SHARE_TYPES[storeName]) deleteSharesOf(storeName, id);             // sus enlaces dejan de funcionar
         return true;
     } catch { return false; }
 }
@@ -1166,6 +1168,98 @@ document.addEventListener('DOMContentLoaded', async () => {
     brFixLinks(main);
     new MutationObserver(() => brFixLinks(main)).observe(main, { childList: true, subtree: true });
 });
+
+// ── COMPARTIR CON ENLACE ──────────────────────────────────────────────────
+// Botón Compartir (álbum, película, serie, artículo publicado) → shares/{id} y el enlace bitrevs.com/s/{id}.
+// La Cloud Function `share` sirve ese enlace con la vista previa (portada, nota y reseña, para WhatsApp y
+// compañía) y lleva al elemento en tu BitRevs (?u=): solo entra quien puede verlo según tu privacidad.
+// Un enlace por elemento; se actualiza cada vez que guardas (nota de ahora) y muere si lo desactivas o lo borras.
+//   shares/{id} = { uid, username, ref: 'album-12', type, refId, title, sub, cover, rating, review, createdAt, updatedAt }
+const SHARE_TYPES = { albums: 'album', movies: 'movie', series: 'series', articles: 'article' };
+const SHARE_STORES = { album: 'albums', movie: 'movies', series: 'series', article: 'articles' };
+const _plain = html => new DOMParser().parseFromString(`<div>${html || ''}</div>`, 'text/html').body.textContent || '';
+function shortText(t, n = 220) {
+    t = String(t || '').replace(/\s+/g, ' ').trim();
+    return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t;
+}
+
+// Texto de la reseña (o la entradilla del artículo), para la vista previa
+function reviewTextOf(storeName, item) {
+    if (storeName === 'articles') {
+        if (item.subtitle) return item.subtitle;
+        const p = (item.blocks || []).find(b => (b.type === 'p' || b.type === 'quote') && _plain(b.html).trim());
+        return p ? _plain(p.html) : '';
+    }
+    if (Array.isArray(item.review)) return item.review.filter(b => b?.type === 'text' && typeof b.content === 'string').map(b => b.content).join(' ');
+    return typeof item.review === 'string' ? item.review : '';
+}
+
+async function shareDataFor(storeName, item) {
+    const type = SHARE_TYPES[storeName];
+    let cover = null, rating = null, sub = '';
+    if (type === 'article') {
+        if (item.coverImageId) {
+            try { cover = httpsOnly((await myCol('articleImages').doc(String(item.coverImageId)).get()).data()?.data); } catch { /* sin portada */ }
+        }
+    } else {
+        cover = httpsOnly(item.coverBase64);
+        const r = parseFloat(item.rating);
+        rating = r > 0 ? Math.round(r * 10) / 10 : null;
+        sub = item.artist || item.director || item.creator || '';
+    }
+    return { type, refId: item.id, ref: `${type}-${item.id}`, title: shortText(item.title || 'Sin título', 300), sub: shortText(sub, 200),
+             cover, rating, review: shortText(reviewTextOf(storeName, item)) };
+}
+
+const randomShareId = () => {
+    const c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+    return [...crypto.getRandomValues(new Uint8Array(10))].map(x => c[x % c.length]).join('');
+};
+const shareUrlOf = id => `${window.location.origin}/s/${id}`;
+
+async function _sharesOf(storeName, id) {
+    await waitForAuth();
+    return fsCol('shares').where('uid', '==', brAuth.currentUser.uid).where('ref', '==', `${SHARE_TYPES[storeName]}-${id}`).get();
+}
+
+// Tu enlace de este elemento, o null
+async function getShareFor(storeName, id) {
+    const snap = await _sharesOf(storeName, id);
+    return snap.empty ? null : { id: snap.docs[0].id, ...snap.docs[0].data() };
+}
+
+// Crea el enlace (o devuelve el que ya había). Error 'NO_USERNAME' si aún no tienes @usuario.
+async function createShare(storeName, item) {
+    assertWritable();
+    await waitForAuth();
+    const prof = await getMyPublicProfile();
+    if (!prof?.username) throw new Error('NO_USERNAME');
+    const existing = await getShareFor(storeName, item.id);
+    if (existing) return { ...existing, privacy: prof.privacy };
+    const now = new Date().toISOString();
+    const doc = { uid: brAuth.currentUser.uid, username: prof.username, ...(await shareDataFor(storeName, item)), createdAt: now, updatedAt: now };
+    const id = randomShareId();
+    await fsCol('shares').doc(id).set(stripUndefined(doc));
+    return { id, ...doc, privacy: prof.privacy };
+}
+
+async function deleteShare(id) { await fsCol('shares').doc(id).delete(); }
+
+async function deleteSharesOf(storeName, id) {
+    try { const snap = await _sharesOf(storeName, id); await Promise.all(snap.docs.map(d => d.ref.delete())); }
+    catch (err) { console.warn('Compartir:', err); }
+}
+
+// Al guardar: el enlace lleva tu nota y tu reseña de ahora. Un artículo que vuelve a borrador deja de compartirse.
+async function refreshShares(storeName, item) {
+    try {
+        if (storeName === 'articles' && item.status !== 'published') { await deleteSharesOf(storeName, item.id); return; }
+        const snap = await _sharesOf(storeName, item.id);
+        if (snap.empty) return;
+        const data = { ...(await shareDataFor(storeName, item)), updatedAt: new Date().toISOString() };
+        await Promise.all(snap.docs.map(d => d.ref.update(stripUndefined(data))));
+    } catch (err) { console.warn('Compartir:', err); }
+}
 
 // ── ACTIVIDAD Y FEED ──────────────────────────────────────────────────────
 // Cada vez que puntúas algo nuevo, cambias una nota o publicas un artículo, se apunta en

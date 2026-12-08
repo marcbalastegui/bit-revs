@@ -17,7 +17,7 @@
     if (['auth', 'about', 'migrate', 'index'].includes(page)) return;   // páginas sin auth-guard
     let signedIn = null;
     try { signedIn = localStorage.getItem('br_signed_in'); } catch { return; }   // sin localStorage: como antes
-    if (!signedIn) window.location.replace('auth.html');
+    if (!signedIn) window.location.replace('auth.html?next=' + encodeURIComponent(window.location.pathname + window.location.search));   // al entrar, vuelve aquí (enlaces compartidos)
 })();
 
 // Viendo el BitRevs de un amigo (?u=): hasta saber de quién es, la página no se enseña (sale "Cargando…").

@@ -15,12 +15,21 @@ document.getElementById('tab-register').addEventListener('click', () => {
     document.getElementById('form-login').classList.remove('active');
 });
 
+// Adónde ir al entrar: a la página que te mandó aquí (?next=, p. ej. un enlace compartido) o a tu inicio
+const NEXT_URL = (() => {
+    const n = new URLSearchParams(window.location.search).get('next') || '';
+    return /^\/(?![\/\\])[^\s]*$/.test(n) ? n : '';   // solo rutas de esta web
+})();
+function afterLoginUrl() {
+    return NEXT_URL || (window.brSettings ? brSettings.startPage() : 'home.html');
+}
+
 // ── FIREBASE (solo si cargó correctamente) ────────────────────────────────
 if (typeof brAuth !== 'undefined') {
     // Si ya hay sesión activa → redirigir a home
     brAuth.onAuthStateChanged(user => {
         try { if (user) localStorage.setItem('br_signed_in', '1'); else localStorage.removeItem('br_signed_in'); } catch { /* nada */ }
-        if (user) window.location.href = window.brSettings ? brSettings.startPage() : 'home.html';
+        if (user) window.location.href = afterLoginUrl();
     });
 } else {
     console.warn('Firebase no disponible. Comprueba la conexión a internet.');
@@ -48,7 +57,7 @@ document.getElementById('btn-login').addEventListener('click', async () => {
     btn.textContent = 'Entrando...';
     try {
         await brAuth.signInWithEmailAndPassword(email, password);
-        window.location.href = window.brSettings ? brSettings.startPage() : 'home.html';
+        window.location.href = afterLoginUrl();
     } catch (err) {
         btn.disabled    = false;
         btn.textContent = 'Entrar';
@@ -91,7 +100,7 @@ document.getElementById('btn-register').addEventListener('click', async () => {
     btn.textContent = 'Creando cuenta...';
     try {
         await brAuth.createUserWithEmailAndPassword(email, password);
-        window.location.href = window.brSettings ? brSettings.startPage() : 'home.html';
+        window.location.href = afterLoginUrl();
     } catch (err) {
         btn.disabled    = false;
         btn.textContent = 'Crear cuenta';
@@ -136,7 +145,7 @@ document.getElementById('btn-email-link').addEventListener('click', async () => 
     try {
         brAuth.languageCode = 'es';
         await brAuth.sendSignInLinkToEmail(email, {
-            url: window.location.origin + window.location.pathname,
+            url: window.location.origin + window.location.pathname + (NEXT_URL ? '?next=' + encodeURIComponent(NEXT_URL) : ''),
             handleCodeInApp: true,
         });
         try { localStorage.setItem(LINK_EMAIL_KEY, email); } catch { /* sin localStorage: se pedirá al volver */ }
@@ -156,7 +165,7 @@ async function finishEmailLink(email) {
     try {
         await brAuth.signInWithEmailLink(email, window.location.href);
         try { localStorage.removeItem(LINK_EMAIL_KEY); } catch { /* nada */ }
-        window.location.replace(window.brSettings ? brSettings.startPage() : 'home.html');
+        window.location.replace(afterLoginUrl());
     } catch (err) {
         showLinkPanel('', { confirm: err.code === 'auth/invalid-email' });
         showError(errorEl, getAuthErrorMsg(err.code));
@@ -183,7 +192,7 @@ document.getElementById('link-email').addEventListener('keydown', e => {
     if (e.key === 'Enter') document.getElementById('btn-link-confirm').click();
 });
 document.getElementById('btn-link-back').addEventListener('click', () => {
-    window.location.replace(window.location.pathname);    // sin el código del enlace en la dirección
+    window.location.replace(window.location.pathname + (NEXT_URL ? '?next=' + encodeURIComponent(NEXT_URL) : ''));    // sin el código del enlace
 });
 
 // ── CONTRASEÑA OLVIDADA ───────────────────────────────────────────────────
