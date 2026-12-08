@@ -47,6 +47,7 @@ async function loadProfilePage() {
     }
     if (viewing) {
         document.title = `BitRevs - ${viewing.profile.displayName || '@' + viewing.profile.username}`;
+        document.querySelector('main').insertAdjacentHTML('afterbegin', viewingBarHtml());
         const titles = { 'section-albums': 'Mejores álbumes' };
         Object.entries(titles).forEach(([id, text]) => { const el = document.querySelector(`#${id} .profile-section-title`); if (el) el.textContent = text; });
     }

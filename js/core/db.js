@@ -133,7 +133,13 @@ function viewingBarHtml() {
     const p = BR_VIEW_PROFILE;
     if (!p) return '';
     const av = p.avatarUrl ? `<img src="${p.avatarUrl}" alt="">` : `<span class="br-viewing-initial">${esc((p.displayName || p.username || '?').charAt(0).toUpperCase())}</span>`;
-    return `<div class="br-viewing">${av}<span>Estás viendo el BitRevs de <a href="profile.html?u=${encodeURIComponent(p.username)}">${esc(p.displayName || '@' + p.username)}</a> · solo lectura</span></div>`;
+    const u = encodeURIComponent(p.username);
+    const here = pageOf(window.location.pathname);
+    // Su menú: el de arriba de la web siempre lleva a lo tuyo
+    const nav = [['profile', 'Perfil'], ['music', 'Música'], ['movies', 'Películas'], ['series', 'Series'], ['top', 'Top'], ['wrapped', 'Wrapped']]
+        .map(([pg, label]) => `<a href="${pg}.html?u=${u}"${pg === here ? ' class="active" aria-current="page"' : ''}>${label}</a>`).join('');
+    return `<div class="br-viewing">${av}<span class="br-viewing-text">Estás viendo el BitRevs de <a href="profile.html?u=${u}">${esc(p.displayName || '@' + p.username)}</a> · solo lectura</span>
+        <nav class="br-viewing-nav" aria-label="Su BitRevs">${nav}</nav></div>`;
 }
 
 // Pantalla de "no puedes verlo" para un BitRevs privado o solo para amigos

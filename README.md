@@ -392,6 +392,8 @@ Todo está en `db.js`, para que todas las páginas ordenen igual.
   de páginas que lo admiten y desactiva los demás (artista, género, comparar…). Para navegar desde JS: `brGo(url)`.
 - Todo lo que escribe pasa por `assertWritable()` y falla en ese modo; lo tuyo (ajustes, cabecera, tu perfil) usa `myCol()`.
   `body.br-readonly` oculta lo marcado con la clase `br-edit`. `viewHref(url)` conserva el `?u=` en los enlaces.
+- El aviso de arriba (`viewingBarHtml()`) lleva su propio menú: Perfil, Música, Películas, Series, Top y Wrapped,
+  todos con `?u=`. El menú de la cabecera siempre lleva a lo tuyo.
 - Se pinta con **su** paleta y su forma de puntuar: `setting()` mira antes `BR_VIEW_SETTINGS` para `display.palette`,
   `albumRating`, `ranking` y `cards`.
 - Las reglas (`firestore.rules`, `canView`) dejan leer sus álbumes, pelis, series, artistas, directores, listas,

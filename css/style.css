@@ -1665,6 +1665,12 @@ body.br-readonly .br-edit { display: none !important; }
 }
 .br-viewing a { color: var(--text-main); font-weight: 800; text-decoration: none; }
 .br-viewing img, .br-viewing .br-viewing-initial { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+.br-viewing-text { flex: 1 1 180px; min-width: 0; }
+.br-viewing-nav { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+.br-viewing .br-viewing-nav a { padding: 4px 10px; border-radius: 999px; font-weight: 700; color: var(--text-muted); }
+.br-viewing .br-viewing-nav a:hover { color: var(--text-main); background: var(--bg-card); }
+.br-viewing .br-viewing-nav a.active { color: var(--text-main); background: var(--bg-card); box-shadow: var(--shadow-subtle); }
+@media (max-width: 600px) { .br-viewing-nav { margin-left: 0; width: 100%; } }
 .br-viewing-initial { display: grid; place-items: center; background: var(--accent-red); color: #fff; font-weight: 900; font-size: 0.8rem; }
 .br-blocked { text-align: center; padding: 80px 20px; color: var(--text-muted); }
 .br-blocked-avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; margin: 0 auto 14px; display: block; }
