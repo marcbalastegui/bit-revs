@@ -128,12 +128,18 @@ bit-revs/
 │   │   ├── bitrevs-ui.js       Diálogos, filas deslizables, vista normal/mini, buscador, botón Spotify
 │   │   └── db.js               Acceso a Firestore + utilidades (notas, colores, escapado, imágenes...)
 │   ├── pages/*.js         Lógica de cada página (+ letterboxd-import.js, usado por Ajustes)
-│   └── spotify/
+│   ├── spotify/
 │       ├── spotify-auth.js     Login PKCE, tokens en localStorage
 │       ├── spotify-api.js      Guardados, recientes, búsqueda, canciones de un álbum
 │       └── history-import.js   Importar el historial ampliado (.zip o .json), usado por Ajustes
+│   └── statsfm/
+│       └── statsfm-sync.js     Sincronizar a mano con stats.fm (se carga al pulsar el botón)
 ├── .github/workflows/
+│   ├── firebase-hosting-merge.yml  Publica en bitrevs.com (Firebase Hosting) en cada push a main
+│   ├── firebase-hosting-pull-request.yml  Vista previa de Firebase en cada pull request
 │   └── pages.yml          Publica en GitHub Pages en cada push (pone la versión en los ?v=dev)
+├── firebase.json / .firebaserc   Configuración de Firebase Hosting (qué se publica, caché, URLs sin .html)
+├── scripts/stamp-version.sh      Pone la versión del commit en los ?v=dev (solo en GitHub Actions)
 ├── PENDIENTES.md          Estado del proyecto, ideas y plan
 └── README.md
 ```
@@ -196,7 +202,7 @@ userCol(store)                       // referencia directa a users/{uid}/{store}
 
 | Colección | Id del documento | Campos principales |
 |---|---|---|
-| `albums` | `id` numérico | `title`, `artist`, `featuredArtists[]`, `year`, `type` (`''` álbum, `Deluxe`, `EP`, `Single`), `genres[]`, `rating` (calculada), `reviewDate` (YYYY-MM-DD), `coverBase64`, `favorite`, `spotifyId`, `factors` `{ [idFactor]: 0-10 \| null }`, `ratingHistory[]` (cambios de nota con fecha; de ahí sale "1st / 2nd listen"), `spotifyStats` (ver sección 9), `tracks[]` |
+| `albums` | `id` numérico | `title`, `artist`, `featuredArtists[]`, `year`, `type` (`''` álbum, `Deluxe`, `EP`, `Single`), `genres[]`, `rating` (calculada), `reviewDate` (YYYY-MM-DD), `coverBase64`, `favorite`, `spotifyId`, `factors` `{ [idFactor]: 0-10 \| null }`, `ratingHistory[]` (cambios de nota con fecha; de ahí sale "1st / 2nd listen"), `spotifyStats` y `statsfm` (ver sección 9), `tracks[]` |
 | ↳ `tracks[]` | (dentro del álbum) | `title`, `rating`, `favorite` (estrella), `isInterlude` (no cuenta), `review`, `artist`, `credits`, `plays` y `msPlayed` (Spotify) |
 | `movies` | `id` (`Date.now()`) | `title`, `year`, `rating` (string "8.5"), `director`, `genre` ("Drama, Thriller"), `country` (nombre en español), `duration` (min), `watchDate`, `reviewDate`, `review`, `actors`, `coverBase64`, `manualRank`. Si viene de Letterboxd: `source: 'letterboxd'`, `letterboxdUrl`, `tmdbId` |
 | `series` | `id` | `title`, `year`, `rating`, `creator`, `genre`, `duration` (min/ep), `seasons`, `favSeason`, `startDate`, `endDate`, `quote`, `review`, `coverBase64` |
@@ -242,6 +248,7 @@ Grupos de `DEFAULTS`:
 | `home` | `sections[]` `{ id, visible }` (orden = orden en pantalla; lista en `HOME_SECTIONS`), `tips` |
 | `backup` | `lastBackupAt`, `reminderDays` |
 | `spotifyHistory` | `lastImportAt`, `unreviewed[]` (lo que más escuchas y no tienes), `artists[]` (primera escucha, reproducciones y minutos por artista) |
+| `statsfm` | `user`, `lastSyncAt`, `artists[]` (reproducciones y minutos de tus artistas), `unreviewed[]` (lo que más escuchas y no tienes, con portada) |
 | `letterboxd` | `lastImportAt`, `staleDays` (días hasta que el botón de la cabecera se apaga; 0 = nunca) |
 
 **Añadir un ajuste nuevo:**
@@ -320,6 +327,22 @@ Todo está en `db.js`, para que todas las páginas ordenen igual.
 - Cada importación sustituye a la anterior: el historial ampliado siempre viene completo.
 - Con los datos de Marc: 155.188 escuchas, 68.980 de más de 30 s, de septiembre de 2022 a agosto de 2026.
 
+### stats.fm (`js/statsfm/statsfm-sync.js`)
+
+- **Sincronización manual**: botón de stats.fm en la cabecera (menú: Sincronizar ahora, última sync, cambiar usuario)
+  o Ajustes → Datos. El script se carga solo al pulsar (con el mismo `?v=` que `bitrevs-ui.js`).
+- API pública, sin token y con CORS: `https://api.stats.fm/api/v1/users/{usuario}/top/{tracks|artists|albums}?range=lifetime`
+  con `limit=500` (máximo) y `offset`. Hasta 10.000 canciones (20 páginas, unos 11 s). El perfil tiene que ser público.
+- **Reproducciones de un álbum = suma de sus canciones** con el total de cada canción en stats.fm, emparejando por título
+  (`looseTitle`, sin "(feat.)" ni "- Remaster") y artista. Así cuentan también el single o la otra edición de la misma
+  canción. Una canción homónima de otro de tus álbumes del mismo artista ("Intro") no se suma.
+- Guarda `album.statsfm = { plays, msPlayed, matchedTracks, replayScore, updatedAt }`, `track.sfPlays` / `track.sfMs`
+  y, en Ajustes, `statsfm.artists` y `statsfm.unreviewed`. Solo escribe los álbumes que cambian.
+- **stats.fm manda**: para leer reproducciones usa SIEMPRE `albumPlayStats(album)` y `trackPlayStats(album, track)`
+  (`db.js`). Devuelven stats.fm si hay datos y, si no, el historial. Fechas (`firstPlayed`, `lastPlayed`), `byYear` y
+  `playsBeforeReview` siguen viniendo del historial, porque stats.fm no las da en el top. `spotifyArtistStats` y
+  `unreviewedAlbums()` también priorizan stats.fm.
+
 ### Letterboxd + TMDB (`js/pages/letterboxd-import.js`)
 
 - Letterboxd no tiene API pública. Se importa su exportación (Settings → Data → Export) desde Ajustes → Datos
@@ -354,6 +377,8 @@ Todo está en `db.js`, para que todas las páginas ordenen igual.
   al pasar el ratón y la lista completa al hacer clic.
 - **Utilidades de Spotify** en `db.js`: `normName` y `looseTitle` (normalizar para cruzar nombres), `formatPlayTime`,
   `formatPlays`, `timeAgoEs`, `spotifyArtistStats`, `albumListenLabel`.
+- **Reproducciones:** nunca leas `album.spotifyStats` ni `track.plays` directamente; usa `albumPlayStats(album)` y
+  `trackPlayStats(album, track)`, que dan prioridad a stats.fm.
 - **Diálogos:** `brAlert(msg, título)` y `await brConfirm(msg, título)` (de `bitrevs-ui.js`), no `alert`/`confirm`.
 - **Filas deslizables:** `brRenderScrollRow(contenedor, items, renderItem, { step, max })` carga más elementos al deslizar, hasta `display.rowsMax`.
 - **Vista normal / mini:** `.view-toggle` con `data-grid` y `data-setting`; la mini-cuadrícula es `.album-grid.mini-grid`.

@@ -486,7 +486,7 @@ function renderUnreviewed(albums) {
     const grid = document.getElementById('grid-unreviewed');
     if (!section || !grid) return;
     const have = new Set(albums.map(a => `${normName(a.artist)}|${looseTitle(a.title)}`));
-    const list = (setting('spotifyHistory.unreviewed', []) || [])
+    const list = unreviewedAlbums()
         .filter(u => !have.has(`${normName(u.artist)}|${looseTitle(u.album)}`));
     if (!list.length) { section.style.display = 'none'; refreshHomeDividers(); return; }
     // Si en Ajustes → Inicio está oculta, no enseñarla
@@ -500,7 +500,9 @@ function renderUnreviewed(albums) {
         return `
         <a class="home-card home-card-pending" href="music.html?${q}">
             <div class="home-card-cover home-pending-cover" style="background:linear-gradient(135deg, hsl(${h} 55% 38%), hsl(${(h + 50) % 360} 60% 22%))">
-                <span>${esc(u.album.charAt(0).toUpperCase())}</span>
+                ${/^https:\/\//.test(u.image || '')
+                    ? `<img src="${esc(u.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`
+                    : `<span>${esc(u.album.charAt(0).toUpperCase())}</span>`}
             </div>
             <div class="home-card-info">
                 <div class="home-card-title">${esc(u.album)}</div>

@@ -29,6 +29,9 @@
 - Cabecera igual en todas las páginas: "Comparar" del artista va en su banner.
 - Menú principal con iconos (nombre al pasar el ratón) y Wrapped con degradado; sin el desplegable "Reviews".
 - Tarjetas: brillo en el borde que sigue al ratón en vez de subir. Comparar: las cantidades se marcan como "Más" en gris.
+- **stats.fm** (Kernel, 8 dic): botón en la cabecera y en Ajustes → Datos para sincronizar a mano. Reproducciones de cada
+  álbum = suma de sus canciones con el total de stats.fm (cuenta también el single). stats.fm manda sobre el historial
+  en toda la app; fechas y años siguen saliendo del historial. También artistas y "Pendientes de reseñar".
 
 ## Pendiente (sin la parte social)
 
@@ -38,11 +41,8 @@
    de serie el "enlace mágico" por correo; un código de 6 cifras propio necesita Cloud Functions (plan Blaze) y un
    servicio de envío de correos.
 4. **"Sobre BitRevs"**: un apartado sobre la página y su creador (en Ajustes o en el menú del avatar).
-5. **API de stats.fm**: sacar las reproducciones por canción y sumarlas por álbum, para tener las dos cosas.
-   Motivo: en BitRevs sale un álbum con unas 100 reproducciones, pero en stats.fm una sola canción suya pasa de 130.
-   Posibles causas: el historial importado acaba en agosto de 2026 y stats.fm sigue contando hasta hoy, y stats.fm
-   junta la canción aunque esté en el single, la versión deluxe o un recopilatorio, mientras que el importador
-   cuenta por álbum. Antes de nada: probar si la API responde desde el navegador (CORS) y si el perfil es público.
+5. **Wrapped con stats.fm** (segundo paso, decidido): usar los rangos de stats.fm para que el Wrapped por año y por mes
+   tenga datos hasta hoy (ahora "Siempre" ya usa stats.fm, pero los años salen del historial, que acaba en agosto).
 
 ## Decisiones tomadas
 

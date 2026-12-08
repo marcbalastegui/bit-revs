@@ -278,8 +278,8 @@ async function processAndRenderAlbums() {
                 if (sortMethod === 'title-asc')   return (a.title || "").localeCompare(b.title || "");
                 if (sortMethod === 'artist-asc')  return (a.artist || "").localeCompare(b.artist || "");
                 // Historial de Spotify: los álbumes sin datos van al final
-                if (sortMethod === 'minutes-desc') return (b.spotifyStats?.msPlayed || 0) - (a.spotifyStats?.msPlayed || 0) || b.rating - a.rating;
-                if (sortMethod === 'plays-desc')   return (b.spotifyStats?.plays || 0) - (a.spotifyStats?.plays || 0) || b.rating - a.rating;
+                if (sortMethod === 'minutes-desc') return (albumPlayStats(b)?.msPlayed || 0) - (albumPlayStats(a)?.msPlayed || 0) || b.rating - a.rating;
+                if (sortMethod === 'plays-desc')   return (albumPlayStats(b)?.plays || 0) - (albumPlayStats(a)?.plays || 0) || b.rating - a.rating;
                 return 0;
             });
         } else {
@@ -365,8 +365,8 @@ function albumCardExtras(album) {
     if (cardOn('albums', 'reviewDate') && album.reviewDate) {
         rows.push(`<div class="card-extra"><span class="card-extra-label">Puntuado</span><span class="card-extra-value">${formatShortDate(album.reviewDate)}</span></div>`);
     }
-    if (cardOn('albums', 'plays') && album.spotifyStats?.plays) {
-        rows.push(`<div class="card-extra"><span class="card-extra-label">Reproducciones</span><span class="card-extra-value">${formatPlays(album.spotifyStats)}</span></div>`);
+    if (cardOn('albums', 'plays') && albumPlayStats(album)?.plays) {
+        rows.push(`<div class="card-extra"><span class="card-extra-label">Reproducciones</span><span class="card-extra-value">${formatPlays(albumPlayStats(album))}</span></div>`);
     }
     if (cardOn('albums', 'listen') && album.tracks?.length) {
         rows.push(`<div class="card-extra"><span class="card-extra-label">Escucha</span><span class="card-extra-value">${albumListenLabel(album)}</span></div>`);

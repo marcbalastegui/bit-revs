@@ -210,6 +210,7 @@
 .home-card-extra { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; margin-top: 6px; line-height: 1.3; }
 .home-card-pending { text-decoration: none; color: inherit; display: block; }
 .home-pending-cover { display: flex; align-items: center; justify-content: center; }
+.home-pending-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .home-pending-cover span { font-family: 'Playfair Display', serif; font-size: 3.4rem; font-weight: 900; color: rgba(255,255,255,0.85); }
 .home-pending-add {
     display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 6px;

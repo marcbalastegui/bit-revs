@@ -66,9 +66,9 @@ function recalculateAlbumRating(recordHistory = false, trackChange = null) {
     currentAlbum.rating = newRating;
 }
 
-// ── REPRODUCCIONES DE SPOTIFY (historial importado desde el menú de Spotify) ──
+// ── REPRODUCCIONES (stats.fm si está sincronizado; si no, el historial de Spotify) ──
 function albumSpotifyStatsHtml() {
-    const st = currentAlbum.spotifyStats;
+    const st = albumPlayStats(currentAlbum);
     if (!st || !st.plays) return '';
     const parts = [
         `<strong>${Number(st.plays).toLocaleString('es-ES')}</strong> reproducciones`,
@@ -76,7 +76,7 @@ function albumSpotifyStatsHtml() {
     ];
     if (st.firstPlayed) parts.push(`primera vez ${formatShortDate(st.firstPlayed)}`);
     if (st.lastPlayed)  parts.push(`última ${formatShortDate(st.lastPlayed)}`);
-    return `<div class="album-spotify-stats" title="Según tu historial de Spotify">
+    return `<div class="album-spotify-stats" title="Según ${playSourceLabel(st)}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 10.3c3-1 6.2-1 9.2.2"/><path d="M8 13.4c2.5-.8 5-.8 7.4.1"/><path d="M8.6 16.3c1.8-.5 3.6-.5 5.3.1"/></svg>
         <span>${parts.join(' · ')}</span>
     </div>${albumRatedAfterHtml(st)}`;
@@ -107,18 +107,27 @@ function underratedTrackIndex() {
     if (rated.length < 3) return -1;
     const avg = rated.reduce((s, t) => s + parseFloat(t.rating), 0) / rated.length;
     let best = -1;
+    const plays = t => trackPlayStats(currentAlbum, t)?.plays || 0;
     tracks.forEach((t, i) => {
-        if (t.isInterlude || !(t.plays >= 5) || isNaN(parseFloat(t.rating))) return;
-        if (best < 0 || t.plays > tracks[best].plays) best = i;
+        if (t.isInterlude || !(plays(t) >= 5) || isNaN(parseFloat(t.rating))) return;
+        if (best < 0 || plays(t) > plays(tracks[best])) best = i;
     });
     return best >= 0 && parseFloat(tracks[best].rating) < avg - 0.2 ? best : -1;
+}
+
+// "· 123 repr." de una canción (stats.fm si está sincronizado; si no, el historial)
+function trackPlaysHtml(track, artistDisplay) {
+    const tp = trackPlayStats(currentAlbum, track);
+    if (!tp) return '';
+    const src = currentAlbum.statsfm?.plays > 0 ? 'stats.fm' : 'Spotify';
+    return `<span class="track-plays" title="${formatPlayTime(tp.msPlayed)} según ${src}">${artistDisplay ? ' · ' : ''}${Number(tp.plays).toLocaleString('es-ES')} repr.</span>`;
 }
 
 // ── FACTORES PERSONALIZADOS (Ajustes → Nota del álbum) ───────────────────
 // album.factors = { [idFactor]: nota 0-10 | null (activado en este álbum pero sin nota) }
 function albumFactorsHtml() {
     const factors = setting('albumRating.factors', []) || [];
-    const replayOn = setting('albumRating.replay.enabled', false) && typeof currentAlbum.spotifyStats?.replayScore === 'number';
+    const replayOn = setting('albumRating.replay.enabled', false) && typeof albumPlayStats(currentAlbum)?.replayScore === 'number';
     if ((factors.length === 0 && !replayOn) || !currentAlbum.tracks?.length) return '';
     const values  = currentAlbum.factors || {};
     const details = albumRatingDetails(currentAlbum);
@@ -324,7 +333,7 @@ function renderAlbumContent() {
                 ${dragHandle}
                 <div class="track-info">
                     <h4>${esc(track.title)}</h4>
-                    <p>${artistDisplay}${track.plays ? `<span class="track-plays" title="${formatPlayTime(track.msPlayed)} en Spotify">${artistDisplay ? ' · ' : ''}${Number(track.plays).toLocaleString('es-ES')} repr.</span>` : ''}</p>
+                    <p>${artistDisplay}${trackPlaysHtml(track, artistDisplay)}</p>
                     ${realIndex === underrated ? `<button type="button" class="track-underrated" onclick="editTrack(${realIndex})" title="Es la que más escuchas del álbum, pero está por debajo de la media">Tu más escuchada · ¿le subes la nota?</button>` : ''}
                 </div>
                 <div class="track-actions">

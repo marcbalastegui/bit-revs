@@ -764,10 +764,10 @@ loadWrapped();
 
 // ── HISTORIAL DE SPOTIFY EN WRAPPED ───────────────────────────────────────
 // Reproducciones de un álbum en el periodo elegido (todas o las de ese año)
+// "Siempre": stats.fm si está sincronizado. Por año: solo el historial (stats.fm aún no).
 function periodPlays(album) {
-    const st = album.spotifyStats;
-    if (!st) return 0;
-    return wrappedYear === 'all' ? (st.plays || 0) : (st.byYear?.[wrappedYear] || 0);
+    if (wrappedYear === 'all') return albumPlayStats(album)?.plays || 0;
+    return album.spotifyStats?.byYear?.[wrappedYear] || 0;
 }
 
 // reviewedInPeriod: álbumes puntuados en el periodo (para "mejor puntuado")
@@ -778,7 +778,7 @@ function spotifyWrappedHtml(reviewedInPeriod) {
     const yearText = wrappedYear === 'all' ? '' : ` en ${wrappedYear}`;
     const playsText = a => {
         const n = periodPlays(a);
-        const t = wrappedYear === 'all' ? ` · ${formatPlayTime(a.spotifyStats.msPlayed)}` : '';
+        const t = wrappedYear === 'all' ? ` · ${formatPlayTime(albumPlayStats(a)?.msPlayed || 0)}` : '';
         return `${n.toLocaleString('es-ES')} repr.${t}`;
     };
     const asItem = a => ({ cover: a.coverBase64, title: a.title, sub: `${a.artist} · ${playsText(a)}`,
@@ -843,7 +843,7 @@ function spotifyWrappedHtml(reviewedInPeriod) {
         .map(a => ({ a, s: pct(playsArr, periodPlays(a)) - pct(ratings, parseFloat(a.rating)) }))
         .filter(o => o.s > 0.2).sort((p, q) => q.s - p.s).slice(0, 5).map(o => o.a);
     const topCut = Math.max(8.5, [...ratings].sort((a, b) => b - a)[Math.floor(ratings.length * 0.2)] || 0);
-    const forgottenPool = wrappedData.albums.filter(a => parseFloat(a.rating) >= topCut && releaseCountsInRankings(a) && a.spotifyStats);
+    const forgottenPool = wrappedData.albums.filter(a => parseFloat(a.rating) >= topCut && releaseCountsInRankings(a) && albumPlayStats(a));
     const medianPlays = [...playsArr].sort((a, b) => a - b)[Math.floor(playsArr.length / 2)];
     const forgotten = forgottenPool.filter(a => periodPlays(a) < medianPlays)      // menos que la mitad de tus álbumes
         .sort((a, b) => periodPlays(a) - periodPlays(b) || parseFloat(b.rating) - parseFloat(a.rating)).slice(0, 5);

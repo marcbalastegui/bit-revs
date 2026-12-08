@@ -347,8 +347,9 @@ function renderMediaRanking(items, filterQuery, storeType) {
 async function renderListenedRanking() {
     const list     = document.getElementById('top-list');
     const subtitle = document.getElementById('top-subtitle');
-    const albums = (await getAllAlbumsFromDB()).filter(a => a.spotifyStats?.msPlayed > 0)
-        .sort((a, b) => b.spotifyStats.msPlayed - a.spotifyStats.msPlayed).slice(0, 100);
+    const ms = a => albumPlayStats(a)?.msPlayed || 0;
+    const albums = (await getAllAlbumsFromDB()).filter(a => ms(a) > 0)
+        .sort((a, b) => ms(b) - ms(a)).slice(0, 100);
     if (!albums.length) {
         subtitle.textContent = 'Importa tu historial de Spotify para ver tus álbumes más escuchados.';
         list.innerHTML = `<div class="top-empty"><p>Botón de Spotify de la cabecera → Importar historial.</p></div>`;
@@ -362,7 +363,7 @@ async function renderListenedRanking() {
             <img class="top-cover" src="${a.coverBase64 || ''}" alt="${esc(a.title)}">
             <div class="top-info">
                 <div class="top-track-title">${esc(a.title)}</div>
-                <div class="top-track-meta">${esc(a.artist)} · ${formatPlayTime(a.spotifyStats.msPlayed)} · ${Number(a.spotifyStats.plays).toLocaleString('es-ES')} reproducciones</div>
+                <div class="top-track-meta">${esc(a.artist)} · ${formatPlayTime(ms(a))} · ${Number(albumPlayStats(a).plays).toLocaleString('es-ES')} reproducciones</div>
             </div>
             <span class="top-badge" style="background-color:${getColorByRating(a.rating)};">${parseFloat(a.rating) > 0 ? formatRating(a.rating) : '—'}</span>
         </div>`).join('');

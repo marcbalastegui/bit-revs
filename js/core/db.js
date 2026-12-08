@@ -294,7 +294,7 @@ function albumRatingDetails(album) {
     });
     // Factor opcional "Volver a escucharlo": cuánto lo pones comparado con tus otros álbumes
     // (0-10, lo calcula el importador del historial de Spotify). Apagado por defecto.
-    const replay = album.spotifyStats?.replayScore;
+    const replay = albumPlayStats(album)?.replayScore;
     if (setting('albumRating.replay.enabled', false) && typeof replay === 'number') {
         const weight = Math.max(1, Math.min(50, parseFloat(setting('albumRating.replay.weight', 10)) || 10));
         applied.push({ id: 'replay', name: 'Volver a escucharlo', weight, value: replay });
@@ -578,11 +578,58 @@ function looseTitle(s) {
     return normName(String(s || '').replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '').replace(/\s+[-–]\s+.*$/, '')) || normName(s);
 }
 
-// Datos de Spotify de un artista (primera escucha, reproducciones, minutos) o null
+// ── ESCUCHAS: stats.fm manda; si no hay, el historial de Spotify ──────────
+// Hay dos fuentes de reproducciones:
+//   album.spotifyStats (+ track.plays / track.msPlayed): historial ampliado importado
+//                       (js/spotify/history-import.js). Trae fechas, por año y antes de puntuar.
+//   album.statsfm      (+ track.sfPlays / track.sfMs): sincronización manual con stats.fm
+//                       (js/statsfm/statsfm-sync.js). Totales al día, sin fechas.
+// Usa SIEMPRE estas funciones para leer reproducciones: si hay datos de stats.fm, mandan
+// ellos (reproducciones, minutos, "Volver a escucharlo"); fechas y años siguen del historial.
+
+// { plays, msPlayed, replayScore, firstPlayed, lastPlayed, byYear, playsBeforeReview, source } o null
+function albumPlayStats(album) {
+    const sp = album && album.spotifyStats, sf = album && album.statsfm;
+    if (sf && sf.plays > 0) {
+        return {
+            ...(sp || {}),
+            plays: sf.plays, msPlayed: sf.msPlayed || 0,
+            replayScore: typeof sf.replayScore === 'number' ? sf.replayScore : sp?.replayScore,
+            updatedAt: sf.updatedAt, source: 'statsfm',
+        };
+    }
+    return sp && sp.plays ? { ...sp, source: 'spotify' } : null;
+}
+
+// { plays, msPlayed } de una canción del álbum, o null
+function trackPlayStats(album, track) {
+    if (!track) return null;
+    if (album && album.statsfm && album.statsfm.plays > 0) {
+        return track.sfPlays ? { plays: track.sfPlays, msPlayed: track.sfMs || 0 } : null;
+    }
+    return track.plays ? { plays: track.plays, msPlayed: track.msPlayed || 0 } : null;
+}
+
+// "stats.fm" o "tu historial de Spotify", para los textos de ayuda
+function playSourceLabel(stats) {
+    return stats && stats.source === 'statsfm' ? 'stats.fm' : 'tu historial de Spotify';
+}
+
+// Datos de un artista (primera escucha, reproducciones, minutos) o null.
+// Reproducciones y minutos: stats.fm si está sincronizado; la primera escucha, del historial.
 function spotifyArtistStats(name) {
-    const list = setting('spotifyHistory.artists', []) || [];
-    const key = normName(name);
-    return list.find(a => a.key === key) || null;
+    const key  = normName(name);
+    const hist = (setting('spotifyHistory.artists', []) || []).find(a => a.key === key) || null;
+    const sf   = (setting('statsfm.artists', []) || []).find(a => a.key === key) || null;
+    if (!sf) return hist;
+    return { ...(hist || {}), key, plays: sf.plays, msPlayed: sf.msPlayed, source: 'statsfm' };
+}
+
+// Pendientes de reseñar (Inicio): de stats.fm si ya se sincronizó; si no, del historial
+function unreviewedAlbums() {
+    return setting('statsfm.lastSyncAt', null)
+        ? (setting('statsfm.unreviewed', []) || [])
+        : (setting('spotifyHistory.unreviewed', []) || []);
 }
 
 // "hace 3 días", "hace 5 meses", "hace 1 año y 2 meses"

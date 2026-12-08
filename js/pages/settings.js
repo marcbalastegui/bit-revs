@@ -515,6 +515,25 @@ function renderSpotifyHistory() {
         (days === 0 ? ' (hoy).' : ` (hace ${days} día${days !== 1 ? 's' : ''}).`);
 }
 
+function renderStatsfm() {
+    const el = document.getElementById('statsfm-last');
+    if (!el) return;
+    const user = brSettings.get('statsfm.user');
+    const last = window.brStatsfm ? window.brStatsfm.lastSyncText() : '';
+    el.textContent = user ? `Usuario: ${user} · ${last}.` : 'Todavía no has puesto tu usuario de stats.fm.';
+}
+
+async function statsfmAction(action) {
+    try {
+        const sync = await window.brStatsfm.load();
+        if (action === 'sync') await sync.run();
+        else await sync.changeUser();
+    } catch (err) {
+        brAlert(err.message || String(err), 'stats.fm');
+    }
+    renderStatsfm();
+}
+
 function renderLetterboxd() {
     const el   = document.getElementById('letterboxd-last-import');
     const last = brSettings.get('letterboxd.lastImportAt');
@@ -792,6 +811,7 @@ function renderAll() {
     renderLastBackup();
     renderLetterboxd();
     renderSpotifyHistory();
+    renderStatsfm();
     renderAccount();
 }
 
@@ -820,6 +840,9 @@ document.getElementById('btn-reset-settings').addEventListener('click', resetSet
 document.getElementById('btn-logout').addEventListener('click', logout);
 document.getElementById('btn-letterboxd').addEventListener('click', () => window.openLetterboxdImport());
 document.getElementById('btn-spotify-history').addEventListener('click', () => window.openSpotifyImport());
+document.getElementById('btn-statsfm-sync').addEventListener('click', () => statsfmAction('sync'));
+document.getElementById('btn-statsfm-user').addEventListener('click', () => statsfmAction('user'));
+document.addEventListener('br-statsfm-synced', renderStatsfm);
 document.getElementById('btn-spotify').addEventListener('click', toggleSpotify);
 
 renderAll();

@@ -426,6 +426,128 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
     });
 })();
 
+// ── STATS.FM BUTTON (todas las páginas) ──────────────────────────────────
+// Sincronización MANUAL de tus escuchas con stats.fm (js/statsfm/statsfm-sync.js, que se carga
+// al pulsar "Sincronizar ahora"). Menú: sincronizar, cuándo fue la última vez y cambiar usuario.
+// Encendido (verde) si ya has sincronizado alguna vez.
+(function injectStatsfmHeaderBtn() {
+    const STATSFM_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+        <line x1="6" y1="19" x2="6" y2="13"/><line x1="12" y1="19" x2="12" y2="5"/><line x1="18" y1="19" x2="18" y2="10"/>
+    </svg>`;
+    const icon = name => `<span class="icon icon-${name}" aria-hidden="true"></span>`;
+    const get  = path => (window.brSettings ? window.brSettings.get(path) : null);
+
+    function lastSyncText() {
+        const last = get('statsfm.lastSyncAt');
+        if (!last) return 'Nunca sincronizado';
+        const mins = Math.floor((Date.now() - new Date(last).getTime()) / 60000);
+        if (mins < 1)  return 'Última sync: ahora mismo';
+        if (mins < 60) return `Última sync: hace ${mins} min`;
+        const hours = Math.floor(mins / 60);
+        if (hours < 24) return `Última sync: hace ${hours} h`;
+        const days = Math.floor(hours / 24);
+        return `Última sync: hace ${days} día${days !== 1 ? 's' : ''}`;
+    }
+
+    function refresh(btn) {
+        const synced = !!get('statsfm.lastSyncAt');
+        btn.classList.toggle('synced', synced);
+        btn.classList.toggle('busy', !!(window.statsfmSync && window.statsfmSync.isRunning()));
+        btn.title = synced ? `stats.fm · ${lastSyncText().replace('Última sync: ', 'sincronizado ')}` : 'stats.fm · sin sincronizar';
+        btn.setAttribute('aria-label', btn.title);
+    }
+
+    // Carga statsfm-sync.js con la misma versión (?v=) que este archivo
+    function loadSync() {
+        if (window.statsfmSync) return Promise.resolve(window.statsfmSync);
+        return new Promise((resolve, reject) => {
+            const me = document.querySelector('script[src*="js/core/bitrevs-ui.js"]');
+            const v  = me && me.src.includes('?') ? me.src.slice(me.src.indexOf('?')) : '';
+            const sc = document.createElement('script');
+            sc.src = `js/statsfm/statsfm-sync.js${v}`;
+            sc.onload  = () => window.statsfmSync ? resolve(window.statsfmSync) : reject(new Error('stats.fm no cargó'));
+            sc.onerror = () => reject(new Error('No se pudo cargar la sincronización de stats.fm'));
+            document.head.appendChild(sc);
+        });
+    }
+
+    function menuItems() {
+        const user = get('statsfm.user');
+        return `
+            <button type="button" role="menuitem" data-action="sync">${icon('history')}Sincronizar ahora</button>
+            <div class="menu-note">${lastSyncText()}</div>
+            <button type="button" role="menuitem" data-action="user">${icon('pencil')}${user ? `Cambiar usuario (${esc(user)})` : 'Poner usuario'}</button>`;
+    }
+
+    async function runAction(action, btn) {
+        try {
+            const sync = await loadSync();
+            if (action === 'sync') {
+                const p = sync.run();
+                refresh(btn);
+                await p;
+            } else if (action === 'user') {
+                await sync.changeUser();
+            }
+        } catch (err) {
+            if (typeof brAlert === 'function') brAlert(err.message || String(err), 'stats.fm');
+        }
+        refresh(btn);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (document.getElementById('statsfm-btn')) return;
+        const headerRight = document.querySelector('.header-right');
+        if (!headerRight) return;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'statsfm-btn';
+        btn.className = 'statsfm-btn';
+        btn.innerHTML = STATSFM_SVG;
+        btn.setAttribute('aria-haspopup', 'menu');
+        btn.setAttribute('aria-expanded', 'false');
+        refresh(btn);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'spotify-menu statsfm-menu';
+        const list = document.createElement('div');
+        list.className = 'spotify-menu-list';
+        list.setAttribute('role', 'menu');
+        wrap.append(btn, list);
+
+        const setOpen = open => {
+            if (open) {
+                list.innerHTML = menuItems();
+                document.dispatchEvent(new CustomEvent('br-header-menu-open', { detail: wrap }));
+            }
+            wrap.classList.toggle('open', open);
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+        btn.addEventListener('click', () => setOpen(!wrap.classList.contains('open')));
+        document.addEventListener('br-header-menu-open', e => { if (e.detail !== wrap) setOpen(false); });
+        list.addEventListener('click', e => {
+            const item = e.target.closest('button[data-action]');
+            if (!item) return;
+            setOpen(false);
+            runAction(item.dataset.action, btn);
+        });
+        document.addEventListener('click', e => { if (!wrap.contains(e.target)) setOpen(false); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+        document.addEventListener('br-settings-changed', () => refresh(btn));
+        document.addEventListener('br-statsfm-synced', () => refresh(btn));
+
+        // Letterboxd · Spotify · stats.fm · avatar
+        const avatarEl = headerRight.querySelector('.header-avatar');
+        const avatar   = avatarEl ? (avatarEl.closest('.avatar-menu') || avatarEl) : null;
+        if (avatar && avatar.parentNode === headerRight) headerRight.insertBefore(wrap, avatar);
+        else headerRight.appendChild(wrap);
+    });
+
+    // Para Ajustes → Datos
+    window.brStatsfm = { load: loadSync, lastSyncText };
+})();
+
 // ── BRILLO EN EL BORDE DE LAS TARJETAS ──────────────────────────────────
 // Al pasar el ratón, el borde se ilumina alrededor del puntero (en vez de que la tarjeta
 // suba). Se añade un <span class="br-glow"> a la tarjeta la primera vez y se le pasa la

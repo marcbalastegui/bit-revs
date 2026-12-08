@@ -137,6 +137,12 @@
             unreviewed:   [],                     // álbumes muy escuchados que aún no tienes (Inicio)
             artists:      [],                     // [{ key: artista normalizado, first, plays, msPlayed }]
         },
+        statsfm: {
+            user:       '',                       // usuario de stats.fm (perfil público)
+            lastSyncAt: null,                     // ISO de la última sincronización terminada
+            artists:    [],                       // [{ key: artista normalizado, plays, msPlayed }] (solo los tuyos)
+            unreviewed: [],                       // álbumes muy escuchados que aún no tienes (Inicio)
+        },
         letterboxd: {
             lastImportAt: null,                   // ISO de la última importación terminada
             staleDays:    30,                     // días hasta que el botón se apaga (0 = no caduca)

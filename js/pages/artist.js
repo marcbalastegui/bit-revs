@@ -329,19 +329,19 @@ async function loadArtistStats() {
     let sp = typeof spotifyArtistStats === 'function' ? spotifyArtistStats(artistName) : null;
     let spFromAlbums = false;
     if (!sp || !sp.plays) {
-        const withStats = ownAlbums.filter(a => a.spotifyStats?.plays);
+        const withStats = ownAlbums.map(a => albumPlayStats(a)).filter(st => st && st.plays);
         if (withStats.length) {
             spFromAlbums = true;
             sp = {
-                plays:    withStats.reduce((n, a) => n + (a.spotifyStats.plays || 0), 0),
-                msPlayed: withStats.reduce((n, a) => n + (a.spotifyStats.msPlayed || 0), 0),
-                first:    withStats.map(a => a.spotifyStats.firstPlayed).filter(Boolean).sort()[0] || '',
+                plays:    withStats.reduce((n, st) => n + (st.plays || 0), 0),
+                msPlayed: withStats.reduce((n, st) => n + (st.msPlayed || 0), 0),
+                first:    withStats.map(st => st.firstPlayed).filter(Boolean).sort()[0] || '',
             };
         }
     }
     if (sp && sp.plays > 0) {
-        const topListened = ownAlbums.filter(a => a.spotifyStats?.plays)
-            .sort((a, b) => b.spotifyStats.plays - a.spotifyStats.plays)[0];
+        const playsOf = a => albumPlayStats(a)?.plays || 0;
+        const topListened = ownAlbums.filter(a => playsOf(a) > 0).sort((a, b) => playsOf(b) - playsOf(a))[0];
         html += `
             <div class="stat-card col-12 artist-spotify">
                 <div class="stat-label">En Spotify${spFromAlbums ? ' · solo sus álbumes en BitRevs' : ''}</div>
@@ -353,7 +353,7 @@ async function loadArtistStats() {
                     <a class="artist-spotify-top" href="album.html?id=${topListened.id}">
                         <img src="${topListened.coverBase64 || ''}" alt="">
                         <span><span class="stat-value-sub">Su álbum que más pones</span><strong>${esc(topListened.title)}</strong>
-                        <span class="stat-value-sub">${Number(topListened.spotifyStats.plays).toLocaleString('es-ES')} reproducciones</span></span>
+                        <span class="stat-value-sub">${Number(playsOf(topListened)).toLocaleString('es-ES')} reproducciones</span></span>
                     </a>` : ''}
                 </div>
             </div>`;

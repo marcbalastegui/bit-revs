@@ -1111,6 +1111,55 @@ div.album-tag {
 .letterboxd-import-btn:hover .lb-dot-orange, .letterboxd-import-btn.imported .lb-dot-orange { fill: #FF8000; }
 .letterboxd-import-btn:hover .lb-dot-green,  .letterboxd-import-btn.imported .lb-dot-green  { fill: #00E054; }
 .letterboxd-import-btn:hover .lb-dot-blue,   .letterboxd-import-btn.imported .lb-dot-blue   { fill: #40BCF4; }
+
+/* Botón de stats.fm en la cabecera: mismo formato que Spotify y Letterboxd.
+   Verde si ya has sincronizado alguna vez; latido mientras sincroniza. */
+.statsfm-btn {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid var(--border-color); background: var(--bg-secondary);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; color: var(--text-muted); transition: all 0.2s; flex-shrink: 0;
+}
+.statsfm-btn svg { width: 18px; height: 18px; }
+.statsfm-btn:hover, .statsfm-btn.synced { border-color: #1ED760; color: #1ED760; }
+.statsfm-btn.synced { background: rgba(30,215,96,0.08); }
+.statsfm-btn.busy svg { animation: statsfm-pulse 0.9s ease-in-out infinite; }
+@keyframes statsfm-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .statsfm-btn.busy svg { animation: none; } }
+.spotify-menu-list .menu-note {
+    padding: 2px 12px 8px 38px; font-size: 0.78rem; font-weight: 600; color: var(--text-muted);
+    border-bottom: 1px solid var(--border-color); margin-bottom: 4px;
+}
+
+/* Aviso de la sincronización de stats.fm (esquina inferior derecha) */
+.statsfm-toast {
+    position: fixed; right: 20px; bottom: 20px; z-index: 2100;
+    width: min(360px, calc(100vw - 32px)); padding: 14px 16px; border-radius: 14px;
+    background: var(--bg-card); border: 1px solid var(--border-color);
+    box-shadow: 0 10px 34px rgba(0,0,0,0.18); color: var(--text-main);
+    display: flex; flex-direction: column; gap: 8px;
+}
+.statsfm-toast-head { display: flex; align-items: center; justify-content: space-between; }
+.statsfm-toast-title { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: #1ED760; }
+.statsfm-toast.error .statsfm-toast-title { color: var(--accent-red); }
+.statsfm-toast-close {
+    width: 28px; height: 28px; border-radius: 50%; border: none; background: none; cursor: pointer;
+    color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center;
+}
+.statsfm-toast.busy .statsfm-toast-close { visibility: hidden; }
+.statsfm-toast-close .icon { width: 14px; height: 14px; }
+.statsfm-toast-text { font-size: 0.88rem; font-weight: 600; line-height: 1.45; }
+.statsfm-toast-bar { height: 6px; border-radius: 6px; background: var(--bg-secondary); overflow: hidden; }
+.statsfm-toast-bar[hidden] { display: none; }
+.statsfm-toast-bar > div { height: 100%; width: 0; background: #1ED760; transition: width 0.3s; }
+.statsfm-toast-extra:empty { display: none; }
+.statsfm-toast-extra { display: flex; flex-direction: column; gap: 8px; font-size: 0.8rem; color: var(--text-muted); }
+.statsfm-toast-extra summary { cursor: pointer; font-weight: 700; }
+.statsfm-toast-extra ul { margin: 6px 0 0 16px; max-height: 140px; overflow-y: auto; }
+.statsfm-toast-extra .secondary-btn { align-self: flex-start; padding: 7px 14px; font-size: 0.82rem; background: var(--bg-secondary); }
+.statsfm-user-modal { max-width: 440px; }
+.statsfm-user-modal h2 { margin-bottom: 10px; }
+.statsfm-user-help { font-size: 0.9rem; color: var(--text-muted); line-height: 1.45; margin-bottom: 14px; }
 .letterboxd-import-btn:hover .lb-overlap,    .letterboxd-import-btn.imported .lb-overlap    { fill: #556678; opacity: 1; }
 .letterboxd-import-btn:focus-visible { outline: 2px solid #FF8000; outline-offset: 2px; }
 
@@ -1193,7 +1242,7 @@ div.album-tag {
     .header-right { display: contents; }
     .header-right > .save-btn { padding: 8px 12px; font-size: 0.8rem; }
     .header-avatar { width: 36px; height: 36px; }
-    .spotify-connect-btn, .letterboxd-import-btn { width: 34px; height: 34px; }
+    .spotify-connect-btn, .letterboxd-import-btn, .statsfm-btn { width: 34px; height: 34px; }
     .gs-wrap { order: 5; flex: 1 1 100%; max-width: none; }
 
     nav {
