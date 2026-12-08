@@ -792,9 +792,112 @@ async function initPublicProfile() {
         }
     });
     select.addEventListener('change', async () => {
-        try { await setProfilePrivacy(select.value); toast(); }
+        try { await setProfilePrivacy(select.value); myPublic = { ...(myPublic || {}), privacy: select.value }; toast(); }
         catch (err) { setStatus(err.message || 'No se pudo guardar.', 'bad'); select.value = myPublic?.privacy || 'friends'; }
+        renderPrivacyDesc();
     });
+    renderPrivacyDesc();
+}
+
+// Qué ve cada quién con la privacidad elegida (lo que de verdad dejan las reglas de Firestore)
+const PRIVACY_TEXT = {
+    friends: 'Tus amigos ven todo tu BitRevs en solo lectura: reviews, listas, colecciones, artículos publicados, Top y Wrapped, y pueden compararse contigo. El resto solo ve tu @usuario, tu nombre y tu foto, para poder añadirte.',
+    public:  'Cualquiera con cuenta en BitRevs ve todo tu BitRevs en solo lectura y puede compararse contigo, aunque no seáis amigos.',
+    private: 'Nadie más ve tu BitRevs, ni tus amigos. Solo se ven tu @usuario, tu nombre y tu foto, para poder añadirte.',
+};
+function renderPrivacyDesc() {
+    const el = document.getElementById('privacy-desc');
+    if (!el) return;
+    if (!myPublic) { el.textContent = 'Primero elige tu @usuario. Hasta entonces nadie puede ver tu BitRevs.'; return; }
+    el.textContent = `${PRIVACY_TEXT[document.getElementById('select-privacy').value] || PRIVACY_TEXT.friends} ` +
+        'Ojo: la vista previa de un enlace que compartes (portada, nota y reseña) la ve cualquiera que tenga el enlace.';
+}
+
+// ── BORRAR CUENTA ─────────────────────────────────────────────────────────
+// Lo hace la Cloud Function deleteAccount (functions/index.js), que lo borra todo con permisos de administrador.
+// Pide haber entrado hace poco: si no, cierra sesión y vuelve aquí (settings.html?borrar=1) después de acceder.
+const RECENT_LOGIN_MS = 10 * 60 * 1000;
+
+function openDeleteAccount() {
+    const user = brAuth.currentUser;
+    if (!user) return;
+    const expected = myPublic?.username ? `@${myPublic.username}` : 'BORRAR';
+    const recent = Date.now() - new Date(user.metadata.lastSignInTime || 0).getTime() < RECENT_LOGIN_MS;
+    document.querySelector('.br-share-overlay')?.remove();
+    const ov = document.createElement('div');
+    ov.className = 'br-share-overlay';
+    ov.innerHTML = `<div class="br-share br-delete" role="dialog" aria-modal="true" aria-labelledby="br-delete-title">
+        <button type="button" class="br-share-close" aria-label="Cerrar"><span class="icon icon-x" aria-hidden="true"></span></button>
+        <h2 id="br-delete-title">Borrar tu cuenta</h2>
+        <div class="br-delete-body"></div>
+    </div>`;
+    document.body.appendChild(ov);
+    const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    ov.addEventListener('click', e => { if (e.target === ov) close(); });
+    ov.querySelector('.br-share-close').onclick = close;
+    const body = ov.querySelector('.br-delete-body');
+
+    if (!recent) {
+        body.innerHTML = `
+            <p class="br-share-hint">Por seguridad, para borrar la cuenta tienes que haber entrado hace menos de 10 minutos. Vuelve a entrar y te traeremos aquí.</p>
+            <button type="button" class="save-btn" id="btn-delete-relogin">Volver a entrar</button>`;
+        body.querySelector('#btn-delete-relogin').onclick = async () => {
+            try { localStorage.removeItem('br_signed_in'); } catch { /* nada */ }
+            await brAuth.signOut();
+            window.location.href = 'auth.html?next=' + encodeURIComponent('/settings.html?borrar=1');
+        };
+        return;
+    }
+
+    body.innerHTML = `
+        <p class="br-share-hint">Se borrará <strong>para siempre</strong> todo tu BitRevs: reviews, notas, listas, colecciones, artículos, imágenes, amistades, solicitudes y enlaces compartidos. Tus amigos dejarán de verte y tu @usuario quedará libre.</p>
+        <p class="br-share-hint">Si quieres guardar una copia, descárgala antes: <button type="button" class="br-link-btn" id="btn-delete-backup">Exportar mis datos (.json)</button></p>
+        <label class="br-delete-label" for="input-delete-confirm">Escribe <strong>${esc(expected)}</strong> para confirmar</label>
+        <input type="text" id="input-delete-confirm" class="br-delete-input" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="${esc(expected)}">
+        <p class="br-delete-error" id="delete-error" role="alert"></p>
+        <div class="br-share-actions">
+            <button type="button" class="secondary-btn" id="btn-delete-cancel">Cancelar</button>
+            <button type="button" class="danger-btn" id="btn-delete-confirm">Borrar mi cuenta</button>
+        </div>`;
+    const input = body.querySelector('#input-delete-confirm');
+    const errEl = body.querySelector('#delete-error');
+    const go = body.querySelector('#btn-delete-confirm');
+    input.focus();
+    input.addEventListener('input', () => { errEl.textContent = ''; });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') go.click(); });
+    body.querySelector('#btn-delete-cancel').onclick = close;
+    body.querySelector('#btn-delete-backup').onclick = () => exportData();
+    go.onclick = async () => {
+        if (input.value.trim().toLowerCase() !== expected.toLowerCase()) {
+            errEl.textContent = `Escribe ${expected} exactamente para confirmar.`;
+            input.focus();
+            return;
+        }
+        go.disabled = true; input.disabled = true;
+        go.textContent = 'Borrando…';
+        errEl.textContent = '';
+        try {
+            await firebase.app().functions('us-central1').httpsCallable('deleteAccount')({ confirm: input.value.trim() });
+            try {
+                ['br_signed_in', 'bitrevs_settings'].forEach(k => localStorage.removeItem(k));
+                Object.keys(localStorage).filter(k => /spotify/i.test(k)).forEach(k => localStorage.removeItem(k));
+                sessionStorage.clear();
+            } catch { /* nada */ }
+            await brAuth.signOut().catch(() => {});
+            body.innerHTML = '<p class="br-share-hint">Tu cuenta se ha borrado. Gracias por haber usado BitRevs.</p>';
+            setTimeout(() => { window.location.href = 'about.html'; }, 2500);
+        } catch (err) {
+            console.error('Borrar cuenta:', err);
+            go.disabled = false; input.disabled = false;
+            go.textContent = 'Borrar mi cuenta';
+            errEl.textContent = err?.message === 'requires-recent-login'
+                ? 'Hace demasiado que entraste. Cierra esta ventana y vuelve a abrirla para entrar de nuevo.'
+                : err?.code === 'functions/invalid-argument' ? err.message
+                : 'No se ha podido terminar. Inténtalo otra vez en un momento: si se quedó algo a medias, se borrará lo que falte.';
+        }
+    };
 }
 
 // ── DATOS: EXPORTAR A CSV ─────────────────────────────────────────────────
@@ -956,6 +1059,7 @@ document.querySelectorAll('[data-csv]').forEach(b => b.addEventListener('click',
 document.getElementById('btn-clear-local').addEventListener('click', clearLocalData);
 document.getElementById('btn-reset-settings').addEventListener('click', resetSettings);
 document.getElementById('btn-logout').addEventListener('click', logout);
+document.getElementById('btn-delete-account').addEventListener('click', openDeleteAccount);
 document.getElementById('btn-letterboxd').addEventListener('click', () => window.openLetterboxdImport());
 document.getElementById('btn-spotify-history').addEventListener('click', () => window.openSpotifyImport());
 document.getElementById('btn-statsfm-sync').addEventListener('click', () => statsfmAction('sync'));
@@ -989,4 +1093,11 @@ if (new URLSearchParams(window.location.search).get('spotify') === 'import') {
     const shRow = document.getElementById('spotify-history');
     if (shRow) shRow.scrollIntoView({ block: 'center' });
     if (typeof window.openSpotifyImport === 'function') window.openSpotifyImport();
+}
+
+// Vuelves de entrar otra vez para borrar la cuenta (settings.html?borrar=1): abrir la ventana directamente
+if (new URLSearchParams(window.location.search).get('borrar') === '1') {
+    history.replaceState(null, '', window.location.pathname + '#delete-account');
+    document.getElementById('delete-account')?.scrollIntoView({ block: 'center' });
+    waitForAuth().then(async () => { if (!myPublic) myPublic = await getMyPublicProfile(); openDeleteAccount(); }).catch(() => {});
 }

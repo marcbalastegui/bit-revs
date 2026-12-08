@@ -225,7 +225,7 @@
                 <div class="settings-row">
                     <div class="settings-row-text">
                         <div class="settings-row-label">Quién puede ver tu BitRevs</div>
-                        <div class="settings-row-desc">Llegará con los amigos: de momento nadie más puede ver tus reviews, elijas lo que elijas.</div>
+                        <div class="settings-row-desc" id="privacy-desc">Elige quién puede abrir tu BitRevs en solo lectura.</div>
                     </div>
                     <div class="settings-row-control">
                         <select class="settings-select" id="select-privacy" disabled>
@@ -257,6 +257,15 @@
                         <button type="button" class="secondary-btn" id="btn-spotify">—</button>
                     </div>
                 </div>
+                <div class="settings-row" id="delete-account">
+                    <div class="settings-row-text">
+                        <div class="settings-row-label">Borrar cuenta</div>
+                        <div class="settings-row-desc">Borra para siempre todo tu BitRevs: reviews, listas, colecciones, artículos, imágenes, amistades y enlaces compartidos. Tu @usuario quedará libre. No se puede deshacer.</div>
+                    </div>
+                    <div class="settings-row-control">
+                        <button type="button" class="danger-btn" id="btn-delete-account">Borrar cuenta…</button>
+                    </div>
+                </div>
             </section>
         </div>
     </div>
@@ -268,6 +277,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-functions-compat.js"></script>
 <script src="js/core/firebase-config.js?v=dev"></script>
 <script src="js/core/auth-guard.js?v=dev"></script>
 <script src="js/core/bitrevs-ui.js?v=dev"></script>

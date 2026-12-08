@@ -300,3 +300,14 @@
 .username-status.bad { color: #c62828; }
 :root[data-theme="dark"] .username-status.bad { color: #ff6b74; }
 @media (max-width: 600px) { .username-field input { width: 100%; } .username-control { width: 100%; } .username-field { flex: 1; } }
+
+/* Borrar cuenta (ventana con los estilos de .br-share de style.css) */
+.br-delete h2 { color: #c62828; }
+.br-delete-label { display: block; margin: 4px 0 8px; font-size: 0.9rem; color: var(--text-main); }
+.br-delete-input {
+    width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color);
+    background: var(--bg-secondary); color: var(--text-main); font: 600 0.95rem 'Inter', sans-serif;
+}
+.br-delete-input:focus { outline: 2px solid #c62828; outline-offset: 1px; }
+.br-delete-error { min-height: 1.2em; margin: 8px 0 12px; color: #c62828; font-size: 0.85rem; font-weight: 600; }
+.br-link-btn { background: none; border: none; padding: 0; color: var(--accent-red); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }

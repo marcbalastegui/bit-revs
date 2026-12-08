@@ -153,12 +153,14 @@ function underratedTrackIndex() {
     return best >= 0 && parseFloat(tracks[best].rating) < avg - 0.2 ? best : -1;
 }
 
-// "· 123 repr." de una canción (stats.fm si está sincronizado; si no, el historial)
-function trackPlaysHtml(track, artistDisplay) {
+// Pastilla "▶ 123" junto a la nota: reproducciones de la canción (stats.fm si está sincronizado; si no, el historial)
+function trackPlaysHtml(track) {
     const tp = trackPlayStats(currentAlbum, track);
     if (!tp) return '';
     const src = currentAlbum.statsfm?.plays > 0 ? 'stats.fm' : 'Spotify';
-    return `<span class="track-plays" title="${formatPlayTime(tp.msPlayed)} según ${src}">${artistDisplay ? ' · ' : ''}${Number(tp.plays).toLocaleString('es-ES')} repr.</span>`;
+    const n = Number(tp.plays).toLocaleString('es-ES');
+    const tip = `${n} ${tp.plays === 1 ? 'reproducción' : 'reproducciones'}${tp.msPlayed ? ` · ${formatPlayTime(tp.msPlayed)}` : ''} según ${src}`;
+    return `<span class="track-plays" title="${tip}" aria-label="${tip}"><span class="icon icon-play" aria-hidden="true"></span>${n}</span>`;
 }
 
 // ── FACTORES PERSONALIZADOS (Ajustes → Nota del álbum) ───────────────────
@@ -372,7 +374,7 @@ function renderAlbumContent() {
                 ${dragHandle}
                 <div class="track-info">
                     <h4>${esc(track.title)}</h4>
-                    <p>${artistDisplay}${trackPlaysHtml(track, artistDisplay)}</p>
+                    <p>${artistDisplay}</p>
                     ${realIndex === underrated && !BR_VIEW_UID ? `<button type="button" class="track-underrated" onclick="editTrack(${realIndex})" title="Es la que más escuchas del álbum, pero está por debajo de la media">Tu más escuchada · ¿le subes la nota?</button>` : ''}
                 </div>
                 <div class="track-actions">
@@ -381,6 +383,7 @@ function renderAlbumContent() {
                     <button class="track-btn edit br-edit"   onclick="editTrack(${realIndex})"   title="Editar" aria-label="Editar"><span class="icon icon-pencil" aria-hidden="true"></span></button>
                     <button class="track-btn delete br-edit" onclick="deleteTrack(${realIndex})" title="Borrar" aria-label="Borrar"><span class="icon icon-x" aria-hidden="true"></span></button>
                 </div>
+                ${trackPlaysHtml(track)}
                 ${favBtnHtml}
                 <span class="${badgeClass}" style="background-color: ${trackColor}; font-size: ${track.isInterlude ? '0.7rem' : '1rem'}">${displayRating}</span>
             </div>

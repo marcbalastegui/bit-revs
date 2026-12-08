@@ -77,6 +77,12 @@
   "Estás viendo…". Afinidad (100 − 20 × diferencia media), quién puntúa más alto, coincidencias y choques, canciones,
   "le encanta y no has puntuado" y sus criterios frente a los tuyos. Cada nota, con la paleta de su dueño.
 
+- **Reproducciones en el álbum** (Shell, 8 dic): pastilla gris "▶ 130" junto a la nota, en vez de "· 130 repr.".
+  Al pasar el ratón: reproducciones, tiempo y fuente.
+- **Privacidad y borrar cuenta** (Shell, 8 dic): Ajustes → Perfil público explica qué ve cada quién con cada opción;
+  Ajustes → Cuenta → Borrar cuenta (pide escribir tu @usuario y haber entrado hace menos de 10 min; ofrece exportar antes).
+  Lo borra todo la Cloud Function `deleteAccount`.
+
 ## Pendiente (sin la parte social)
 
 1. **Código de 6 cifras por correo** (opcional): el enlace por correo ya está hecho; un código propio necesitaría
@@ -109,7 +115,10 @@
 4. ✔ Compartir álbum, película, serie o artículo con enlace y vista previa (WhatsApp).
 5. ✔ Feed: novedades de tus amigos (Amigos e Inicio).
 6. ✔ Comparar con un amigo: afinidad, en qué coincidís y chocáis (álbumes, canciones, películas y series), lo que le encanta y no has puntuado, y criterios (paleta, cálculo de la nota, factores).
-7. Privacidad, borrar cuenta, cuota ampliada de Spotify.
+7. ✔ Privacidad (Ajustes explica qué ve cada quién) y borrar cuenta (Cloud Function `deleteAccount`).
+   Cuota ampliada de Spotify: **no es viable**. Desde 2025-2026 Spotify solo la da a organizaciones con ~250.000 usuarios
+   activos al mes, y el modo desarrollo admite 5 usuarios (con Premium). Plan: conectar Spotify queda como extra para
+   unos pocos; para todos, stats.fm (perfil público, sin login) y el historial exportado de Spotify (archivo).
 
 Ideas con el lema en mente: ver el BitRevs de un amigo con su paleta y su forma de puntuar;
 compartir "estilos" (paleta + factores + vista) que otros puedan copiar.

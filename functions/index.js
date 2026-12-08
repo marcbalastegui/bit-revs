@@ -1,5 +1,7 @@
 // Cloud Functions de BitRevs
 //
+// deleteAccount: borra tu cuenta entera (Ajustes → Cuenta → Borrar cuenta). Ver abajo.
+//
 // share: sirve bitrevs.com/s/{id} (rewrite en firebase.json). Devuelve una página con la vista previa
 // (og:title, og:description, og:image) que leen WhatsApp, Telegram, Discord... y que en un navegador lleva
 // enseguida al elemento en el BitRevs de quien lo compartió (?u=). Ahí deciden las reglas de siempre:
@@ -12,7 +14,7 @@
 //                                            npx firebase-tools deploy --only functions
 // Límites para no gastar: como mucho 2 instancias, 256 MiB y 10 s; las respuestas se guardan 5 min en la CDN.
 
-const { onRequest } = require('firebase-functions/v2/https');
+const { onRequest, onCall, HttpsError } = require('firebase-functions/v2/https');
 const { setGlobalOptions } = require('firebase-functions/v2');
 const admin = require('firebase-admin');
 
@@ -95,4 +97,53 @@ exports.share = onRequest(async (req, res) => {
             title: 'BitRevs', description: 'Reseñas de música, películas y series.', image: DEFAULT_IMAGE, url, target: '/', type: 'website', status: 404,
         }));
     }
+});
+
+// ── BORRAR CUENTA ─────────────────────────────────────────────────────────
+// La llama Ajustes (settings.js, deleteMyAccount) con { confirm: '@usuario' | 'BORRAR' }. Borra, con permisos de
+// administrador y de una vez (desde la web, las reglas no dejarían borrar las amistades del otro lado ni el
+// @usuario a la vez que todo lo demás):
+//   users/{uid}/** (reviews, listas, colecciones, artículos, actividad, ajustes...), profiles/{uid}, usernames/{nombre},
+//   shares (tus enlaces), friendships y friendRequests (tuyas, de los dos lados), Storage users/{uid}/ y la cuenta de Auth.
+// Por seguridad pide haber iniciado sesión hace poco (15 min): si no, error 'failed-precondition' y la web te pide entrar otra vez.
+exports.deleteAccount = onCall({ timeoutSeconds: 300, memory: '512MiB', maxInstances: 1 }, async (request) => {
+    const uid = request.auth?.uid;
+    if (!uid) throw new HttpsError('unauthenticated', 'Tienes que haber iniciado sesión.');
+    const authTime = Number(request.auth.token?.auth_time || 0) * 1000;
+    if (!authTime || Date.now() - authTime > 15 * 60 * 1000) {
+        throw new HttpsError('failed-precondition', 'requires-recent-login');
+    }
+
+    const db = admin.firestore();
+    const profSnap = await db.doc(`profiles/${uid}`).get();
+    const username = profSnap.exists ? profSnap.data().username : null;
+    const expected = username ? `@${username}` : 'BORRAR';
+    if (String(request.data?.confirm || '').trim().toLowerCase() !== expected.toLowerCase()) {
+        throw new HttpsError('invalid-argument', `Escribe ${expected} para confirmar.`);
+    }
+
+    // Documentos sueltos que apuntan a ti
+    const queries = await Promise.all([
+        db.collection('shares').where('uid', '==', uid).get(),
+        db.collection('friendships').where('users', 'array-contains', uid).get(),
+        db.collection('friendRequests').where('from', '==', uid).get(),
+        db.collection('friendRequests').where('to', '==', uid).get(),
+        db.collection('usernames').where('uid', '==', uid).get(),
+    ]);
+    const refs = queries.flatMap(q => q.docs.map(d => d.ref));
+    refs.push(db.doc(`profiles/${uid}`));
+    for (let i = 0; i < refs.length; i += 400) {
+        const batch = db.batch();
+        refs.slice(i, i + 400).forEach(r => batch.delete(r));
+        await batch.commit();
+    }
+
+    // Todo tu BitRevs (con sus subcolecciones) y tus imágenes
+    await db.recursiveDelete(db.doc(`users/${uid}`));
+    try { await admin.storage().bucket().deleteFiles({ prefix: `users/${uid}/` }); }
+    catch (err) { console.error('deleteAccount: Storage', uid, err); }
+
+    await admin.auth().deleteUser(uid);
+    console.log('deleteAccount: cuenta borrada', uid, username || '(sin @usuario)');
+    return { ok: true };
 });
