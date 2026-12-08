@@ -162,8 +162,8 @@ async function renderArtistComparison(nameA, nameB) {
     // Álbumes
     html += sectionTitle('Álbumes');
     html += `<div class="compare-row">
-        ${statCell('Álbumes en total', sA.ownAlbums.length, sA.ownAlbums.length > sB.ownAlbums.length)}
-        ${statCell('Álbumes en total', sB.ownAlbums.length, sB.ownAlbums.length > sA.ownAlbums.length)}
+        ${statCell('Álbumes en total', sA.ownAlbums.length, sA.ownAlbums.length > sB.ownAlbums.length, 'more')}
+        ${statCell('Álbumes en total', sB.ownAlbums.length, sB.ownAlbums.length > sA.ownAlbums.length, 'more')}
     </div>`;
     html += `<div class="compare-row" style="margin-top:12px;">
         ${statCell('Nota media álbumes', formatRating(sA.avgAlbum), parseFloat(sA.avgAlbum) > parseFloat(sB.avgAlbum))}
@@ -181,16 +181,16 @@ async function renderArtistComparison(nameA, nameB) {
     // Canciones
     html += sectionTitle('Canciones');
     html += `<div class="compare-row">
-        ${statCell('Canciones puntuadas', sA.allTracks.length, sA.allTracks.length > sB.allTracks.length)}
-        ${statCell('Canciones puntuadas', sB.allTracks.length, sB.allTracks.length > sA.allTracks.length)}
+        ${statCell('Canciones puntuadas', sA.allTracks.length, sA.allTracks.length > sB.allTracks.length, 'more')}
+        ${statCell('Canciones puntuadas', sB.allTracks.length, sB.allTracks.length > sA.allTracks.length, 'more')}
     </div>`;
     html += `<div class="compare-row" style="margin-top:12px;">
         ${statCell('Nota media canciones', formatRating(sA.avgTrack), parseFloat(sA.avgTrack) > parseFloat(sB.avgTrack))}
         ${statCell('Nota media canciones', formatRating(sB.avgTrack), parseFloat(sB.avgTrack) > parseFloat(sA.avgTrack))}
     </div>`;
     html += `<div class="compare-row" style="margin-top:12px;">
-        ${statCell('Canciones perfectas (10)', sA.perfects, sA.perfects > sB.perfects)}
-        ${statCell('Canciones perfectas (10)', sB.perfects, sB.perfects > sA.perfects)}
+        ${statCell('Canciones perfectas (10)', sA.perfects, sA.perfects > sB.perfects, 'more')}
+        ${statCell('Canciones perfectas (10)', sB.perfects, sB.perfects > sA.perfects, 'more')}
     </div>`;
     html += `<div class="compare-row" style="margin-top:12px;">
         ${bestTrackCell(sA.bestTrack, sB.bestTrack)}
@@ -200,8 +200,8 @@ async function renderArtistComparison(nameA, nameB) {
     // Colaboraciones
     html += sectionTitle('Colaboraciones');
     html += `<div class="compare-row">
-        ${statCell('Aparece como feat. en', sA.featCount, sA.featCount > sB.featCount)}
-        ${statCell('Aparece como feat. en', sB.featCount, sB.featCount > sA.featCount)}
+        ${statCell('Aparece como feat. en', sA.featCount, sA.featCount > sB.featCount, 'more')}
+        ${statCell('Aparece como feat. en', sB.featCount, sB.featCount > sA.featCount, 'more')}
     </div>`;
 
     // Géneros
@@ -239,10 +239,13 @@ function sectionTitle(text) {
     return `<div class="compare-section-title">${esc(text)}</div>`;
 }
 
-function statCell(label, value, isWinner) {
+// kind 'best': métricas de calidad (nota media, mejor álbum...) → "Mejor", en rojo.
+// kind 'more': cantidades (álbumes, canciones, feats...) → "Más", en gris: tener más no es ser mejor.
+function statCell(label, value, isWinner, kind = 'best') {
+    const more = kind === 'more';
     return `
-        <div class="compare-cell${isWinner ? ' winner' : ''}">
-            <span class="compare-winner-badge" style="visibility:${isWinner ? 'visible' : 'hidden'};"><span class="icon icon-caret-up" aria-hidden="true"></span> Mejor</span>
+        <div class="compare-cell${isWinner ? (more ? ' more' : ' winner') : ''}">
+            <span class="compare-winner-badge" style="visibility:${isWinner ? 'visible' : 'hidden'};"><span class="icon icon-caret-up" aria-hidden="true"></span> ${more ? 'Más' : 'Mejor'}</span>
             <div class="compare-stat-label">${label}</div>
             <div class="compare-stat-value accent">${value ?? '–'}</div>
         </div>`;

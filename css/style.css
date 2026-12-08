@@ -1023,6 +1023,9 @@ div.album-tag {
     display: inline-block; font-size: 0.65rem; font-weight: 800;
     color: var(--accent-red); text-transform: uppercase; letter-spacing: 1px;
 }
+/* Cantidades ("Más"): resaltadas en gris, no como victoria */
+.compare-cell.more { border-color: var(--text-muted); border-width: 2px; }
+.compare-cell.more .compare-winner-badge { color: var(--text-muted); }
 .compare-stat-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; }
 .compare-stat-value { font-size: 1.8rem; font-weight: 900; letter-spacing: -1px; color: var(--text-main); }
 .compare-stat-value.accent { color: var(--accent-red); }

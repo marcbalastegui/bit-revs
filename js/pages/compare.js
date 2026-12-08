@@ -198,8 +198,8 @@ function renderComparison(a, b) {
         ${infoCell('Total canciones puntuadas', tracksB.length)}
     </div>`;
     html += `<div class="compare-row" style="margin-top:12px;">
-        ${statCell('Canciones perfectas (10)', perfectA, perfectA > perfectB)}
-        ${statCell('Canciones perfectas (10)', perfectB, perfectB > perfectA)}
+        ${statCell('Canciones perfectas (10)', perfectA, perfectA > perfectB, 'more')}
+        ${statCell('Canciones perfectas (10)', perfectB, perfectB > perfectA, 'more')}
     </div>`;
     html += `<div class="compare-row" style="margin-top:12px;">
         ${trackHighlightCell('Mejor canción', bestA, bestTiesA, parseFloat(bestA?.rating || -1) > parseFloat(bestB?.rating || -1))}
@@ -281,14 +281,16 @@ function sectionTitle(text) {
     return `<div class="compare-section-title">${esc(text)}</div>`;
 }
 
-function winnerBadgeHtml(isWinner) {
-    return `<span class="compare-winner-badge" style="visibility:${isWinner ? 'visible' : 'hidden'}"><span class="icon icon-caret-up" aria-hidden="true"></span> Mejor</span>`;
+function winnerBadgeHtml(isWinner, label = 'Mejor') {
+    return `<span class="compare-winner-badge" style="visibility:${isWinner ? 'visible' : 'hidden'}"><span class="icon icon-caret-up" aria-hidden="true"></span> ${label}</span>`;
 }
 
-function statCell(label, value, isWinner) {
+// kind 'more': cantidades → "Más", en gris (un álbum más largo tiene más 10 sin ser mejor)
+function statCell(label, value, isWinner, kind = 'best') {
+    const more = kind === 'more';
     return `
-        <div class="compare-cell${isWinner ? ' winner' : ''}">
-            ${winnerBadgeHtml(isWinner)}
+        <div class="compare-cell${isWinner ? (more ? ' more' : ' winner') : ''}">
+            ${winnerBadgeHtml(isWinner, more ? 'Más' : 'Mejor')}
             <div class="compare-stat-label">${label}</div>
             <div class="compare-stat-value accent">${value}</div>
         </div>`;
