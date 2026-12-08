@@ -3,7 +3,7 @@
 // Cómo configurarlo:
 //   1. Ve a https://developer.spotify.com/dashboard, crea una app.
 //   2. En "Redirect URIs" añade EXACTAMENTE la URL de esta página (y pulsa Save):
-//        https://marcbalastegui.github.io/bit-revs/music.html   (GitHub Pages)
+//        https://bitrevs.com/music.html                         (la web publicada)
 //        http://127.0.0.1:5500/music.html                       (Live Server en local)
 //      Spotify no acepta "localhost": en local usa 127.0.0.1. Ni una barra de más ni de menos.
 //   3. Copia el Client ID de tu app y pégalo abajo, en SPOTIFY_CLIENT_ID.
@@ -13,7 +13,7 @@
 // ============================================================
 const SPOTIFY_CLIENT_ID = '1360202c6e034a718948c968769baaac';
 
-// Funciona tanto en local como en GitHub Pages: usa el origen + la ruta actual.
+// Funciona tanto en local como en bitrevs.com: usa el origen + la ruta actual.
 // Siempre .../music.html, que es lo registrado en Spotify: con direcciones limpias la página
 // se ve como /music, pero Spotify exige que el Redirect URI coincida exacto.
 const SPOTIFY_REDIRECT_URI = new URL('music.html', window.location.href).href.split(/[?#]/)[0];

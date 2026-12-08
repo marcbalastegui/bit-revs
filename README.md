@@ -6,7 +6,7 @@ BitRevs es una web personal para puntuar y reseñar **música** (álbumes y cada
 No es una página fija: cada persona tiene un BitRevs distinto, con sus colores, su forma de calcular notas,
 lo que ve en cada tarjeta y el orden de su Inicio. Por eso casi todo es configurable en **Ajustes**.
 
-- **En producción:** https://marcbalastegui.github.io/bit-revs/ (GitHub Pages, rama `main`)
+- **En producción:** https://bitrevs.com (Firebase Hosting, rama `main`)
 - **Repositorio:** `marcbalastegui/bit-revs` (antes `ITB2526-MarcBalastegui/bit-revs`, que redirige)
 - **Autor:** Marc Balastegui
 - **Idioma:** toda la interfaz, los comentarios del código y los mensajes de commit van en **español**.
@@ -101,7 +101,8 @@ Solo puede haber un menú de la cabecera abierto a la vez.
   - **Firestore:** todos los datos del usuario.
   - Proyecto `bitrevs`, plan **Spark** (gratis). La configuración pública está en `js/core/firebase-config.js`
     (la `apiKey` de Firebase web es pública por diseño; la seguridad está en las reglas de Firestore).
-- **Hosting:** GitHub Pages (estático). En la fase social está previsto pasar a Firebase Hosting con dominio propio.
+- **Hosting:** Firebase Hosting con el dominio `bitrevs.com` (DNS en Cloudflare). Estático, sin servidor. GitHub Pages
+  se apagó el 8 dic 2026.
 - **APIs externas:**
   - **Spotify Web API** (PKCE, sin servidor) para sugerencias al añadir álbumes.
   - **Historial ampliado de Spotify** (archivos que exporta Spotify, sin API) para reproducciones y minutos.
@@ -138,7 +139,6 @@ bit-revs/
 ├── .github/workflows/
 │   ├── firebase-hosting-merge.yml  Publica en bitrevs.com (Firebase Hosting) en cada push a main
 │   ├── firebase-hosting-pull-request.yml  Vista previa de Firebase en cada pull request
-│   └── pages.yml          Publica en GitHub Pages en cada push (pone la versión en los ?v=dev)
 ├── firebase.json / .firebaserc   Configuración de Firebase Hosting (qué se publica, caché, URLs sin .html)
 ├── scripts/stamp-version.sh      Pone la versión del commit en los ?v=dev (solo en GitHub Actions)
 ├── PENDIENTES.md          Estado del proyecto, ideas y plan
@@ -300,8 +300,8 @@ Todo está en `db.js`, para que todas las páginas ordenen igual.
 
 - Usa el flujo **Authorization Code con PKCE** en el navegador, sin servidor.
   - `CLIENT_ID` en `spotify-auth.js`.
-  - `redirect_uri` = `origin + pathname` de la página actual. Cada URL usada debe estar registrada en el
-    dashboard de Spotify (por ejemplo `https://marcbalastegui.github.io/bit-revs/music.html`).
+  - `redirect_uri` = la página `music.html` del sitio actual (siempre con `.html`, aunque la dirección se vea sin él).
+    Cada URL usada debe estar registrada en el dashboard de Spotify (por ejemplo `https://bitrevs.com/music.html`).
 - Se conecta desde el botón de la cabecera de Música o desde Ajustes → Cuenta. `music.html?spotify=connect` abre el login.
 - En el modal de añadir álbum: pestañas Guardados / Recientes, Álbumes / Sencillos y búsqueda con *debounce*.
   Al elegir uno se rellena el formulario y se descarga la portada.
@@ -411,14 +411,13 @@ python -m http.server 8765
 
 ## 12. Despliegue y flujo de trabajo
 
-- **Despliegue:** cada push a `main` lanza `.github/workflows/pages.yml` (GitHub Actions). No hay build: solo pone la
-  versión del commit en los `?v=dev` y publica la carpeta en GitHub Pages. Requiere, una vez, Settings → Pages →
-  Source: **GitHub Actions**. El progreso se ve en la pestaña Actions del repo.
+- **Despliegue:** cada push a `main` lanza `.github/workflows/firebase-hosting-merge.yml` (GitHub Actions). No hay
+  build: `scripts/stamp-version.sh` pone la versión del commit en los `?v=dev` y la carpeta se publica en Firebase
+  Hosting (`bitrevs.com`). El progreso se ve en la pestaña Actions del repo.
 - **Flujo:**
   1. Los cambios se hacen en la carpeta local (`D:\Marc Data\019 MarcVerse\bit-revs`).
   2. Marc revisa, hace **commit y push desde VS Code**.
-  3. El workflow publica la web en uno o dos minutos. GitHub Pages guarda las páginas en caché unos 10 minutos;
-     si no ves el cambio, recarga con Ctrl+F5.
+  3. El workflow publica la web en uno o dos minutos. Si no ves el cambio, recarga con Ctrl+F5.
 - **Mensajes de commit** en castellano con *conventional commits* y ámbito: `feat(spotify): ...`, `fix(header): ...`,
   `style(home): ...`. Un commit por cambio con sentido propio.
 - **Firestore:** las reglas se editan en la consola de Firebase. Deben permitir a cada usuario leer y escribir solo `users/{su uid}/**`:
@@ -468,7 +467,7 @@ El estado al día está en `PENDIENTES.md`. Resumen:
 
 **Fase social** (abrir BitRevs a amigos, con privacidad "solo amigos")
 
-1. Base: Firebase Hosting con dominio propio (propuesto `bitrevs.app`), plan Blaze con alerta de presupuesto, publicar al hacer push.
+1. Base: plan Blaze con alerta de presupuesto (Firebase Hosting con `bitrevs.com` y publicar al hacer push ya están hechos).
 2. Datos multiusuario: nombre de usuario único, portadas en Cloud Storage, carga parcial, reglas de amigos.
 3. Amigos: buscar, solicitudes, ver el BitRevs de un amigo (solo lectura, con su paleta y su forma de puntuar).
 4. Compartir álbum o review con enlace y vista previa (Cloud Function para las etiquetas Open Graph).

@@ -26,6 +26,7 @@
 - Dominio `bitrevs.com` (Cloudflare, DNS only) y Firebase Hosting, con `.git` y carpetas ocultas fuera de la publicación.
 - Publicación automática en Firebase Hosting con cada push a `main` (`firebase-hosting-merge.yml`, pone la versión del commit).
 - Direcciones sin `.html` (`bitrevs.com/artist`), con el Redirect URI de Spotify siempre en `music.html`.
+- GitHub Pages apagado (8 dic): sin `pages.yml`; la web solo vive en `bitrevs.com`.
 - Cabecera igual en todas las páginas: "Comparar" del artista va en su banner.
 - Menú principal con iconos (nombre al pasar el ratón) y Wrapped con degradado; sin el desplegable "Reviews".
 - Tarjetas: brillo en el borde que sigue al ratón en vez de subir. Comparar: las cantidades se marcan como "Más" en gris.
@@ -39,11 +40,10 @@
 ## Pendiente (sin la parte social)
 
 1. **Activar el plan Blaze** en Firebase con alerta de presupuesto (lo hace Marc con su tarjeta).
-2. **GitHub Pages**: decidir si se queda de copia o se apaga (`pages.yml` sigue publicando con cada push).
-3. **Inicio de sesión con código por correo**: que BitRevs envíe un código de identificación al email. Firebase trae
+2. **Inicio de sesión con código por correo**: que BitRevs envíe un código de identificación al email. Firebase trae
    de serie el "enlace mágico" por correo; un código de 6 cifras propio necesita Cloud Functions (plan Blaze) y un
    servicio de envío de correos.
-4. **Wrapped con stats.fm** (segundo paso, decidido): usar los rangos de stats.fm para que el Wrapped por año y por mes
+3. **Wrapped con stats.fm** (segundo paso, decidido): usar los rangos de stats.fm para que el Wrapped por año y por mes
    tenga datos hasta hoy (ahora "Siempre" ya usa stats.fm, pero los años salen del historial, que acaba en agosto).
 
 ## Decisiones tomadas
@@ -71,8 +71,7 @@
 
 ## Fase social (7 pasos)
 
-1. Base: Firebase Hosting con dominio propio y publicar al hacer push (hoy lo hace GitHub Actions en GitHub Pages;
-   pasará a Firebase Hosting).
+1. Base: plan Blaze (Firebase Hosting con `bitrevs.com` y publicar al hacer push ya están hechos).
 2. Datos multiusuario: nombre de usuario único, portadas en Cloud Storage, carga parcial, reglas solo amigos.
 3. Amigos: buscar, solicitudes, ver su BitRevs (solo lectura).
 4. Compartir álbum/review con enlace y vista previa (WhatsApp).
