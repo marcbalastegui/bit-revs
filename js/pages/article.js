@@ -6,7 +6,9 @@
 //
 // Datos (Firestore, users/{uid}/…):
 //   articles/{id}: { id, title, subtitle, status: 'draft' | 'published', createdAt, updatedAt, publishedAt,
-//                    coverImageId, coverThumb (miniatura para la lista), blocks: [...] }
+//                    coverImageId, coverThumb (miniatura para la lista), coverStyle: 'card' | 'full', blocks: [...] }
+//   coverStyle: 'card' = imagen de cabecera en tarjeta redondeada; 'full' = a todo el ancho de la pantalla,
+//               fundiéndose con el fondo por abajo, con el titular encima.
 //   articleImages/{id}: { id, articleId, data }   imagen a 1600 px. Cada una va en su propio documento
 //                    porque un documento de Firestore no puede pasar de 1 MB.
 // Bloques:
@@ -210,15 +212,19 @@ async function renderView() {
     const draftNote = a.status !== 'published' ? '<span class="art-status draft">Borrador</span>' : '';
     const when = a.status === 'published' ? longDate(a.publishedAt) : `Editado el ${longDate(a.updatedAt)}`;
     document.title = `BitRevs - ${a.title || 'Artículo'}`;
+    const hasCover = a.coverImageId || a.coverThumb;
+    const full = hasCover && a.coverStyle === 'full';
+    const coverImg = `<img src="${a.coverThumb || ''}" ${a.coverImageId ? `data-image-id="${a.coverImageId}"` : ''} alt="">`;
     root.innerHTML = `
-        <article class="art">
+        <article class="art${full ? ' art-full' : ''}">
+            ${full ? `<div class="art-cover full">${coverImg}</div>` : ''}
             <div class="art-topbar">
                 <a href="articles.html" class="art-back"><span class="icon icon-chevron-left" aria-hidden="true"></span> Artículos</a>
                 <div class="art-topbar-actions">
                     <button type="button" class="secondary-btn" id="btn-edit"><span class="icon icon-pencil" aria-hidden="true"></span> Editar</button>
                 </div>
             </div>
-            ${a.coverImageId || a.coverThumb ? `<div class="art-cover"><img src="${a.coverThumb || ''}" ${a.coverImageId ? `data-image-id="${a.coverImageId}"` : ''} alt=""></div>` : ''}
+            ${hasCover && !full ? `<div class="art-cover">${coverImg}</div>` : ''}
             <div class="art-head">
                 <div class="art-meta">${draftNote}<span>${when}</span><span>·</span><span>${readingMinutes(a)} min de lectura</span></div>
                 <h1 class="art-title">${esc(a.title || 'Sin título')}</h1>
@@ -237,7 +243,7 @@ async function renderView() {
 function newDraft() {
     const now = new Date().toISOString();
     return { title: '', subtitle: '', status: 'draft', createdAt: now, updatedAt: now, publishedAt: null,
-             coverImageId: null, coverThumb: '', blocks: [{ type: 'p', html: '' }] };
+             coverImageId: null, coverThumb: '', coverStyle: 'card', blocks: [{ type: 'p', html: '' }] };
 }
 
 function setDirty(v = true) {
@@ -302,9 +308,16 @@ function renderBlocks() {
 function renderCoverEditor() {
     const box = document.getElementById('ed-cover');
     const src = draft.coverData || draft.coverThumb;
-    box.innerHTML = src || draft.coverImageId ? `
+    const has = !!(src || draft.coverImageId);
+    const full = has && draft.coverStyle === 'full';
+    box.classList.toggle('full', full);
+    box.innerHTML = has ? `
         <img src="${src || ''}" ${!draft.coverData && draft.coverImageId ? `data-image-id="${draft.coverImageId}"` : ''} alt="">
         <div class="ed-cover-actions">
+            <div class="ed-cover-style" role="group" aria-label="Formato de la cabecera">
+                <button type="button" data-cover-style="card" aria-pressed="${!full}" class="${full ? '' : 'active'}">Tarjeta</button>
+                <button type="button" data-cover-style="full" aria-pressed="${full}" class="${full ? 'active' : ''}">Pantalla completa</button>
+            </div>
             <button type="button" class="secondary-btn" data-cover="change">Cambiar imagen</button>
             <button type="button" class="secondary-btn" data-cover="remove">Quitar</button>
         </div>` : `
@@ -432,6 +445,14 @@ function bindEditor() {
             if (act.dataset.act === 'down' && i < draft.blocks.length - 1) [draft.blocks[i + 1], draft.blocks[i]] = [draft.blocks[i], draft.blocks[i + 1]];
             setDirty();
             renderBlocks();
+            return;
+        }
+        const style = e.target.closest('[data-cover-style]');
+        if (style) {
+            syncFromDom();
+            draft.coverStyle = style.dataset.coverStyle;
+            setDirty();
+            renderCoverEditor();
             return;
         }
         const cover = e.target.closest('[data-cover]');
@@ -688,6 +709,14 @@ async function removeArticle() {
     dirty = false;
     window.location.href = 'articles.html';
 }
+
+// Alto de la cabecera de la web (también fija), para que la barra del editor se quede justo debajo
+function measureHeader() {
+    const h = document.querySelector('body > header')?.offsetHeight || 0;
+    document.documentElement.style.setProperty('--header-h', `${h}px`);
+}
+measureHeader();
+window.addEventListener('resize', measureHeader);
 
 window.addEventListener('beforeunload', e => {
     if (editing && dirty) { e.preventDefault(); e.returnValue = ''; }

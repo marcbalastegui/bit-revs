@@ -127,7 +127,7 @@ a.art-card:hover { border-color: var(--text-muted); }
 /* ── EDITOR ── */
 .ed { padding-bottom: 120px; }
 .ed-bar {
-    position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    position: sticky; top: var(--header-h, 0px); z-index: 20; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;   /* justo debajo de la cabecera, que también es fija */
     padding: 12px 0; margin-bottom: 18px; background: var(--bg-primary); border-bottom: 1px solid var(--border-color);
 }
 .ed-saved { font-size: 0.8rem; color: var(--text-muted); }
@@ -245,4 +245,49 @@ a.art-card:hover { border-color: var(--text-muted); }
     .ed-bar-actions { width: 100%; }
     .ed-bar-actions button { flex: 1; }
     .ed-quote { font-size: 1.25rem; }
+}
+
+/* ── CABECERA A PANTALLA COMPLETA (coverStyle: 'full') ──
+   La imagen ocupa todo el ancho de la ventana, desde la cabecera, y por abajo se funde con el
+   fondo de la página. El titular sube y queda encima de la parte fundida. */
+body { overflow-x: clip; }                 /* 100vw incluye la barra de scroll: sin esto habría scroll lateral */
+.art-cover.full, .ed-cover.full {
+    position: relative; width: 100vw; margin-left: calc(50% - 50vw); border-radius: 0; overflow: hidden;
+}
+.art-cover.full { height: min(78vh, 820px); min-height: 340px; aspect-ratio: auto; margin: -20px 0 0 calc(50% - 50vw); }
+.art-cover.full img, .ed-cover.full img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.ed-cover.full { height: min(70vh, 720px); min-height: 300px; margin-top: -18px; }
+.art-cover.full::after, .ed-cover.full::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+    background:
+        linear-gradient(to bottom, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 22%),
+        linear-gradient(to bottom, transparent 40%, color-mix(in srgb, var(--bg-primary) 55%, transparent) 72%, var(--bg-primary) 100%);
+}
+/* Botones de arriba encima de la imagen */
+.art-full { position: relative; }
+.art-full .art-topbar { position: absolute; top: 4px; left: 0; right: 0; z-index: 2; }
+.art-full .art-back, .art-full .art-topbar .secondary-btn {
+    color: #fff; background: rgba(0,0,0,0.35); border: none; padding: 8px 14px; border-radius: 10px;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.art-full .art-back:hover, .art-full .art-topbar .secondary-btn:hover { background: rgba(0,0,0,0.55); color: #fff; }
+/* El titular sube a la parte fundida */
+.art-full .art-head { position: relative; z-index: 2; margin-top: clamp(-220px, -20vh, -110px); }
+.art-full .art-title { font-size: clamp(2.6rem, 7vw, 4.6rem); }
+.ed-cover.full + .ed-title { position: relative; z-index: 2; margin-top: clamp(-200px, -18vh, -100px); }
+.ed-cover.full .ed-cover-actions { z-index: 3; top: 16px; bottom: auto; right: 24px; }
+
+/* Selector Tarjeta / Pantalla completa */
+.ed-cover-actions { align-items: center; }
+.ed-cover-style { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: rgba(0,0,0,0.45);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.ed-cover-style button {
+    border: none; background: transparent; color: rgba(255,255,255,0.8); padding: 6px 11px; border-radius: 8px; cursor: pointer;
+    font-family: 'Inter', sans-serif; font-size: 0.8rem; font-weight: 700;
+}
+.ed-cover-style button.active { background: #fff; color: #111; }
+@media (max-width: 600px) {
+    .ed-cover-actions { left: 12px; right: 12px; flex-wrap: wrap; justify-content: flex-end; }
+    .ed-cover.full .ed-cover-actions { right: 12px; }
+    .art-cover.full { height: 62vh; }
 }

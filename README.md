@@ -211,7 +211,7 @@ userCol(store)                       // referencia directa a users/{uid}/{store}
 | `series` | `id` | `title`, `year`, `rating`, `creator`, `genre`, `duration` (min/ep), `seasons`, `favSeason`, `startDate`, `endDate`, `quote`, `review`, `coverBase64` |
 | `lists` | `id` | `name`, `description`, `genre`, `itemType`, `isTop`, `items[]` (álbum: `{ id }`; canción: `{ type: 'track', albumId, trackTitle, trackRating }`) |
 | `collections` | `id` | `name`, `banner`, `items[]` (álbumes, películas, series, artistas) |
-| `articles` | `id` | `title`, `subtitle`, `status` (`draft` / `published`), `createdAt`, `updatedAt`, `publishedAt`, `coverImageId`, `coverThumb` (miniatura de 480 px para la lista), `blocks[]` |
+| `articles` | `id` | `title`, `subtitle`, `status` (`draft` / `published`), `createdAt`, `updatedAt`, `publishedAt`, `coverImageId`, `coverThumb` (miniatura de 480 px para la lista), `coverStyle` (`card` en tarjeta o `full` a pantalla completa fundida con el fondo), `blocks[]` |
 | `articleImages` | `id` | `articleId`, `data` (imagen a 1600 px). Cada imagen en su documento, por el límite de 1 MB |
 | `artists` | nombre del artista (con `/` → `\|`) | `name`, `photo`, `banner` |
 | `directors` | `id` | `name`, `photo` |
