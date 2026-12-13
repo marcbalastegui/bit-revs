@@ -28,7 +28,8 @@ lo que ve en cada tarjeta y el orden de su Inicio. Por eso casi todo es configur
 11. [Desarrollo local y pruebas](#11-desarrollo-local-y-pruebas)
 12. [Despliegue y flujo de trabajo](#12-despliegue-y-flujo-de-trabajo)
 13. [Límites y problemas conocidos](#13-límites-y-problemas-conocidos)
-14. [Hoja de ruta](#14-hoja-de-ruta)
+14. [Fase social: compartir, comparar y borrar cuenta](#14-fase-social-compartir-comparar-y-borrar-cuenta)
+15. [Hoja de ruta](#15-hoja-de-ruta)
 
 ---
 
@@ -514,7 +515,8 @@ python -m http.server 8765
 
 ## 13. Límites y problemas conocidos
 
-- **Plan Spark de Firebase:** 50.000 lecturas, 20.000 escrituras y 20.000 borrados al día, y 1 GiB almacenado.
+- **Cuotas gratis de Firebase** (BitRevs está en Blaze: lo que pase de aquí se paga, con aviso de presupuesto a 1 €):
+  50.000 lecturas, 20.000 escrituras y 20.000 borrados al día, y 1 GiB almacenado.
   - Las páginas leen colecciones enteras (`getAllItemsFromDB`): cada documento es una lectura.
   - Con muchas visitas o recargas se puede agotar el cupo diario, que se reinicia a medianoche hora del Pacífico.
 - **Si la web sale vacía** ("No se encontraron álbumes"), lo más probable es el cupo diario de lecturas o unas reglas
@@ -526,34 +528,92 @@ python -m http.server 8765
 
 ---
 
-## 14. Hoja de ruta
+## 14. Fase social: compartir, comparar y borrar cuenta
 
-El estado al día está en `PENDIENTES.md`. Resumen:
 
-**Antes de la fase social**
+### Cloud Functions (`functions/`)
 
-- Guardar la hora y el día de la semana de cada escucha de Spotify ("Blonde es tu álbum de madrugada").
+- Carpeta `functions/` (Node 22, `firebase-functions` v6 y `firebase-admin`), con `package-lock.json` en el repo y
+  `node_modules/` ignorado. Configuradas en `firebase.json` (`functions`) y fuera del hosting (`functions/**` ignorado).
+- **No se publican con el push.** Desde la carpeta del proyecto: `cd functions; npm install; cd ..` (solo la primera vez
+  o si cambian las dependencias) y `npx.cmd firebase-tools deploy --only functions,firestore:rules`.
+- **`share`** (`us-central1`, como mucho 2 instancias, 256 MiB, 10 s): sirve `bitrevs.com/s/{id}` por el rewrite `/s/**`.
+- **`deleteAccount`** (llamable con `onCall`, 1 instancia, 512 MiB, 300 s): borra una cuenta entera.
+
+### Compartir con enlace
+
+- Botón **Compartir** en el álbum, en la ficha de película o serie y en los artículos publicados (`brShareItem` en
+  `bitrevs-ui.js`): ventana con el enlace, Copiar, Compartir… (menú del móvil) y Desactivar enlace (dos toques).
+- Datos en `shares/{id}` (id de 10 caracteres): `{ uid, username, ref: 'album-12', type, refId, title, sub, cover,
+  rating, review, createdAt, updatedAt }`. Solo su dueño lo lee y lo borra (`validShare` en `firestore.rules`).
+- `db.js`: `createShare` (un enlace por elemento; pide @usuario), `deleteShare`, `refreshShares` (en `saveItemToDB`: el
+  enlace lleva la nota de ahora; un artículo que vuelve a borrador deja de compartirse) y `deleteSharesOf` (al borrar).
+- La función `share` devuelve las etiquetas `og:` (portada, "★ 9,4 · Reseña de Marc: «…»") y redirige con JS al
+  elemento en el BitRevs del dueño (`?u=`). Quien no puede verlo según su privacidad solo ve la vista previa y el acceso.
+- Al iniciar sesión vuelves a la página que te mandó a acceder: `auth.html?next=<ruta>` (`afterLoginUrl` en `auth.js`,
+  solo acepta rutas de la propia web; también con el enlace por correo).
+
+### Comparar con un amigo (`compare-friend.html?con=usuario`)
+
+- Usa `?con=` y no `?u=`: con `?u=` toda la web leería del amigo.
+- `loadFriendForCompare(username)` (`db.js`) lee a la vez lo suyo (`users/{uid}/…` y sus ajustes) y lo tuyo.
+- Cruce de álbumes por `spotifyId` y, si no, por título (`looseTitle`) + artista (`normName`); películas y series por
+  título + año. **Afinidad = 100 − 20 × diferencia media**, con un mínimo de 3 cosas en común.
+- Muestra: afinidad, quién puntúa más alto, en qué coincidís y en qué chocáis, canciones de los álbumes en común, lo que
+  le encanta al otro y no has puntuado, y los criterios (paleta, cálculo de la nota del álbum, factores, decimales).
+- Se entra desde Amigos, desde el perfil de la otra persona y desde la barra "Estás viendo…" (enlaces con
+  `data-br-keep`, que `brFixLinks` respeta).
+
+### Vista de amigo en todas las páginas
+
+- `VIEW_PAGES` (en `db.js` y su copia en `settings.js`) incluye también artista, listas, colecciones, artículos (solo
+  publicados), género, país, director y género de películas, en solo lectura.
+
+### Privacidad y borrar cuenta
+
+- Ajustes → Perfil público explica qué ve cada quién con cada opción (`PRIVACY_TEXT` en `settings.js`).
+- Ajustes → Cuenta → **Borrar cuenta**: pide escribir tu @usuario (o `BORRAR` si no tienes) y haber entrado hace menos de
+  10 minutos (si no, te hace entrar otra vez y vuelve a `settings.html?borrar=1`). Ofrece exportar los datos antes.
+- La función `deleteAccount` comprueba de nuevo las dos cosas (15 minutos en el servidor) y borra `users/{uid}/**`,
+  `profiles`, `usernames`, `shares`, `friendships`, `friendRequests` (de los dos lados), Storage `users/{uid}/` y la
+  cuenta de Auth. Si falla a medias, repetirla borra lo que falte.
+
+### Otros cambios
+
+- **Reproducciones en el álbum:** pastilla gris "▶ 130" junto a la nota (`.track-plays`, icono `icon-play`); al pasar
+  el ratón, reproducciones, tiempo y fuente.
+- **Hosting:** `firebase.json` ya no publica `**/*.md`, `Claude outputs/**`, `**/*-1.*` ni `functions/**`.
+- **Spotify:** desde el 8 dic 2026 hay niveles **Personal** (el de BitRevs: 5 usuarios, dueño con Premium, uso no
+  comercial) y **Business** (empresa registrada con verificación KYB; ya no pide 250.000 usuarios). En BitRevs solo
+  necesita Spotify conectado el panel de "Nueva reseña" de Música; sin él, el álbum se añade a mano. Detalle en
+  `PENDIENTES.md`.
+- **Editar una canción conserva todos sus datos** (14 dic): antes se perdían las reproducciones de stats.fm y del
+  historial al ponerle nota. Los interludios llevan la etiqueta junto al título y dejan hueco en la columna de la nota.
+
+---
+
+## 15. Hoja de ruta
+
+El estado al día está en `PENDIENTES.md`. Resumen (14 dic 2026):
+
+**Estado: casi terminado.** La fase social está completa (7 de 7): @usuario y privacidad, imágenes en Cloud Storage,
+amigos y vista de amigo, feed, compartir con enlace, comparar con un amigo y borrar cuenta. Lo que queda es opcional.
 
 **Decidido (7 dic 2026): dónde vive BitRevs.**
 
-- **El BitRevs público** (el que usan Marc y sus amigos) vive en **Firebase Hosting con dominio propio**, en el mismo
-  proyecto de Firebase. Motivo: funciona siempre y rápido desde cualquier sitio, con HTTPS automático, sin mantenimiento
-  y sin abrir la red de casa a internet.
+- **El BitRevs público** vive en **Firebase Hosting con dominio propio** (`bitrevs.com`). Motivo: funciona siempre y
+  rápido desde cualquier sitio, con HTTPS automático, sin mantenimiento y sin abrir la red de casa a internet.
 - **En Sistema Marc** (el homelab de Marc) habrá **una copia de BitRevs como proyecto de aprendizaje** (Docker,
   PostgreSQL, Keycloak...), cuando el homelab llegue a esa fase. No sustituye al público ni comparte sus datos.
 
-**Fase social** (abrir BitRevs a amigos, con privacidad "solo amigos")
+**Lo que queda (opcional)**
 
-1. Base: plan Blaze con alerta de presupuesto (Firebase Hosting con `bitrevs.com` y publicar al hacer push ya están hechos).
-2. Datos multiusuario: nombre de usuario único, portadas en Cloud Storage, carga parcial, reglas de amigos.
-3. Amigos: buscar, solicitudes, ver el BitRevs de un amigo (solo lectura, con su paleta y su forma de puntuar).
-4. Compartir álbum o review con enlace y vista previa (Cloud Function para las etiquetas Open Graph).
-5. Feed.
-6. Comparar con un amigo (notas y criterios).
-7. Privacidad, borrar cuenta, cuota ampliada de Spotify.
+- **Clave de TMDB en el servidor** (Cloud Function intermediaria): obligatorio antes de abrir al público.
+- **Catálogo de música sin login de Spotify** para "Nueva reseña" (o el nivel Business de Spotify).
+- **Carga parcial**: ahora cada página lee la colección entera.
+- Código de 6 cifras por correo (el enlace por correo ya cubre lo mismo).
 
 **Ideas apuntadas**
 
-- **Artículos públicos:** ya existen como diario personal (`articles.html`); en la fase social, que se puedan compartir y salgan en el feed.
 - **IA integrada:** preguntas sobre tus propios datos ("¿qué álbum ha cambiado más de nota?").
 - **Estilos compartibles:** paleta + factores + vista que otro usuario pueda copiar.
