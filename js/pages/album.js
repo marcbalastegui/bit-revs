@@ -373,7 +373,7 @@ function renderAlbumContent() {
             <div class="track-item" data-index="${realIndex}">
                 ${dragHandle}
                 <div class="track-info">
-                    <h4>${esc(track.title)}</h4>
+                    <h4>${esc(track.title)}${track.isInterlude ? ' <span class="track-interlude-tag">Interludio</span>' : ''}</h4>
                     <p>${artistDisplay}</p>
                     ${realIndex === underrated && !BR_VIEW_UID ? `<button type="button" class="track-underrated" onclick="editTrack(${realIndex})" title="Es la que más escuchas del álbum, pero está por debajo de la media">Tu más escuchada · ¿le subes la nota?</button>` : ''}
                 </div>
@@ -385,7 +385,9 @@ function renderAlbumContent() {
                 </div>
                 ${trackPlaysHtml(track)}
                 <span class="track-fav-slot">${favBtnHtml}</span>
-                <span class="${badgeClass}" style="background-color: ${trackColor}; font-size: ${track.isInterlude ? '0.7rem' : '1rem'}">${displayRating}</span>
+                ${track.isInterlude
+                    ? '<span class="track-rating-spacer" aria-hidden="true"></span>'   // sin nota: el hueco mantiene la columna alineada
+                    : `<span class="${badgeClass}" style="background-color: ${trackColor}; font-size: 1rem">${displayRating}</span>`}
             </div>
         `;
     });
@@ -682,10 +684,9 @@ document.getElementById('track-form').addEventListener('submit', async function(
         if (hadRating && parseFloat(oldTrack.rating) !== parseFloat(newTrack.rating)) {
             trackChange = { title: oldTrack.title, fromRating: parseFloat(oldTrack.rating), toRating: parseFloat(newTrack.rating) };
         }
-        newTrack.review   = oldTrack.review;
-        newTrack.favorite = oldTrack.favorite;
-        newTrack.credits  = oldTrack.credits;
-        currentAlbum.tracks[editingTrackIndex] = newTrack;
+        // Conserva todo lo demás de la canción (review, favorita, créditos, reproducciones de stats.fm y del
+        // historial de Spotify...): antes se perdía y desaparecía la pastilla de reproducciones al ponerle nota
+        currentAlbum.tracks[editingTrackIndex] = { ...oldTrack, ...newTrack };
     } else {
         currentAlbum.tracks.push(newTrack);
     }
