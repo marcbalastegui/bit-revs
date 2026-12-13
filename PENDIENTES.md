@@ -116,9 +116,12 @@
 5. ✔ Feed: novedades de tus amigos (Amigos e Inicio).
 6. ✔ Comparar con un amigo: afinidad, en qué coincidís y chocáis (álbumes, canciones, películas y series), lo que le encanta y no has puntuado, y criterios (paleta, cálculo de la nota, factores).
 7. ✔ Privacidad (Ajustes explica qué ve cada quién) y borrar cuenta (Cloud Function `deleteAccount`).
-   Cuota ampliada de Spotify: **no es viable**. Desde 2025-2026 Spotify solo la da a organizaciones con ~250.000 usuarios
-   activos al mes, y el modo desarrollo admite 5 usuarios (con Premium). Plan: conectar Spotify queda como extra para
-   unos pocos; para todos, stats.fm (perfil público, sin login) y el historial exportado de Spotify (archivo).
+   Spotify (revisado el 14 dic 2026): el 8 dic Spotify cambió a niveles **Personal** (antes modo desarrollo: 5 usuarios,
+   dueño con Premium, uso no comercial) y **Business** (antes cuota ampliada: ya no pide 250.000 usuarios, sí una empresa
+   registrada que pase la verificación KYB). En BitRevs, lo único que necesita Spotify conectado es el panel de "Nueva
+   reseña" de Música (buscar álbum, "Me gusta", recientes, portada, canciones y géneros); sin él se añade a mano.
+   Para el lanzamiento: nivel Business o una fuente de catálogo sin login (Deezer, MusicBrainz...) para ese panel.
+   Las escuchas, para todos: stats.fm (perfil público) y el historial exportado de Spotify.
 
 Ideas con el lema en mente: ver el BitRevs de un amigo con su paleta y su forma de puntuar;
 compartir "estilos" (paleta + factores + vista) que otros puedan copiar.
