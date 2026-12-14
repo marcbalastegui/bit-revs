@@ -7,8 +7,8 @@
 let overview = { friends: [], incoming: [], sent: [] };
 let searchTicket = 0;
 
-const avatarHtml = (p, cls = 'friend-avatar') => p.avatarUrl
-    ? `<img class="${cls}" src="${p.avatarUrl}" alt="">`
+const avatarHtml = (p, cls = 'friend-avatar') => safeImg(p.avatarUrl)
+    ? `<img class="${cls}" src="${safeImg(p.avatarUrl)}" alt="">`
     : `<span class="${cls} friend-initial">${esc((p.displayName || p.username || '?').charAt(0).toUpperCase())}</span>`;
 const nameHtml = p => `
     <span class="friend-names">

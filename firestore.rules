@@ -51,10 +51,20 @@ service cloud.firestore {
     }
 
     // ── Perfil público: lo lee cualquiera con sesión (para buscarte); solo tú lo escribes ──
+    // validProfile: tamaños de los textos y foto SOLO de Storage, dentro de tu carpeta users/{uid}/ (anti-XSS: antes
+    // se podía meter cualquier texto en avatarUrl, y el código de otra persona se ejecutaba al ver su perfil o solicitud)
+    function validProfile(d, uid) {
+      return d.keys().hasOnly(['uid', 'username', 'displayName', 'avatarUrl', 'bio', 'privacy', 'updatedAt'])
+        && d.get('displayName', '') is string && d.get('displayName', '').size() <= 60
+        && d.get('bio', '') is string && d.get('bio', '').size() <= 150
+        && (d.get('avatarUrl', null) == null
+            || (d.avatarUrl is string && d.avatarUrl.size() <= 700
+                && d.avatarUrl.matches('^https://firebasestorage[.]googleapis[.]com/v0/b/bitrevs[.]firebasestorage[.]app/o/users%2F' + uid + '%2F[A-Za-z0-9%._~&=?+/-]*$')));
+    }
     match /profiles/{uid} {
       allow read: if signedIn();
       allow create, update: if signedIn() && me() == uid
-        && request.resource.data.keys().hasOnly(['uid', 'username', 'displayName', 'avatarUrl', 'bio', 'privacy', 'updatedAt'])
+        && validProfile(request.resource.data, uid)
         && request.resource.data.uid == uid
         && request.resource.data.privacy in ['friends', 'private', 'public']
         && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid;

@@ -114,7 +114,7 @@ async function _brViewAs(username) {
     const uid = nameDoc.data().uid;
     if (uid === me) return null;
     const profDoc = await brDB.collection('profiles').doc(uid).get();
-    const profile = profDoc.exists ? profDoc.data() : { uid, username: u };
+    const profile = brSafe(profDoc.exists ? profDoc.data() : { uid, username: u });
     const friends = await areFriends(uid);
     if (profile.privacy === 'private' || (profile.privacy !== 'public' && !friends)) {
         return { profile, blocked: profile.privacy === 'private' ? 'private' : 'friends', friends };
@@ -124,7 +124,7 @@ async function _brViewAs(username) {
     document.body.classList.add('br-readonly');
     try {
         const s = await userCol('userProfile').doc('settings').get();
-        BR_VIEW_SETTINGS = s.exists ? s.data() : null;
+        BR_VIEW_SETTINGS = s.exists ? brSafe(s.data()) : null;
     } catch { BR_VIEW_SETTINGS = null; }
     return { profile, friends };
 }
@@ -136,7 +136,7 @@ function brViewShown() { document.documentElement.classList.remove('br-view-pend
 function viewingBarHtml() {
     const p = BR_VIEW_PROFILE;
     if (!p) return '';
-    const av = p.avatarUrl ? `<img src="${p.avatarUrl}" alt="">` : `<span class="br-viewing-initial">${esc((p.displayName || p.username || '?').charAt(0).toUpperCase())}</span>`;
+    const av = safeImg(p.avatarUrl) ? `<img src="${safeImg(p.avatarUrl)}" alt="">` : `<span class="br-viewing-initial">${esc((p.displayName || p.username || '?').charAt(0).toUpperCase())}</span>`;
     const u = encodeURIComponent(p.username);
     const here = pageOf(window.location.pathname);
     // Su menú: el de arriba de la web siempre lleva a lo tuyo
@@ -156,7 +156,7 @@ function viewBlockedHtml(view) {
         : `El BitRevs de @${esc(p.username)} solo lo ven sus amigos.`;
     return `
         <div class="br-blocked">
-            ${p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" class="br-blocked-avatar">` : name ? `<div class="br-blocked-avatar br-blocked-initial">${name.charAt(0).toUpperCase()}</div>` : ''}
+            ${safeImg(p.avatarUrl) ? `<img src="${safeImg(p.avatarUrl)}" alt="" class="br-blocked-avatar">` : name ? `<div class="br-blocked-avatar br-blocked-initial">${name.charAt(0).toUpperCase()}</div>` : ''}
             ${name && view.blocked !== 'missing' ? `<div class="br-blocked-name">${name}</div>` : ''}
             <p>${msg}</p>
             ${view.blocked === 'friends' ? `<a class="save-btn" href="friends.html?add=${encodeURIComponent(p.username)}">Enviar solicitud de amistad</a>` : '<a class="save-btn" href="friends.html">Ir a Amigos</a>'}
@@ -223,7 +223,7 @@ async function getAllItemsFromDB(storeName) {
         await viewReady();
         if (BR_VIEW_BLOCKED) return [];
         const snap = await userCol(storeName).get();
-        return snap.docs.map(d => d.data());
+        return brSafeIfViewing(snap.docs.map(d => d.data()));
     } catch (err) {
         console.error(`getAllItemsFromDB(${storeName}) falló:`, err);
         brReportDbError(err);
@@ -241,7 +241,7 @@ async function getItemByIdFromDB(storeName, id) {
         else if (storeName === 'userProfile') docId = String(id) || 'config';
         else                             docId = String(id);
         const doc = await userCol(storeName).doc(docId).get();
-        return doc.exists ? doc.data() : null;
+        return doc.exists ? brSafeIfViewing(doc.data()) : null;
     } catch (err) { brReportDbError(err); return null; }
 }
 
@@ -374,7 +374,7 @@ async function getViewedUserProfile() {
     if (!BR_VIEW_UID) return getUserProfileFromDB();
     try {
         const doc = await userCol('userProfile').doc('config').get();
-        return doc.exists ? doc.data() : { key: 'config', userName: BR_VIEW_PROFILE?.displayName || BR_VIEW_PROFILE?.username || '' };
+        return doc.exists ? brSafeIfViewing(doc.data()) : { key: 'config', userName: BR_VIEW_PROFILE?.displayName || BR_VIEW_PROFILE?.username || '' };
     } catch { return { key: 'config', userName: BR_VIEW_PROFILE?.displayName || '' }; }
 }
 
@@ -535,7 +535,7 @@ async function removeFriend(uid) {
 async function getProfilesByUid(uids) {
     const docs = await Promise.all([...new Set(uids)].map(uid => fsCol('profiles').doc(uid).get().catch(() => null)));
     const out = {};
-    docs.forEach(d => { if (d && d.exists) out[d.id] = d.data(); });
+    docs.forEach(d => { if (d && d.exists) out[d.id] = brSafe(d.data()); });
     return out;
 }
 
@@ -567,7 +567,7 @@ async function getPublishedArticles() {
         await viewReady();
         if (BR_VIEW_BLOCKED) return [];
         const snap = await userCol('articles').where('status', '==', 'published').get();
-        return snap.docs.map(d => d.data());
+        return brSafeIfViewing(snap.docs.map(d => d.data()));
     } catch (err) { console.warn('Artículos:', err); return []; }
 }
 
@@ -583,7 +583,7 @@ async function searchProfiles(query) {
     if (q.length < 2) return [];
     await waitForAuth();
     const snap = await fsCol('profiles').where('username', '>=', q).where('username', '<', q + '\uf8ff').limit(10).get();
-    return snap.docs.map(d => d.data()).filter(p => p.uid !== brAuth.currentUser.uid);
+    return snap.docs.map(d => brSafe(d.data())).filter(p => p.uid !== brAuth.currentUser.uid);
 }
 
 // ── ARTISTAS ──────────────────────────────────────────────────────────────
@@ -593,7 +593,7 @@ async function getArtistFromDB(name) {
         await viewReady();
         if (BR_VIEW_BLOCKED) return null;
         const doc = await userCol('artists').doc(artistDocId(name)).get();
-        return doc.exists ? doc.data() : null;
+        return doc.exists ? brSafeIfViewing(doc.data()) : null;
     } catch (err) { brReportDbError(err); return null; }
 }
 
@@ -822,6 +822,42 @@ function resizeImageToDataURL(source, maxSize = IMAGE_SIZES.cover, quality = 0.8
 // Escapa texto para meterlo dentro de HTML (contenido o atributos entre comillas).
 // Sin esto, un título con < o " rompía la tarjeta, y un título de Spotify con HTML
 // se habría interpretado como código.
+// ── DATOS DE OTRA PERSONA: LIMPIEZA AL ENTRAR (anti-XSS) ──────────────────
+// Todo lo que llega de otro usuario (vista de amigo ?u=, feed, perfiles, Comparar) pasa por brSafe() al leerse.
+// Así, aunque una plantilla olvide esc(), nadie puede salir de un atributo ni meter etiquetas con lo que guarda:
+//   - en los textos, < > " ' ` \ se cambian por signos parecidos (‹ › “ ” ’ ˋ ∖); se ve casi igual;
+//   - los ids (id, albumId, refId, ...Id) solo pueden tener letras, números, _ y -;
+//   - fuera URLs javascript:, vbscript: y data: que no sean imágenes;
+//   - 'html' (los párrafos de un artículo) no se toca: lo limpia cleanInline() de article.js al pintarlo.
+// Lo tuyo no pasa por aquí: solo tú puedes escribirlo (reglas de Firestore).
+const BR_ID_KEY = /^(id|uid|[a-z][A-Za-z]*Id)$/;
+const BR_SAFE_CHARS = { '<': '‹', '>': '›', "'": '’', '`': 'ˋ', '\\': '∖' };
+function brSafeStr(s, key) {
+    if (key === 'html') return s;
+    if (key && BR_ID_KEY.test(key)) return s.replace(/[^\w-]/g, '');
+    const t = s.trim().toLowerCase();
+    if (/^(javascript|vbscript):/.test(t) || (t.startsWith('data:') && !/^data:image\/(png|jpe?g|gif|webp|avif);/.test(t))) return '';
+    let open = true;
+    return s.replace(/[<>"'`\\]/g, c => (c === '"' ? ((open = !open) ? '”' : '“') : BR_SAFE_CHARS[c]));
+}
+function brSafe(value, key) {
+    if (typeof value === 'string') return brSafeStr(value, key);
+    if (Array.isArray(value)) return value.map(v => brSafe(v, key));
+    if (value && typeof value === 'object') {
+        const out = {};
+        for (const k of Object.keys(value)) out[k] = brSafe(value[k], k);
+        return out;
+    }
+    return value;
+}
+const brSafeIfViewing = data => (BR_VIEW_UID ? brSafe(data) : data);
+
+// URL de imagen segura para un src: solo https: o data:image (si no, vacía)
+function safeImg(url) {
+    const u = String(url || '').trim();
+    return /^(https:\/\/|data:image\/(png|jpe?g|gif|webp|avif);)/i.test(u) ? esc(u) : '';
+}
+
 function esc(value) {
     return String(value ?? '')
         .replace(/&/g, '&amp;')
@@ -1182,13 +1218,14 @@ async function loadFriendForCompare(username) {
     const uid = nameDoc.data().uid;
     if (uid === me) return { self: true, profile: { username: u } };
     const profDoc = await fsCol('profiles').doc(uid).get();
-    const profile = { uid, username: u, ...(profDoc.exists ? profDoc.data() : {}) };
+    const profile = brSafe({ uid, username: u, ...(profDoc.exists ? profDoc.data() : {}) });
     const theirs = s => brDB.collection('users').doc(uid).collection(s);
     const docsOf = snap => snap.docs.map(d => d.data());
+    const theirDocs = snap => brSafe(docsOf(snap));
     try {
         const [albums, movies, series, settings, mAlbums, mMovies, mSeries] = await Promise.all([
-            theirs('albums').get().then(docsOf), theirs('movies').get().then(docsOf), theirs('series').get().then(docsOf),
-            theirs('userProfile').doc('settings').get().then(d => (d.exists ? d.data() : {})),
+            theirs('albums').get().then(theirDocs), theirs('movies').get().then(theirDocs), theirs('series').get().then(theirDocs),
+            theirs('userProfile').doc('settings').get().then(d => (d.exists ? brSafe(d.data()) : {})),
             myCol('albums').get().then(docsOf), myCol('movies').get().then(docsOf), myCol('series').get().then(docsOf),
         ]);
         return { profile, them: { albums, movies, series, settings }, me: { albums: mAlbums, movies: mMovies, series: mSeries } };
@@ -1375,7 +1412,7 @@ async function getFriendsFeed(limit = 40, perFriend = 10) {
     const profiles = await getProfilesByUid(uids);
     const lists = await Promise.all(uids.filter(uid => profiles[uid]).map(uid =>
         brDB.collection('users').doc(uid).collection('activity').orderBy('at', 'desc').limit(perFriend).get()
-            .then(s => s.docs.map(d => ({ ...d.data(), who: profiles[uid] })))
+            .then(s => s.docs.map(d => ({ ...brSafe(d.data()), who: profiles[uid] })))
             .catch(() => [])));          // privado, o sin permiso: no sale
     const items = lists.flat().sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, limit);
     return { friends: uids.length, items };
@@ -1400,7 +1437,7 @@ function feedItemHtml(it) {
         : `article.html?id=${it.refId}`) + `&u=${encodeURIComponent(w.username || '')}`;
     const verb = it.type === 'article' ? 'publicó un artículo'
         : `${it.isNew ? 'puntuó' : 'cambió la nota de'} ${it.type === 'album' ? 'un álbum' : it.type === 'movie' ? 'una película' : 'una serie'}`;
-    const av = w.avatarUrl ? `<img class="feed-avatar" src="${w.avatarUrl}" alt="">`
+    const av = safeImg(w.avatarUrl) ? `<img class="feed-avatar" src="${safeImg(w.avatarUrl)}" alt="">`
         : `<span class="feed-avatar feed-initial">${esc((w.displayName || w.username || '?').charAt(0).toUpperCase())}</span>`;
     const portrait = it.type === 'movie' || it.type === 'series';
     return `
