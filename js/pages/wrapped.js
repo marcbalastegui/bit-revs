@@ -210,8 +210,8 @@ async function loadWrapped() {
             <div class="stat-card col-12 wrapped-empty${useStatsfm && period ? ' wrapped-empty-slim' : ''}">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="var(--border-color)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:48px;height:48px;margin-bottom:16px;"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
                 <p>${period
-                    ? `No hay valoraciones${typeName} con fecha en ${period}.`
-                    : 'Todavía no tienes suficientes valoraciones.<br>Añade álbumes y puntúa canciones para ver tu Wrapped.'}</p>
+                    ? `No hay notas${typeName} con fecha en ${period}.`
+                    : 'Todavía no tienes suficientes notas.<br>Añade álbumes y puntúa canciones para ver tu Wrapped.'}</p>
             </div>${useStatsfm ? statsfmSlotHtml() : ''}`;
         if (useStatsfm) fillStatsfm(token, scoredAlbums);   // sin reviews en el periodo, pero quizá sí escuchas
         return;
@@ -326,7 +326,7 @@ async function loadWrapped() {
 
     html += topGenre ? `
         <div class="stat-card col-4" style="cursor:pointer;" onclick="window.location.href='genre.html?g=${encodeParam(topGenre[0])}'">
-            <div class="stat-label">Género más escuchado</div>
+            <div class="stat-label">Género con más álbumes</div>
             <span class="genre-pill">${esc(topGenre[0])}</span>
             <div class="stat-value-sub" style="margin-top:10px;">${releaseCountText(albums.filter(a => (a.genres || []).includes(topGenre[0])))}</div>
         </div>` : '';
@@ -339,7 +339,7 @@ async function loadWrapped() {
             : `<div class="artist-initials">${topListenedArtist[0].charAt(0).toUpperCase()}</div>`;
         html += `
             <div class="stat-card col-6" style="cursor:pointer;" onclick="window.location.href='artist.html?name=${encodeParam(topListenedArtist[0])}'">
-                <div class="stat-label">Artista más escuchado</div>
+                <div class="stat-label">Artista con más álbumes</div>
                 <div class="artist-card">
                     ${topListenedAvatar}
                     <div>
@@ -954,7 +954,7 @@ function listensCardHtml(t) {
         <div class="stat-card col-12 sw-listens" data-spotify-wrapped>
             <div class="stat-label">${BR_VIEW_UID ? 'Sus' : 'Tus'} escuchas${when ? ' en ' + when : ''}</div>
             <div class="sw-listens-row">
-                ${cell(t.count.toLocaleString('es-ES'), 'reproducciones')}
+                ${cell(t.count.toLocaleString('es-ES'), 'escuchas')}
                 ${cell(time.n, time.unit + ' de música')}
                 ${cell(t.artists.toLocaleString('es-ES'), 'artistas')}
                 ${cell(t.albums.toLocaleString('es-ES'), 'álbumes')}
@@ -972,7 +972,7 @@ function spotifyWrappedHtml(reviewedInPeriod) {
     const yearText = periodText() ? ` en ${periodText()}` : '';
     const playsText = a => {
         const { plays, ms } = periodPlayStats(a);
-        return `${plays.toLocaleString('es-ES')} repr.${ms ? ` · ${formatPlayTime(ms)}` : ''}`;
+        return `${plays.toLocaleString('es-ES')} escuchas${ms ? ` · ${formatPlayTime(ms)}` : ''}`;
     };
     const asItem = a => ({ cover: a.coverBase64, title: a.title, sub: `${a.artist} · ${playsText(a)}`,
                            rating: a.rating, href: `album.html?id=${a.id}` });
@@ -1001,7 +1001,7 @@ function spotifyWrappedHtml(reviewedInPeriod) {
                     : `<div class="sw-duel">
                         ${side(mostPlayed, 'Más escuchado', `${playsText(mostPlayed)} · <span class="sw-badge" style="background:${getColorByRating(mostPlayed.rating)}">${formatRating(mostPlayed.rating)}</span>`)}
                         <span class="sw-duel-vs">vs</span>
-                        ${side(bestRated, 'Mejor puntuado', `<span class="sw-badge" style="background:${getColorByRating(bestRated.rating)}">${formatRating(bestRated.rating)}</span> · ${periodPlays(bestRated) ? playsText(bestRated) : 'sin reproducciones'}`)}
+                        ${side(bestRated, 'Mejor puntuado', `<span class="sw-badge" style="background:${getColorByRating(bestRated.rating)}">${formatRating(bestRated.rating)}</span> · ${periodPlays(bestRated) ? playsText(bestRated) : 'sin escuchas'}`)}
                        </div>`}
             </div>`;
     }
@@ -1021,7 +1021,7 @@ function spotifyWrappedHtml(reviewedInPeriod) {
     const dots = [...listened].sort((a, b) => periodPlays(a) - periodPlays(b)).map(a => {
         const cx = x(periodPlays(a)), cy = y(parseFloat(a.rating));
         return `<a href="album.html?id=${a.id}" class="sw-dot">
-            <title>${esc(a.title)} · ${esc(a.artist)} — nota ${formatRating(a.rating)}, ${playsText(a)}</title>
+            <title>${esc(a.title)} · ${esc(a.artist)} · nota ${formatRating(a.rating)} · ${playsText(a)}</title>
             <circle cx="${cx}" cy="${cy}" r="${R + 2}" fill="${getColorByRating(a.rating)}"/>
             ${a.coverBase64 ? `<image href="${a.coverBase64}" x="${cx - R}" y="${cy - R}" width="${R * 2}" height="${R * 2}" clip-path="url(#sw-round)" preserveAspectRatio="xMidYMid slice"/>` : ''}
         </a>`;
@@ -1048,10 +1048,10 @@ function spotifyWrappedHtml(reviewedInPeriod) {
         <div class="stat-card col-12" data-spotify-wrapped>
             <div class="stat-label">Lo que dices vs lo que escuchas${yearText}</div>
             <p class="sw-help">Cada portada es un álbum: arriba los que mejor puntúas, a la derecha los que más pones.</p>
-            <svg viewBox="0 0 ${W} ${H}" class="sw-scatter" role="img" aria-label="Nota frente a reproducciones de tus álbumes">
+            <svg viewBox="0 0 ${W} ${H}" class="sw-scatter" role="img" aria-label="Nota frente a escuchas de tus álbumes">
                 <defs><clipPath id="sw-round" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5"/></clipPath></defs>
                 ${grid.join('')}
-                <text x="${W - PR}" y="${H - 1}" class="sw-axis" text-anchor="end">reproducciones →</text>
+                <text x="${W - PR}" y="${H - 1}" class="sw-axis" text-anchor="end">escuchas →</text>
                 ${dots}
             </svg>
             <div class="sw-lists">

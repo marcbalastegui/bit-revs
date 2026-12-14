@@ -109,7 +109,7 @@ function albumSpotifyStatsHtml() {
     const st = albumPlayStats(currentAlbum);
     if (!st || !st.plays) return '';
     const parts = [
-        `<strong>${Number(st.plays).toLocaleString('es-ES')}</strong> reproducciones`,
+        `<strong>${Number(st.plays).toLocaleString('es-ES')}</strong> escuchas`,
         `${formatPlayTime(st.msPlayed)} escuchadas`,
     ];
     if (st.firstPlayed) parts.push(`primera vez ${formatShortDate(st.firstPlayed)}`);
@@ -127,7 +127,7 @@ function albumRatedAfterHtml(st) {
     const n = st.playsBeforeReview;
     const songs = Math.max(1, (currentAlbum.tracks || []).filter(t => !t.isInterlude).length);
     const listens = n / songs;
-    const repr = `${n.toLocaleString('es-ES')} reproducci${n === 1 ? 'ón' : 'ones'}`;
+    const repr = `${n.toLocaleString('es-ES')} escucha${n === 1 ? '' : 's'}`;
     let text, warn = false;
     if (n === 0)          { text = 'Lo puntuaste antes de escucharlo en Spotify'; warn = true; }
     else if (listens < 1) { text = `Lo puntuaste sin llegar a una escucha completa (${repr}). ¿Le das otra vuelta?`; warn = true; }
@@ -159,7 +159,7 @@ function trackPlaysHtml(track) {
     if (!tp) return '';
     const src = currentAlbum.statsfm?.plays > 0 ? 'stats.fm' : 'Spotify';
     const n = Number(tp.plays).toLocaleString('es-ES');
-    const tip = `${n} ${tp.plays === 1 ? 'reproducción' : 'reproducciones'}${tp.msPlayed ? ` · ${formatPlayTime(tp.msPlayed)}` : ''} según ${src}`;
+    const tip = `${n} ${tp.plays === 1 ? 'escucha' : 'escuchas'}${tp.msPlayed ? ` · ${formatPlayTime(tp.msPlayed)}` : ''} según ${src}`;
     return `<span class="track-plays" title="${tip}" aria-label="${tip}"><span class="icon icon-play" aria-hidden="true"></span>${n}</span>`;
 }
 
@@ -245,7 +245,7 @@ window.toggleAlbumFavorite = async function() {
 
 // ── BORRAR / EDITAR TRACK ─────────────────────────────────────────────────
 window.deleteTrack = async function(index) {
-    if (await brConfirm("Esta acción no se puede deshacer.", "¿Borrar canción?")) {
+    if (await brConfirm("Se borrará con su nota y su review. No hay vuelta atrás.", "¿Borrar canción?")) {
         currentAlbum.tracks.splice(index, 1);
         recalculateAlbumRating();
         try {

@@ -43,11 +43,11 @@
     const HOME_SECTIONS = [
         ['recent',       'Últimas añadidas'],
         ['friends-feed', 'Novedades de tus amigos'],
-        ['best',         'Mis mejores reviews'],
+        ['best',         'Tus mejores reviews'],
         ['articles',     'Tus artículos'],
         ['timeline',     'Línea de tiempo'],
         ['revisit',      'Revisita reviews antiguas'],
-        ['unreviewed',   'Pendientes de reseñar'],
+        ['unreviewed',   'Pendientes de puntuar'],
         ['artists',      'Artistas mejor valorados'],
         ['directors',    'Directores mejor valorados'],
         ['music-genres', 'Géneros musicales'],
@@ -75,7 +75,7 @@
                 ['trackCount', 'Número de canciones',           false],
                 ['reviewDate', 'Fecha de puntuación',           false],
                 ['listen',     'Escucha (1st, 2nd, 3rd listen)', false],
-                ['plays',      'Reproducciones en Spotify',     false],
+                ['plays',      'Escuchas en Spotify',           false],
             ],
         },
         movies: {

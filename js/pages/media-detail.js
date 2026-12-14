@@ -24,7 +24,7 @@ async function loadDetail() {
     if (!currentItem.scenes) currentItem.scenes = [];
 
     // Actualizar título de la pestaña
-    document.title = `BitRevs — ${currentItem.title}`;
+    document.title = `BitRevs - ${currentItem.title}`;
 
     renderDetail();
     initSceneModal();
@@ -278,7 +278,7 @@ async function saveScene() {
 window.editScene = function(index) { openSceneModal(index); };
 
 window.deleteScene = async function(index) {
-    if (await brConfirm('Esta acción no se puede deshacer.', '¿Borrar escena?')) {
+    if (await brConfirm('No hay vuelta atrás.', '¿Borrar escena?')) {
         currentItem.scenes.splice(index, 1);
         await saveItemToDB(storeType, currentItem);
         renderDetail();

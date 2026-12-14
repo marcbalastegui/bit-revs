@@ -45,11 +45,11 @@ document.getElementById('btn-login').addEventListener('click', async () => {
     errorEl.style.display = 'none';
 
     if (!email || !password) {
-        showError(errorEl, 'Por favor, rellena todos los campos.');
+        showError(errorEl, 'Falta el correo o la contraseña.');
         return;
     }
     if (typeof brAuth === 'undefined') {
-        showError(errorEl, 'Error de conexión con Firebase. Recarga la página.');
+        showError(errorEl, 'No se ha podido conectar. Recarga la página.');
         return;
     }
 
@@ -80,7 +80,7 @@ document.getElementById('btn-register').addEventListener('click', async () => {
     errorEl.style.display = 'none';
 
     if (!email || !password || !password2) {
-        showError(errorEl, 'Por favor, rellena todos los campos.');
+        showError(errorEl, 'Falta el correo o la contraseña.');
         return;
     }
     if (password !== password2) {
@@ -92,7 +92,7 @@ document.getElementById('btn-register').addEventListener('click', async () => {
         return;
     }
     if (typeof brAuth === 'undefined') {
-        showError(errorEl, 'Error de conexión con Firebase. Recarga la página.');
+        showError(errorEl, 'No se ha podido conectar. Recarga la página.');
         return;
     }
 
@@ -139,7 +139,7 @@ document.getElementById('btn-email-link').addEventListener('click', async () => 
         document.getElementById('login-email').focus();
         return;
     }
-    if (typeof brAuth === 'undefined') { showError(errorEl, 'Error de conexión con Firebase. Recarga la página.'); return; }
+    if (typeof brAuth === 'undefined') { showError(errorEl, 'No se ha podido conectar. Recarga la página.'); return; }
     btn.disabled = true;
     btn.textContent = 'Enviando...';
     try {
@@ -149,7 +149,7 @@ document.getElementById('btn-email-link').addEventListener('click', async () => 
             handleCodeInApp: true,
         });
         try { localStorage.setItem(LINK_EMAIL_KEY, email); } catch { /* sin localStorage: se pedirá al volver */ }
-        showLinkPanel(`Te hemos mandado un enlace a <strong>${escHtml(email)}</strong>. Ábrelo y entrarás directamente.<br><br>` +
+        showLinkPanel(`Te llegará un enlace a <strong>${escHtml(email)}</strong>. Ábrelo y entrarás directamente.<br><br>` +
                       'Si no llega en un par de minutos, mira en la carpeta de spam.');
     } catch (err) {
         showError(errorEl, getAuthErrorMsg(err.code));
@@ -235,12 +235,12 @@ function getAuthErrorMsg(code) {
         'auth/too-many-requests':      'Demasiados intentos. Espera un momento.',
         'auth/network-request-failed': 'Error de red. Comprueba tu conexión.',
         'auth/invalid-credential':     'Correo o contraseña incorrectos.',
-        'auth/operation-not-allowed':  'El acceso con enlace por correo no está activado todavía en Firebase.',
+        'auth/operation-not-allowed':  'Ahora mismo no se puede entrar con enlace. Entra con contraseña.',
         'auth/invalid-action-code':    'Este enlace ya se ha usado o ha caducado. Pide otro.',
         'auth/expired-action-code':    'Este enlace ha caducado. Pide otro.',
         'auth/missing-email':          'Escribe tu correo.',
-        'auth/unauthorized-continue-uri': 'Este dominio no está autorizado en Firebase para enviar enlaces.',
+        'auth/unauthorized-continue-uri': 'Ahora mismo no se pueden mandar enlaces. Entra con contraseña.',
         'auth/quota-exceeded':         'Se ha alcanzado el límite de correos de hoy. Prueba mañana o entra con contraseña.',
     };
-    return msgs[code] || 'Error inesperado. Inténtalo de nuevo.';
+    return msgs[code] || 'Algo ha fallado. Prueba otra vez.';
 }

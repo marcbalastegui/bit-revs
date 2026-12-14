@@ -80,7 +80,7 @@ window.toggleAlbumFavoriteCard = async function(event, id) {
 // ── BORRAR / EDITAR ───────────────────────────────────────────────────────
 window.deleteAlbum = async function(event, id) {
     event.stopPropagation();
-    if (await brConfirm("Esta acción no se puede deshacer.", "¿Borrar álbum?")) {
+    if (await brConfirm("Se borrará con su nota, sus canciones y su review. No hay vuelta atrás.", "¿Borrar álbum?")) {
         await deleteAlbumFromDB(id);
         processAndRenderAlbums();
     }
@@ -121,7 +121,7 @@ window.editAlbum = async function(event, id) {
 if (btnAddAlbum && modalAdd) {
     btnAddAlbum.addEventListener('click', () => {
         editingAlbumId = null;
-        document.querySelector('#modal-add .modal-content h2').textContent = "Nueva Reseña";
+        document.querySelector('#modal-add .modal-content h2').textContent = "Nueva review";
         document.getElementById('cover').setAttribute('required', 'true');
         if (albumForm) albumForm.reset();
         renderGenreSelector([]);
@@ -366,7 +366,7 @@ function albumCardExtras(album) {
         rows.push(`<div class="card-extra"><span class="card-extra-label">Puntuado</span><span class="card-extra-value">${formatShortDate(album.reviewDate)}</span></div>`);
     }
     if (cardOn('albums', 'plays') && albumPlayStats(album)?.plays) {
-        rows.push(`<div class="card-extra"><span class="card-extra-label">Reproducciones</span><span class="card-extra-value">${formatPlays(albumPlayStats(album))}</span></div>`);
+        rows.push(`<div class="card-extra"><span class="card-extra-label">Escuchas</span><span class="card-extra-value">${formatPlays(albumPlayStats(album))}</span></div>`);
     }
     if (cardOn('albums', 'listen') && album.tracks?.length) {
         rows.push(`<div class="card-extra"><span class="card-extra-label">Escucha</span><span class="card-extra-value">${albumListenLabel(album)}</span></div>`);

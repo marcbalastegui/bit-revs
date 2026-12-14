@@ -198,7 +198,7 @@ function renderStatCards(allAlbums, allMovies, allSeries) {
     const artistSet = new Set(allAlbums.map(a => a.artist).filter(Boolean));
 
     const stats = [
-        { num: total,           label: 'Valoraciones' },
+        { num: total,           label: 'Notas' },
         { num: avg,             label: 'Nota media' },
         { num: allAlbums.length, label: 'Álbumes' },
         { num: artistSet.size,  label: 'Artistas' }

@@ -136,7 +136,7 @@ window.brAlert = function(message, title = 'BitRevs') {
 };
 
 // Reemplaza confirm() — botones Cancelar + Confirmar
-window.brConfirm = function(message, title = '¿Estás seguro?') {
+window.brConfirm = function(message, title = '¿Seguro?') {
     return brShowDialog(title, message, true);
 };
 
@@ -278,7 +278,7 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
     function menuItems() {
         const connected = spotifyIsConnected();
         return `
-            <button type="button" role="menuitem" data-action="import" title="Reproducciones y minutos desde tu historial de Spotify">
+            <button type="button" role="menuitem" data-action="import" title="Escuchas y minutos desde tu historial de Spotify">
                 ${icon('upload')}Importar historial
             </button>
             ${connected
@@ -991,7 +991,7 @@ window.brShareItem = async function (storeName, item) {
               : share.privacy === 'private' ? 'Tu BitRevs es privado: nadie podrá abrirlo, solo verán la vista previa.'
               : 'Solo podrán abrirlo tus amigos; el resto verá la vista previa.';
     body.innerHTML = `
-        <p class="br-share-hint">En WhatsApp y otras apps se verá la portada, tu nota y tu reseña. ${who}</p>
+        <p class="br-share-hint">En WhatsApp y otras apps se verá la portada, tu nota y tu review. ${who}</p>
         <div class="br-share-row">
             <input type="text" readonly value="${url}" aria-label="Enlace">
             <button type="button" class="save-btn br-share-copy">Copiar</button>

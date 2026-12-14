@@ -217,7 +217,7 @@
                         <input type="file" id="sh-files" accept=".zip,.json,application/zip,application/json" multiple>
                         <span id="sh-files-text">Elegir el .zip o los .json</span>
                     </label>
-                    <p class="settings-help">Una reproducción cuenta a partir de 30 segundos, como en Spotify. Los archivos se leen en tu navegador: solo se guardan los totales de tus álbumes.</p>
+                    <p class="settings-help">Una escucha cuenta a partir de 30 segundos, como en Spotify. Los archivos se leen en tu navegador: solo se guardan los totales de tus álbumes.</p>
                     <p class="settings-message" id="sh-files-msg"></p>
                 </div>
 
@@ -323,7 +323,7 @@
             msg.className = 'settings-message error';
             return;
         }
-        $('sh-files-text').textContent = `${used} archivo${used !== 1 ? 's' : ''} del historial · ${fmtInt(acc.plays)} reproducciones`;
+        $('sh-files-text').textContent = `${used} archivo${used !== 1 ? 's' : ''} del historial · ${fmtInt(acc.plays)} escuchas`;
         const notes = [];
         if (skipped) notes.push(`${skipped} archivo${skipped !== 1 ? 's' : ''} no eran del historial ampliado y se han ignorado`);
         if (errors.length) notes.push(errors.join(' · '));
@@ -348,7 +348,7 @@
         ranked.forEach((m, i) => { m.replayScore = ranked.length > 1 ? Math.round(i / (ranked.length - 1) * 100) / 10 : 5; });
 
         $('sh-summary').innerHTML =
-            `<strong>${fmtInt(acc.plays)}</strong> reproducciones (${fmtTime(acc.msPlayed)}) de ` +
+            `<strong>${fmtInt(acc.plays)}</strong> escuchas (${fmtTime(acc.msPlayed)}) de ` +
             `<strong>${fmtInt(acc.albums.size)}</strong> álbumes, de ${fmtMonth(acc.first)} a ${fmtMonth(acc.last)}. ` +
             `Encontrados en BitRevs: <strong>${matches.length}</strong> de tus ${myAlbums.length} álbumes.`;
 
@@ -383,7 +383,7 @@
                 <ul>${missing.map(a => `<li>${escHtml(a.title)} · ${escHtml(a.artist)}</li>`).join('')}</ul>
                 <p>Si alguno sí lo escuchaste, puede que el título o el artista estén escritos distinto que en Spotify.</p></details>` : '') +
             (topNotInBitRevs.length ? `<details><summary>Tus álbumes más escuchados que aún no tienes en BitRevs</summary>
-                <ul>${topNotInBitRevs.map(s => `<li>${escHtml(s.album)} · ${escHtml(s.artist)} · ${fmtInt(s.plays)} repr.</li>`).join('')}</ul></details>` : '');
+                <ul>${topNotInBitRevs.map(s => `<li>${escHtml(s.album)} · ${escHtml(s.artist)} · ${fmtInt(s.plays)} escuchas</li>`).join('')}</ul></details>` : '');
         updateSelectedCount();
     }
 

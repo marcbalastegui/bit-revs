@@ -363,7 +363,7 @@ async function renderListenedRanking() {
             <img class="top-cover" src="${a.coverBase64 || ''}" alt="${esc(a.title)}">
             <div class="top-info">
                 <div class="top-track-title">${esc(a.title)}</div>
-                <div class="top-track-meta">${esc(a.artist)} · ${formatPlayTime(ms(a))} · ${Number(albumPlayStats(a).plays).toLocaleString('es-ES')} reproducciones</div>
+                <div class="top-track-meta">${esc(a.artist)} · ${formatPlayTime(ms(a))} · ${Number(albumPlayStats(a).plays).toLocaleString('es-ES')} escuchas</div>
             </div>
             <span class="top-badge" style="background-color:${getColorByRating(a.rating)};">${parseFloat(a.rating) > 0 ? formatRating(a.rating) : '—'}</span>
         </div>`).join('');

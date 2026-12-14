@@ -1260,13 +1260,12 @@ function brReportDbError(err) {
     const code = err && err.code;
     let msg;
     if (code === 'permission-denied') {
-        msg = 'Firebase ha rechazado la lectura de tus datos (permiso denegado). Lo más probable: las reglas de Firestore ' +
-              'tenían fecha de caducidad (modo prueba). Revisa Firestore → Reglas en la consola de Firebase.';
+        console.warn('Firestore: permiso denegado al leer (¿reglas sin publicar o caducadas?)', err);
+        msg = 'No se han podido leer tus datos. No es culpa tuya: prueba en un rato y, si sigue, avisa a Marc.';
     } else if (code === 'resource-exhausted') {
-        msg = 'Se ha superado el límite diario gratuito de Firebase (lecturas). Tus datos están bien; vuelve a funcionar ' +
-              'cuando se reinicie el cupo (medianoche hora del Pacífico, sobre las 9:00 en España).';
+        msg = 'BitRevs ha llegado a su límite de hoy. Tus datos están bien: vuelve a funcionar sobre las 9:00.';
     } else if (code === 'unavailable' || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
-        msg = 'Sin conexión con Firebase. Comprueba tu conexión a internet y recarga.';
+        msg = 'Sin conexión. Comprueba tu internet y recarga.';
     } else {
         return;   // otros errores: solo consola
     }

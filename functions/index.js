@@ -84,7 +84,7 @@ exports.share = onRequest(async (req, res) => {
         const author = prof?.exists && prof.data().displayName ? prof.data().displayName : `@${username}`;
 
         const title = d.sub ? `${d.title} · ${d.sub}` : d.title;
-        const what = d.type === 'article' ? `Artículo de ${author}` : `Reseña de ${author}`;
+        const what = d.type === 'article' ? `Artículo de ${author}` : `Review de ${author}`;
         const rating = typeof d.rating === 'number' && d.rating > 0 ? `★ ${ratingText(d.rating)} · ` : '';
         const review = d.review ? `: «${d.review}»` : '';
         res.status(200).set('Cache-Control', 'public, max-age=60, s-maxage=300').send(page({
@@ -94,7 +94,7 @@ exports.share = onRequest(async (req, res) => {
     } catch (err) {
         console.error('share', id, err);
         res.status(500).set('Cache-Control', 'no-store').send(page({
-            title: 'BitRevs', description: 'Reseñas de música, películas y series.', image: DEFAULT_IMAGE, url, target: '/', type: 'website', status: 404,
+            title: 'BitRevs', description: 'Reviews de música, películas y series.', image: DEFAULT_IMAGE, url, target: '/', type: 'website', status: 404,
         }));
     }
 });

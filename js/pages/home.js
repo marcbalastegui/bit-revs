@@ -566,8 +566,8 @@ function renderUnreviewed(albums) {
             <div class="home-card-info">
                 <div class="home-card-title">${esc(u.album)}</div>
                 <div class="home-card-meta">${esc(u.artist)}</div>
-                <div class="home-card-extra">${Number(u.plays).toLocaleString('es-ES')} repr. · ${formatPlayTime(u.msPlayed)}</div>
-                <span class="home-pending-add">+ Reseñar</span>
+                <div class="home-card-extra">${Number(u.plays).toLocaleString('es-ES')} escuchas · ${formatPlayTime(u.msPlayed)}</div>
+                <span class="home-pending-add">+ Puntuar</span>
             </div>
         </a>`;
     }).join('');
@@ -614,7 +614,7 @@ function renderTimeline(items, filter) {
         container.innerHTML = `<p class="home-empty">
             ${filter === 'all'
                 ? 'Añade fechas de puntuación a tus reviews para ver la línea de tiempo.'
-                : 'No hay items de esta categoría con fecha de puntuación.'}
+                : 'Nada de esto tiene fecha de puntuación todavía.'}
         </p>`;
         return;
     }
@@ -692,3 +692,16 @@ function renderHeroWall(items) {
         return `<div class="hero-wall-row" style="--wall-speed:${70 + r * 18}s"><div class="hero-wall-track">${tiles}${tiles}</div></div>`;
     }).join('');
 }
+
+// Saludo de Inicio: "Hola, @usuario" (o tu nombre, si aún no tienes @usuario). Antes ponía siempre
+// "Bienvenido de nuevo", también a quien entraba por primera vez.
+(async function greet() {
+    const el = document.getElementById('home-greeting');
+    if (!el) return;
+    try {
+        const pub = await getMyPublicProfile();
+        const conf = pub?.username ? null : await getUserProfileFromDB();
+        const who = pub?.username ? '@' + pub.username : (conf?.userName || '').trim();
+        el.textContent = who ? `Hola, ${who}` : 'Hola';
+    } catch { /* se queda en "Hola" */ }
+})();

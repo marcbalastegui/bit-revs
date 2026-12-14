@@ -347,13 +347,13 @@ async function loadArtistStats() {
                 <div class="stat-label">En Spotify${spFromAlbums ? ' · solo sus álbumes en BitRevs' : ''}</div>
                 <div class="artist-spotify-grid">
                     <div><div class="stat-value-big">${formatPlayTime(sp.msPlayed)}</div><div class="stat-value-sub">escuchadas</div></div>
-                    <div><div class="stat-value-big">${Number(sp.plays).toLocaleString('es-ES')}</div><div class="stat-value-sub">reproducciones</div></div>
+                    <div><div class="stat-value-big">${Number(sp.plays).toLocaleString('es-ES')}</div><div class="stat-value-sub">escuchas</div></div>
                     ${sp.first ? `<div><div class="stat-value-big artist-spotify-date">${formatShortDate(sp.first)}</div><div class="stat-value-sub">${spFromAlbums ? 'primera escucha' : 'lo descubriste'}, ${timeAgoEs(sp.first)}</div></div>` : ''}
                     ${topListened ? `
                     <a class="artist-spotify-top" href="album.html?id=${topListened.id}">
                         <img src="${topListened.coverBase64 || ''}" alt="">
                         <span><span class="stat-value-sub">Su álbum que más pones</span><strong>${esc(topListened.title)}</strong>
-                        <span class="stat-value-sub">${Number(playsOf(topListened)).toLocaleString('es-ES')} reproducciones</span></span>
+                        <span class="stat-value-sub">${Number(playsOf(topListened)).toLocaleString('es-ES')} escuchas</span></span>
                     </a>` : ''}
                 </div>
             </div>`;

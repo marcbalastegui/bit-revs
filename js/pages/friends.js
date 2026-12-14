@@ -17,7 +17,7 @@ const nameHtml = p => `
     </span>`;
 const profileHref = p => `profile.html?u=${encodeURIComponent(p.username)}`;
 const friendErrorText = err => err?.code === 'permission-denied'
-    ? 'Firebase no ha dejado hacerlo (permisos). Si acabas de actualizar BitRevs, faltan por publicar las reglas de Firestore.'
+    ? 'No se ha podido hacer. Prueba en un rato y, si sigue, avisa a Marc.'
     : (err?.message || 'No se pudo hacer. Prueba otra vez.');
 
 function statusOf(uid) {

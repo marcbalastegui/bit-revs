@@ -24,7 +24,7 @@ function updateDefaultBtn() {
 // ── BORRAR ────────────────────────────────────────────────────────────────
 window.deleteMedia = async function(event, id) {
     event.stopPropagation();
-    if (await brConfirm("Esta acción no se puede deshacer.", "¿Borrar serie?")) {
+    if (await brConfirm("Se borrará con su nota y su review. No hay vuelta atrás.", "¿Borrar serie?")) {
         await deleteItemFromDB(storeType, id);
         processAndRenderMedia();
     }

@@ -251,7 +251,7 @@ async function populateFilters() {
 // ── BORRAR ────────────────────────────────────────────────────────────────
 window.deleteMedia = async function(event, id) {
     event.stopPropagation();
-    if (await brConfirm("Esta acción no se puede deshacer.", "¿Borrar película?")) {
+    if (await brConfirm("Se borrará con su nota y su review. No hay vuelta atrás.", "¿Borrar película?")) {
         await deleteItemFromDB(storeType, id);
         await populateFilters();
         processAndRenderMedia();

@@ -276,7 +276,7 @@ function renderDefaults() {
             selectControl('defaults.musicSort', [
                 ['default', 'Más recientes primero'], ['rating-desc', 'Nota (mayor a menor)'], ['rating-asc', 'Nota (menor a mayor)'],
                 ['year-desc', 'Año (más reciente)'], ['year-asc', 'Año (más antiguo)'], ['title-asc', 'Título (A-Z)'], ['artist-asc', 'Artista (A-Z)'],
-                ['minutes-desc', 'Minutos escuchados'], ['plays-desc', 'Reproducciones'],
+                ['minutes-desc', 'Minutos escuchados'], ['plays-desc', 'Escuchas'],
             ]),
             selectControl('defaults.musicType', [['album', 'Álbumes'], ['Single', 'Singles'], ['EP', 'EPs'], ['', 'Todo']]),
             segmentedControl('defaults.musicView', VIEW),
@@ -362,7 +362,7 @@ function cardPreviewHtml(kind) {
         if (on('trackCount')) extras.push(extra('Canciones', s.tracks));
         if (on('reviewDate')) extras.push(extra('Puntuado', formatShortDate(s.reviewDate)));
         if (on('listen'))     extras.push(extra('Escucha', s.listen));
-        if (on('plays'))      extras.push(extra('Reproducciones', s.plays));
+        if (on('plays'))      extras.push(extra('Escuchas', s.plays));
     } else if (kind === 'movies') {
         info = `<p class="cf-year">${s.year}</p>
                 <p class="cf-director card-preview-sub">Dir. <strong>${esc(s.director)}</strong></p>
@@ -574,7 +574,7 @@ async function exportData() {
         downloadFile(`bitrevs_backup_${localDateStr()}.json`, JSON.stringify(backup, null, 2), 'application/json');
         await brSettings.set('backup.lastBackupAt', new Date().toISOString());
         renderLastBackup();
-        showMessage('data-message', 'Backup exportado correctamente.');
+        showMessage('data-message', 'Backup descargado.');
     } catch (err) {
         console.error(err);
         showMessage('data-message', 'Error al exportar los datos.', 'error');
@@ -585,7 +585,7 @@ async function importData(file) {
     const input = document.getElementById('input-import');
     if (!file) return;
     const confirmed = await brConfirm(
-        'Importar un backup sobrescribirá los elementos con el mismo id. Esta acción no se puede deshacer.',
+        'Lo que tenga el mismo id que algo del backup se sustituirá por la versión del backup. No hay vuelta atrás.',
         'Importar backup');
     if (!confirmed) { input.value = ''; return; }
 
@@ -610,7 +610,7 @@ async function importData(file) {
             ['ranking', 'albumRating', 'display', 'defaults', 'home'].forEach(k => { if (backup.settings[k]) patch[k] = backup.settings[k]; });
             await brSettings.setMany(patch);
         }
-        showMessage('data-message', 'Backup importado correctamente. Recargando…');
+        showMessage('data-message', 'Backup importado. Recargando…');
         setTimeout(() => window.location.reload(), 1500);
     } catch (err) {
         showMessage('data-message', 'Error: ' + err.message, 'error');
@@ -634,7 +634,7 @@ function downloadFile(name, content, type) {
 // Solo reescribe los documentos en los que alguna imagen ha quedado más pequeña.
 async function optimizeStoredImages() {
     const ok = await brConfirm(
-        'Se reducirán las portadas, fotos y banners que ya tienes guardados. Se recomienda exportar un backup antes. Puede tardar un poco.',
+        'Se reducirán las portadas, fotos y banners que ya tienes guardados. Mejor haz un backup antes. Puede tardar un poco.',
         'Optimizar imágenes');
     if (!ok) return;
 
@@ -817,7 +817,7 @@ function renderPrivacyDesc() {
     if (!el) return;
     if (!myPublic) { el.textContent = 'Primero elige tu @usuario. Hasta entonces nadie puede ver tu BitRevs.'; return; }
     el.textContent = `${PRIVACY_TEXT[document.getElementById('select-privacy').value] || PRIVACY_TEXT.friends} ` +
-        'Ojo: la vista previa de un enlace que compartes (portada, nota y reseña) la ve cualquiera que tenga el enlace.';
+        'Ojo: la vista previa de un enlace que compartes (portada, nota y review) la ve cualquiera que tenga el enlace.';
 }
 
 // ── BORRAR CUENTA ─────────────────────────────────────────────────────────
@@ -848,7 +848,7 @@ function openDeleteAccount() {
 
     if (!recent) {
         body.innerHTML = `
-            <p class="br-share-hint">Por seguridad, para borrar la cuenta tienes que haber entrado hace menos de 10 minutos. Vuelve a entrar y te traeremos aquí.</p>
+            <p class="br-share-hint">Por seguridad, para borrar la cuenta tienes que haber entrado hace menos de 10 minutos. Vuelve a entrar y volverás aquí.</p>
             <button type="button" class="save-btn" id="btn-delete-relogin">Volver a entrar</button>`;
         body.querySelector('#btn-delete-relogin').onclick = async () => {
             try { localStorage.removeItem('br_signed_in'); } catch { /* nada */ }
@@ -896,7 +896,7 @@ function openDeleteAccount() {
             go.disabled = false; input.disabled = false;
             go.textContent = 'Borrar mi cuenta';
             errEl.textContent = err?.message === 'requires-recent-login'
-                ? 'Hace demasiado que entraste. Cierra esta ventana y vuelve a abrirla para entrar de nuevo.'
+                ? 'Hace rato que entraste. Cierra sesión, vuelve a entrar y repite.'
                 : err?.code === 'functions/invalid-argument' ? err.message
                 : 'No se ha podido terminar. Inténtalo otra vez en un momento: si se quedó algo a medias, se borrará lo que falte.';
         }
