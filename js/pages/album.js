@@ -301,6 +301,95 @@ function addDragListeners(item, index) {
     });
 }
 
+// ── MENÚ ⋯ DE CANCIÓN ─────────────────────────────────────────────────────
+// En pantallas táctiles no hay hover que enseñe los botones de cada fila, y el
+// arrastre de HTML5 no funciona con el dedo: todo eso vive aquí, en una hoja
+// que sube desde abajo (style.css: .track-menu).
+function openTrackMenu(realIndex, opener) {
+    closeTrackMenu();
+    const track = currentAlbum?.tracks?.[realIndex];
+    if (!track) return;
+    const own       = !BR_VIEW_UID;
+    const hasReview = !!(track.review && track.review.length > 0);
+    const canMove   = own && trackSortMode === 'default';
+    const last      = currentAlbum.tracks.length - 1;
+    const isPerfect = !track.isInterlude && parseFloat(track.rating) >= 9.99;
+    const ic = (name) => `<span class="icon icon-${name}" aria-hidden="true"></span>`;
+
+    const items = [];
+    if (hasReview || own) items.push(['review', hasReview ? 'Ver review' : 'Escribir review', reviewPenSVG(false)]);
+    items.push(['credits', 'Créditos', creditsSVG(false)]);
+    if (own) {
+        if (isPerfect) items.push(['fav', track.favorite ? 'Quitar de favoritas' : 'Marcar como favorita', ic(track.favorite ? 'star-filled' : 'star')]);
+        items.push(['edit', 'Editar', ic('pencil')]);
+        if (canMove && realIndex > 0)    items.push(['up',   'Subir',  ic('arrow-up')]);
+        if (canMove && realIndex < last) items.push(['down', 'Bajar',  ic('arrow-down')]);
+        items.push(['delete', 'Borrar', ic('x')]);
+    }
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'track-menu-backdrop';
+    backdrop.className = 'track-menu-backdrop';
+    backdrop.innerHTML = `
+        <div class="track-menu" role="menu" aria-label="Opciones de ${esc(track.title)}">
+            <p class="track-menu-title" aria-hidden="true">${esc(track.title)}</p>
+            ${items.map(([act, label, icon]) => `<button type="button" role="menuitem" class="track-menu-item${act === 'delete' ? ' danger' : ''}" data-act="${act}">${icon}<span>${label}</span></button>`).join('')}
+        </div>`;
+    document.body.appendChild(backdrop);
+    opener?.setAttribute('aria-expanded', 'true');
+    backdrop._opener = opener;
+
+    const buttons = [...backdrop.querySelectorAll('.track-menu-item')];
+    buttons[0]?.focus();
+    backdrop.addEventListener('click', (e) => {
+        const btn = e.target.closest('.track-menu-item');
+        if (!btn) { if (e.target === backdrop) closeTrackMenu(); return; }
+        const act = btn.dataset.act;
+        closeTrackMenu(act !== 'review' && act !== 'credits' && act !== 'edit');
+        if (act === 'review')  openReview('track', realIndex);
+        if (act === 'credits') openCredits('track', realIndex);
+        if (act === 'fav')     toggleTrackFavorite(realIndex);
+        if (act === 'edit')    editTrack(realIndex);
+        if (act === 'up')      moveTrack(realIndex, -1);
+        if (act === 'down')    moveTrack(realIndex, +1);
+        if (act === 'delete')  deleteTrack(realIndex);
+    });
+    backdrop.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); closeTrackMenu(); return; }
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Tab') return;
+        e.preventDefault();   // el foco no sale de la hoja mientras está abierta
+        const i = buttons.indexOf(document.activeElement);
+        const step = (e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) ? -1 : 1;
+        buttons[(i + step + buttons.length) % buttons.length]?.focus();
+    });
+}
+
+function closeTrackMenu(restoreFocus = true) {
+    const backdrop = document.getElementById('track-menu-backdrop');
+    if (!backdrop) return;
+    const opener = backdrop._opener;
+    backdrop.remove();
+    opener?.setAttribute('aria-expanded', 'false');
+    if (restoreFocus && opener?.isConnected) opener.focus();
+}
+
+// Subir / Bajar desde el menú ⋯ (lo mismo que arrastrar, pero con el dedo)
+async function moveTrack(realIndex, dir) {
+    const tracks = currentAlbum.tracks;
+    const to = realIndex + dir;
+    if (to < 0 || to >= tracks.length) return;
+    [tracks[realIndex], tracks[to]] = [tracks[to], tracks[realIndex]];
+    try {
+        await saveAlbumToDB(currentAlbum);
+        renderAlbumContent();
+        document.querySelector(`.track-item[data-index="${to}"] .track-more-btn`)?.focus();
+    } catch (err) {
+        [tracks[realIndex], tracks[to]] = [tracks[to], tracks[realIndex]];
+        console.error('Error al reordenar canciones:', err);
+        await brAlert(`No se ha podido guardar el nuevo orden: ${err.message || err}`, "Error al guardar");
+    }
+}
+
 // ── SVG HELPERS ───────────────────────────────────────────────────────────
 function heartSVG() {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
@@ -388,6 +477,7 @@ function renderAlbumContent() {
                 ${track.isInterlude
                     ? '<span class="track-rating-spacer" aria-hidden="true"></span>'   // sin nota: el hueco mantiene la columna alineada
                     : `<span class="${badgeClass}" style="background-color: ${trackColor}; font-size: 1rem">${displayRating}</span>`}
+                <button type="button" class="track-more-btn" onclick="openTrackMenu(${realIndex}, this)" aria-haspopup="menu" aria-label="Opciones de ${esc(track.title)}"><span class="icon icon-dots" aria-hidden="true"></span></button>
             </div>
         `;
     });

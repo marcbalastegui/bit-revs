@@ -1753,3 +1753,58 @@ body.br-readonly .secondary-link-btn.br-no-link { display: none !important; }
 .br-share-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .br-share-actions button { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; padding: 8px 14px; }
 .br-share .save-btn { text-decoration: none; display: inline-block; }
+
+/* ── MENÚ ⋯ DE CANCIÓN (pantallas táctiles) ──────────────────────────────
+   Sin hover no se ven los botones de la fila y el arrastre no va con el dedo:
+   un solo ⋯ abre una hoja desde abajo (album.js: openTrackMenu). */
+.track-more-btn {
+    display: none; flex-shrink: 0; width: 36px; height: 36px; margin-left: 2px;
+    align-items: center; justify-content: center; border: none; border-radius: 10px;
+    background: transparent; color: var(--text-muted); cursor: pointer;
+}
+.track-more-btn .icon { width: 18px; height: 18px; }
+.track-more-btn:active { background: var(--bg-secondary); }
+@media (hover: none) {
+    .track-more-btn { display: inline-flex; }
+    .track-item .drag-handle { display: none; }
+    .track-actions { padding-right: 0; gap: 0; }
+    .track-actions > * { display: none !important; }
+    .track-actions > .track-review-btn.has-review { display: flex !important; padding: 8px; }   /* la review se sigue viendo */
+    .track-fav-btn:not(.active) { visibility: hidden; }   /* invisible pero tocable = toques por error */
+}
+@media (max-width: 600px) {
+    .track-item { gap: 6px; }
+    .track-info { flex: 1; min-width: 0; }
+    .track-info h4 {
+        font-size: 1rem; overflow-wrap: anywhere; overflow: hidden;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    }
+    .track-info p { font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-fav-slot { margin-right: 0; }
+}
+.track-menu-backdrop {
+    position: fixed; inset: 0; z-index: 3000; background: rgba(0, 0, 0, 0.35);
+    display: flex; align-items: flex-end; justify-content: center;
+}
+.track-menu {
+    width: 100%; max-width: 480px; box-sizing: border-box;
+    background: var(--bg-primary); color: var(--text-main);
+    border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.2);
+    padding: 6px 10px calc(12px + env(safe-area-inset-bottom));
+}
+.track-menu-title {
+    margin: 0; padding: 12px 12px 8px; font-weight: 800;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.track-menu-item {
+    display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 0 12px;
+    border: none; border-radius: 12px; background: none; cursor: pointer;
+    font: inherit; font-size: 1rem; font-weight: 600; color: var(--text-main); text-align: left;
+}
+.track-menu-item:active, .track-menu-item:focus-visible { background: var(--bg-secondary); outline: none; }
+.track-menu-item svg, .track-menu-item .icon { width: 18px; height: 18px; flex-shrink: 0; color: var(--text-muted); }
+.track-menu-item.danger, .track-menu-item.danger .icon { color: #ff3b30; }
+@media (prefers-reduced-motion: no-preference) {
+    .track-menu { animation: brSheetUp 0.18s ease-out; }
+    @keyframes brSheetUp { from { transform: translateY(100%); } }
+}
