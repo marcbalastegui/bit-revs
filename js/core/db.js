@@ -955,6 +955,68 @@ function getColorByRating(rating, paletteId = setting('display.palette', 'classi
     return c[8];
 }
 
+// ── TEXTO DE LAS NOTAS: blanco u oscuro según el color ─────────────────────
+// Las notas se pintan en ~80 sitios con style="background:<color de la paleta>" y texto blanco por CSS. En varios
+// colores el blanco no se lee (en la Clásica, el 6 amarillo daba 1,5:1; el mínimo legible es 4,5:1). En vez de tocar
+// cada plantilla, aquí se mira cada elemento con un fondo de alguna paleta y, si el texto oscuro contrasta más que
+// el blanco, se le pone oscuro. Los colores de las paletas no cambian. Funciona también con lo que se pinta después
+// (MutationObserver), por ejemplo al cambiar de paleta en Ajustes.
+const RATING_INK_DARK = '#141414';
+const _ratingInkDark = (() => {
+    const lum = hex => {
+        const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+            .map(x => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    const dark = lum(RATING_INK_DARK);
+    const out = new Set();                      // "r,g,b" de los colores que van con texto oscuro
+    Object.values(RATING_PALETTES).forEach(p => p.colors.forEach(hex => {
+        const L = lum(hex);
+        if ((L + 0.05) / (dark + 0.05) > 1.05 / (L + 0.05)) {
+            out.add([1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(','));
+        }
+    }));
+    return out;
+})();
+
+// Texto que toca sobre un color de nota ('#141414' o '#fff'), por si una plantilla lo quiere usar directamente
+function ratingInk(hex) {
+    const rgb = /^#[0-9a-f]{6}$/i.test(hex || '') ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',') : '';
+    return _ratingInkDark.has(rgb) ? RATING_INK_DARK : '#fff';
+}
+
+function applyRatingInk(el) {
+    if (!el.style) return;
+    const bg = el.style.backgroundColor;
+    const wantsDark = !!bg && _ratingInkDark.has(bg.replace(/[^\d,]/g, ''));
+    if (wantsDark) {
+        el.dataset.brInk = '1';
+        if (el.style.color !== 'rgb(20, 20, 20)') el.style.color = RATING_INK_DARK;   // = #141414
+    } else if (el.dataset.brInk === '1') {      // antes era oscuro y ya no: vuelve al color de su CSS
+        delete el.dataset.brInk;
+        el.style.removeProperty('color');
+    }
+}
+
+function applyRatingInkIn(root) {
+    if (!root || root.nodeType !== 1) return;
+    applyRatingInk(root);
+    root.querySelectorAll('[style*="background"]').forEach(applyRatingInk);
+}
+
+(function startRatingInk() {
+    const go = () => {
+        applyRatingInkIn(document.body);
+        new MutationObserver(list => {
+            for (const m of list) {
+                if (m.type === 'attributes') applyRatingInk(m.target);
+                else m.addedNodes.forEach(applyRatingInkIn);
+            }
+        }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+    };
+    if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+})();
+
 // ── TARJETAS: qué se muestra (Ajustes → Tarjetas) ────────────────────────
 // kind: 'albums' | 'movies' | 'series'. cardOn('albums', 'bestTrack') → true/false
 function cardOn(kind, key) {
