@@ -221,12 +221,85 @@ async function saveItemToDB(storeName, item, opts = {}) {
         docId = String(item.id);
     }
     await moveImagesToStorage(storeName, docId, item);
-    const prev = ACTIVITY_TYPES[storeName] ? await myCol(storeName).doc(docId).get().then(d => d.exists ? d.data() : null).catch(() => null) : null;
-    await myCol(storeName).doc(docId).set(stripUndefined(item));
+    const ref = myCol(storeName).doc(docId);
+    const seenKey = `${storeName}|${docId}`;
+    const base = storeName !== 'userProfile' && _seenDocs.has(seenKey) ? JSON.parse(_seenDocs.get(seenKey)) : null;
+    let prev = null, toWrite = stripUndefined(item);
+    if (base) {
+        // Lo leímos antes: se fusiona con lo que hay ahora en Firestore en vez de machacarlo (ver brMerge3)
+        try {
+            await brDB.runTransaction(async tx => {
+                const snap = await tx.get(ref);
+                prev = snap.exists ? snap.data() : null;
+                toWrite = prev ? stripUndefined(brMerge3(base, stripUndefined(item), prev)) : stripUndefined(item);
+                tx.set(ref, toWrite);
+            });
+        } catch (err) {
+            if (err?.code !== 'unavailable') throw err;
+            await ref.set(toWrite = stripUndefined(item));   // sin conexión no hay transacciones: como antes
+        }
+        // La página se queda con el resultado de la fusión (p. ej. las escuchas que han llegado mientras editabas)
+        if (brStable(toWrite) !== brStable(item)) {
+            for (const k of Object.keys(item)) delete item[k];
+            Object.assign(item, structuredClone(toWrite));
+        }
+    } else {
+        prev = ACTIVITY_TYPES[storeName] ? await ref.get().then(d => d.exists ? d.data() : null).catch(() => null) : null;
+        await ref.set(toWrite);
+    }
+    if (storeName !== 'userProfile') _seenDocs.set(seenKey, brStable(toWrite));
     invalidateReadCache(storeName);
     if (!opts.quiet && ACTIVITY_TYPES[storeName]) recordActivity(storeName, item, prev);   // sin esperar: el feed de tus amigos
     if (!opts.quiet && SHARE_TYPES[storeName]) refreshShares(storeName, item);              // sin esperar: los enlaces, con tu nota de ahora
     return item.id;
+}
+
+// ── GUARDAR SIN PISAR (fusión a tres bandas) ──────────────────────────────
+// Antes, guardar era .set() del documento entero a partir de la copia que la página leyó al abrirse. Lo que
+// cambiara entretanto (escuchas de stats.fm, otra pestaña, una importación) se perdía sin avisar: así se
+// borraban las escuchas al poner nota a una canción.
+// Ahora se apunta cómo era cada documento al leerlo (la "base") y, al guardar, en una transacción:
+//   - campo que no has tocado → lo que hay ahora en Firestore
+//   - campo que solo has tocado tú → lo tuyo
+//   - los dos lo habéis cambiado → lo tuyo (lo último que ha pulsado una persona)
+// Las canciones se emparejan por título, así que la nota (tuya) y las escuchas (de stats.fm) se suman.
+const _seenDocs = new Map();   // `${colección}|${docId}` → JSON de cómo lo leyó esta página
+function brStable(v) {          // JSON con las claves ordenadas: Firestore no devuelve los campos en el mismo orden
+    return JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x)
+        ? Object.keys(x).sort().reduce((o, key) => { o[key] = x[key]; return o; }, {}) : x);
+}
+function rememberSeen(storeName, docs) {
+    if (BR_VIEW_UID || storeName === 'userProfile') return;   // solo lo tuyo, que es lo único que guardas
+    for (const d of docs) {
+        if (!d) continue;
+        const id = storeName === 'artists' ? artistDocId(d.name) : d.id != null ? String(d.id) : null;
+        if (id) _seenDocs.set(`${storeName}|${id}`, brStable(d));
+    }
+}
+function brMerge3(base, mine, latest) {
+    const same = (a, b) => brStable(a) === brStable(b);
+    const out = {};
+    for (const k of new Set([...Object.keys(base), ...Object.keys(mine), ...Object.keys(latest)])) {
+        const b = base[k], m = mine[k], l = latest[k];
+        let v;
+        if (same(m, b))      v = l;                   // no lo has tocado
+        else if (same(l, b)) v = m;                   // solo tú
+        else if (k === 'tracks' && Array.isArray(b) && Array.isArray(m) && Array.isArray(l)) v = brMergeTracks(b, m, l);
+        else                 v = m;                   // los dos: gana lo tuyo
+        if (v !== undefined) out[k] = v;
+    }
+    return out;
+}
+function brMergeTracks(b, m, l) {
+    const keysOf = arr => { const n = {}; return arr.map(t => { const k = String(t?.title ?? '').trim().toLowerCase(); n[k] = (n[k] || 0) + 1; return `${k}#${n[k]}`; }); };
+    const kb = keysOf(b), km = keysOf(m), kl = keysOf(l);
+    const B = new Map(kb.map((k, i) => [k, b[i]])), M = new Map(km.map((k, i) => [k, m[i]])), L = new Map(kl.map((k, i) => [k, l[i]]));
+    const iChangedList = kb.join('\n') !== km.join('\n');   // has añadido, quitado, movido o renombrado canciones
+    return (iChangedList ? km : kl).map(k => {
+        const bt = B.get(k), mt = M.get(k), lt = L.get(k);
+        if (bt && mt && lt && typeof bt === 'object' && typeof mt === 'object' && typeof lt === 'object') return brMerge3(bt, mt, lt);
+        return iChangedList ? mt : lt;
+    });
 }
 
 // ── CACHÉ DE LECTURAS (en memoria, mientras dura la página) ───────────────
@@ -248,7 +321,11 @@ async function getAllItemsFromDB(storeName) {
         if (BR_VIEW_BLOCKED) return [];
         const key = readCacheKey(storeName);
         if (!_readCache.has(key)) {
-            const p = userCol(storeName).get().then(snap => brSafeIfViewing(snap.docs.map(d => d.data())));
+            const p = userCol(storeName).get().then(snap => {
+                const docs = snap.docs.map(d => d.data());
+                rememberSeen(storeName, docs);
+                return brSafeIfViewing(docs);
+            });
             _readCache.set(key, p);
             p.catch(() => _readCache.delete(key));   // si falla, la próxima vez se vuelve a intentar
         }
@@ -270,6 +347,7 @@ async function getItemByIdFromDB(storeName, id) {
         else if (storeName === 'userProfile') docId = String(id) || 'config';
         else                             docId = String(id);
         const doc = await userCol(storeName).doc(docId).get();
+        if (doc.exists) rememberSeen(storeName, [doc.data()]);
         return doc.exists ? brSafeIfViewing(doc.data()) : null;
     } catch (err) { brReportDbError(err); return null; }
 }
@@ -280,6 +358,7 @@ async function deleteItemFromDB(storeName, id) {
         await waitForAuth();
         await deleteDocImages(storeName, String(id));
         await myCol(storeName).doc(String(id)).delete();
+        _seenDocs.delete(`${storeName}|${String(id)}`);
         invalidateReadCache(storeName);
         if (ACTIVITY_TYPES[storeName]) myCol('activity').doc(`${ACTIVITY_TYPES[storeName]}-${id}`).delete().catch(() => {});
         if (SHARE_TYPES[storeName]) deleteSharesOf(storeName, id);             // sus enlaces dejan de funcionar

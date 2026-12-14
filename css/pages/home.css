@@ -15,7 +15,7 @@
     border-bottom: 1px solid var(--border-color);
 }
 
-.home-hero-left { position: relative; z-index: 1; padding: 10px 40px; }
+.home-hero-left { position: relative; z-index: 1; padding: 10px 40px; max-width: 100%; box-sizing: border-box; min-width: 0; }
 /* Halo del color del fondo detrás del texto: se lee igual con portadas muy vivas */
 .home-hero-left::before {
     content: ''; position: absolute; inset: -40px -90px; z-index: -1; pointer-events: none;
@@ -46,7 +46,9 @@
 
 .home-title {
     font-family: 'Playfair Display', Georgia, serif;
-    font-size: clamp(2.8rem, 6vw, 5rem);
+    font-size: clamp(2.4rem, 5vw, 4.5rem);
+    overflow-wrap: anywhere;   /* un nombre largo ("MarcBalastegui") baja de línea en vez de salirse */
+    text-wrap: balance;
     font-weight: 900;
     line-height: 1.05;
     letter-spacing: -2px;
