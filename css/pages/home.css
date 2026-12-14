@@ -2,30 +2,32 @@
 
 /* ── HOME PAGE ── */
 
-/* Hero */
+/* Hero: saludo centrado sobre el muro de portadas, que ocupa todo el ancho por detrás */
 .home-hero {
     position: relative;
     overflow: hidden;
-    padding: 80px 20px 60px;
+    padding: 96px 20px 84px;
     max-width: 1400px;
-    margin: 0 auto;
+    margin: 0 auto 60px;
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 40px;
+    justify-content: center;
+    text-align: center;
     border-bottom: 1px solid var(--border-color);
-    margin-bottom: 60px;
 }
 
-.home-hero-left { flex: 1; position: relative; z-index: 1; }
+.home-hero-left { position: relative; z-index: 1; padding: 10px 40px; }
+/* Halo del color del fondo detrás del texto: se lee igual con portadas muy vivas */
+.home-hero-left::before {
+    content: ''; position: absolute; inset: -40px -90px; z-index: -1; pointer-events: none;
+    background: radial-gradient(ellipse at center, var(--bg-primary) 35%, transparent 72%);
+}
 
-/* Muro de portadas detrás de las estadísticas */
 .home-hero-wall {
-    position: absolute; top: 40px; bottom: 120px; right: 0; width: 58%;
+    position: absolute; inset: 18px 0;
     display: flex; flex-direction: column; justify-content: center; gap: 10px;
     opacity: 0.22; pointer-events: none; z-index: 0;
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 30%, #000 85%, transparent 100%);
-            mask-image: linear-gradient(to right, transparent 0%, #000 30%, #000 85%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%);
 }
 .hero-wall-row { overflow: hidden; }
 .hero-wall-track {
@@ -42,67 +44,26 @@
 }
 @media (prefers-reduced-motion: reduce) { .hero-wall-track { animation: none; } }
 
-.home-greeting {
-    font-size: 0.85rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    color: var(--text-muted);
-    margin-bottom: 16px;
-}
-
 .home-title {
     font-family: 'Playfair Display', Georgia, serif;
-    font-size: clamp(3rem, 6vw, 5.5rem);
+    font-size: clamp(2.8rem, 6vw, 5rem);
     font-weight: 900;
     line-height: 1.05;
     letter-spacing: -2px;
     color: var(--text-main);
-    margin-bottom: 20px;
 }
-
-.home-title span {
-    color: var(--accent-red);
-    font-style: italic;
-}
-
-.home-subtitle {
-    font-size: 1rem;
-    color: var(--text-muted);
-    font-weight: 500;
-    max-width: 400px;
-    line-height: 1.6;
-}
+.home-title span { color: var(--accent-red); }
 
 .home-hero-stats {
-    display: flex;
-    gap: 40px;
-    flex-shrink: 0;
-    position: relative;
-    z-index: 1;
-}
-
-.hero-stat {
-    text-align: right;
-}
-
-.hero-stat-number {
-    font-family: 'Playfair Display', serif;
-    font-size: 2.8rem;
-    font-weight: 900;
-    color: var(--text-main);
-    line-height: 1;
-    letter-spacing: -1px;
-}
-
-.hero-stat-label {
-    font-size: 0.78rem;
+    margin-top: 18px;
+    font-size: 0.85rem;
     font-weight: 700;
+    letter-spacing: 1.5px;
     text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--text-muted);
-    margin-top: 4px;
+    color: var(--text-main);
+    opacity: 0.75;
 }
+.home-hero-stats:empty { display: none; }
 
 /* Secciones */
 .home-section {
@@ -432,11 +393,13 @@
 
 @media (max-width: 768px) {
     .home-mosaic-card { width: 148px; }
-    .home-hero { flex-direction: column; align-items: flex-start; padding: 40px 20px 40px; }
-    .home-hero-wall { width: 100%; top: 0; bottom: 0; opacity: 0.08; }
-    .home-hero-stats { flex-direction: row; gap: 24px; }
-    .hero-stat { text-align: left; }
-    .home-title { font-size: 2.8rem; }
+    .home-hero { padding: 72px 12px 64px; }
+    .home-hero-wall { inset: 12px 0; gap: 8px; opacity: 0.2; }
+    .hero-wall-track { gap: 8px; }
+    .hero-wall-track img { width: 64px; height: 64px; border-radius: 8px; }
+    .home-hero-left { padding: 6px 12px; }
+    .home-hero-left::before { inset: -30px -40px; }
+    .home-hero-stats { font-size: 0.75rem; letter-spacing: 1px; }
 }
 
 /* ── TARJETAS DE GÉNERO Y PAÍS: mosaico con las 4 mejor puntuadas ── */

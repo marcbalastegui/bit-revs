@@ -253,20 +253,14 @@ async function loadHome() {
         let totalTracks = 0;
         albums.forEach(a => { if (a.tracks) a.tracks.forEach(t => { if (!t.isInterlude && parseFloat(t.rating) > 0) totalTracks++; }); });
 
-        heroStats.innerHTML = `
-            <div class="hero-stat">
-                <div class="hero-stat-number">${totalAlbums}</div>
-                <div class="hero-stat-label">Álbumes</div>
-            </div>
-            <div class="hero-stat">
-                <div class="hero-stat-number">${totalMovies + totalSeries}</div>
-                <div class="hero-stat-label">Películas y series</div>
-            </div>
-            <div class="hero-stat">
-                <div class="hero-stat-number">${totalTracks}</div>
-                <div class="hero-stat-label">Canciones</div>
-            </div>
-        `;
+        // Una sola línea bajo el saludo: "29 álbumes · 1 película · 34 canciones" (lo que esté a 0 no sale)
+        const count = (n, one, many) => n > 0 ? `${n.toLocaleString('es-ES')} ${n === 1 ? one : many}` : '';
+        heroStats.textContent = [
+            count(totalAlbums, 'álbum', 'álbumes'),
+            count(totalMovies, 'película', 'películas'),
+            count(totalSeries, 'serie', 'series'),
+            count(totalTracks, 'canción', 'canciones'),
+        ].filter(Boolean).join(' · ');
     }
 
     // ── ÚLTIMAS AÑADIDAS ──────────────────────────────────────────────────
@@ -693,15 +687,22 @@ function renderHeroWall(items) {
     }).join('');
 }
 
-// Saludo de Inicio: "Hola, @usuario" (o tu nombre, si aún no tienes @usuario). Antes ponía siempre
-// "Bienvenido de nuevo", también a quien entraba por primera vez.
+// Saludo de Inicio: "Hola, Marc" con tu nombre de Ajustes; si no hay, tu @usuario; si tampoco, "Hola".
+// Antes ponía siempre "Bienvenido de nuevo", también a quien entraba por primera vez.
 (async function greet() {
     const el = document.getElementById('home-greeting');
     if (!el) return;
     try {
-        const pub = await getMyPublicProfile();
-        const conf = pub?.username ? null : await getUserProfileFromDB();
-        const who = pub?.username ? '@' + pub.username : (conf?.userName || '').trim();
-        el.textContent = who ? `Hola, ${who}` : 'Hola';
+        const conf = await getUserProfileFromDB();
+        let who = (conf?.userName || '').trim();
+        if (!who) {
+            const pub = await getMyPublicProfile();
+            who = pub?.username ? '@' + pub.username : '';
+        }
+        if (!who) return;   // se queda en "Hola"
+        el.textContent = 'Hola, ';
+        const name = document.createElement('span');
+        name.textContent = who;
+        el.appendChild(name);
     } catch { /* se queda en "Hola" */ }
 })();
