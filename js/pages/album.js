@@ -6,7 +6,7 @@ let reviewBlocks  = [];
 let reviewTarget  = null;
 let creditsTarget = null;
 let creditsEditMode = false; // false = vista lectura, true = edición
-let trackSortMode = 'default'; // 'default' | 'desc' | 'asc'
+let trackSortMode = 'default'; // 'default' | 'desc' | 'asc' | 'plays'
 
 // ── CUÁNDO LO ESCUCHAS (stats.fm: escuchas por hora y por día) ─────────────
 // Se pide una vez al abrir el álbum y se guarda aquí, porque la página se repinta al editar.
@@ -58,6 +58,13 @@ function getDisplayTracks() {
             if (b.track.isInterlude) return -1;
             return parseFloat(a.track.rating || 0) - parseFloat(b.track.rating || 0);
         });
+    }
+    if (trackSortMode === 'plays') {
+        // Más escuchadas primero; sin escuchas (o interludios) al final, por nota
+        const plays = t => (t.isInterlude ? 0 : trackPlayStats(currentAlbum, t)?.plays || 0);
+        return [...indexed].sort((a, b) =>
+            plays(b.track) - plays(a.track)
+            || parseFloat(b.track.rating || 0) - parseFloat(a.track.rating || 0));
     }
     return indexed;
 }
@@ -441,6 +448,8 @@ function renderAlbumContent() {
     const albumHasCredits = currentAlbum.credits && (currentAlbum.credits.produced || currentAlbum.credits.written);
 
     const isSorted = trackSortMode !== 'default';
+    // "Más escuchadas" solo si hay escuchas (historial de Spotify o stats.fm)
+    const hasTrackPlays = (currentAlbum.tracks || []).some(t => !t.isInterlude && trackPlayStats(currentAlbum, t)?.plays > 0);
     const underrated = underratedTrackIndex();
     let tracksHtml = '';
     getDisplayTracks().forEach(({ track, realIndex }) => {
@@ -518,13 +527,12 @@ function renderAlbumContent() {
             <div class="tracklist-header">
                 <h2>Canciones</h2>
                 <div class="tracklist-header-actions">
-                    <button id="btn-sort-tracks" style="
-                        background:none; border:1px solid var(--border-color); border-radius:8px;
-                        padding:5px 12px; font-family:'Inter',sans-serif; font-size:0.78rem; font-weight:700;
-                        color:${isSorted ? 'var(--accent-red)' : 'var(--text-muted)'}; cursor:pointer;
-                        border-color:${isSorted ? 'var(--accent-red)' : 'var(--border-color)'};
-                        transition:all 0.15s; white-space:nowrap;
-                    ">${trackSortMode === 'default' ? 'Ordenar por nota' : trackSortMode === 'desc' ? 'Nota: alta a baja' : 'Nota: baja a alta'}</button>
+                    <select id="btn-sort-tracks" class="track-sort-select${isSorted ? ' active' : ''}" aria-label="Ordenar canciones">
+                        <option value="default"${trackSortMode === 'default' ? ' selected' : ''}>Orden del disco</option>
+                        <option value="desc"${trackSortMode === 'desc' ? ' selected' : ''}>Nota: alta a baja</option>
+                        <option value="asc"${trackSortMode === 'asc' ? ' selected' : ''}>Nota: baja a alta</option>
+                        ${hasTrackPlays || trackSortMode === 'plays' ? `<option value="plays"${trackSortMode === 'plays' ? ' selected' : ''}>Más escuchadas</option>` : ''}
+                    </select>
                     <button class="btn br-edit" style="background-color:var(--text-main); color:var(--bg-primary);" id="btn-add-track">+ Añadir Canción</button>
                 </div>
             </div>
@@ -546,11 +554,10 @@ function renderAlbumContent() {
         document.getElementById('rating-container').style.display = 'block';
         document.getElementById('modal-track').classList.remove('hidden');
     });
-    document.getElementById('btn-sort-tracks').addEventListener('click', () => {
-        if (trackSortMode === 'default') trackSortMode = 'desc';
-        else if (trackSortMode === 'desc') trackSortMode = 'asc';
-        else trackSortMode = 'default';
+    document.getElementById('btn-sort-tracks').addEventListener('change', (e) => {
+        trackSortMode = e.target.value;
         renderAlbumContent();
+        document.getElementById('btn-sort-tracks')?.focus();
     });
 }
 
