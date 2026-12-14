@@ -212,9 +212,22 @@ async function saveItemToDB(storeName, item) {
     await moveImagesToStorage(storeName, docId, item);
     const prev = ACTIVITY_TYPES[storeName] ? await myCol(storeName).doc(docId).get().then(d => d.exists ? d.data() : null).catch(() => null) : null;
     await myCol(storeName).doc(docId).set(stripUndefined(item));
+    invalidateReadCache(storeName);
     if (ACTIVITY_TYPES[storeName]) recordActivity(storeName, item, prev);   // sin esperar: el feed de tus amigos
     if (SHARE_TYPES[storeName]) refreshShares(storeName, item);              // sin esperar: los enlaces, con tu nota de ahora
     return item.id;
+}
+
+// ── CACHÉ DE LECTURAS (en memoria, mientras dura la página) ───────────────
+// Antes, cada tecla del buscador de Música, Películas o Series volvía a leer la colección entera de Firestore
+// (500 álbumes = 500 lecturas por tecla; la cuota gratis es de 50.000 al día para todo el proyecto).
+// Ahora la primera lectura de cada colección se guarda y las siguientes salen de aquí. Se vacía en cada escritura
+// de db.js (guardar, borrar, artistas, configuración, actividad) y al recargar la página.
+// Cada llamada recibe su propia copia (structuredClone): si una página modifica un álbum, no afecta a las demás.
+const _readCache = new Map();          // `${quién}|${colección}` → Promise con el array
+const readCacheKey = store => `${BR_VIEW_UID || 'yo'}|${store}`;
+function invalidateReadCache(store) {
+    for (const k of [..._readCache.keys()]) if (!store || k.endsWith(`|${store}`)) _readCache.delete(k);
 }
 
 async function getAllItemsFromDB(storeName) {
@@ -222,8 +235,13 @@ async function getAllItemsFromDB(storeName) {
         await waitForAuth();
         await viewReady();
         if (BR_VIEW_BLOCKED) return [];
-        const snap = await userCol(storeName).get();
-        return brSafeIfViewing(snap.docs.map(d => d.data()));
+        const key = readCacheKey(storeName);
+        if (!_readCache.has(key)) {
+            const p = userCol(storeName).get().then(snap => brSafeIfViewing(snap.docs.map(d => d.data())));
+            _readCache.set(key, p);
+            p.catch(() => _readCache.delete(key));   // si falla, la próxima vez se vuelve a intentar
+        }
+        return structuredClone(await _readCache.get(key));
     } catch (err) {
         console.error(`getAllItemsFromDB(${storeName}) falló:`, err);
         brReportDbError(err);
@@ -251,6 +269,7 @@ async function deleteItemFromDB(storeName, id) {
         await waitForAuth();
         await deleteDocImages(storeName, String(id));
         await myCol(storeName).doc(String(id)).delete();
+        invalidateReadCache(storeName);
         if (ACTIVITY_TYPES[storeName]) myCol('activity').doc(`${ACTIVITY_TYPES[storeName]}-${id}`).delete().catch(() => {});
         if (SHARE_TYPES[storeName]) deleteSharesOf(storeName, id);             // sus enlaces dejan de funcionar
         return true;
@@ -383,6 +402,7 @@ async function saveUserProfileToDB(profileData) {
     await waitForAuth();
     await moveImagesToStorage('userProfile', 'config', profileData);
     await myCol('userProfile').doc('config').set(stripUndefined(profileData));
+    invalidateReadCache('userProfile');
     await syncPublicProfile(profileData);
     return true;
 }
@@ -602,6 +622,7 @@ async function saveArtistToDB(artistData) {
     await waitForAuth();
     await moveImagesToStorage('artists', artistDocId(artistData.name), artistData);
     await myCol('artists').doc(artistDocId(artistData.name)).set(artistData);
+    invalidateReadCache('artists');
     return true;
 }
 
@@ -1355,7 +1376,7 @@ async function recordActivity(storeName, item, prev) {
     try {
         const doc = activityDocFor(storeName, item, prev);
         const ref = myCol('activity').doc(`${ACTIVITY_TYPES[storeName]}-${item.id}`);
-        if (doc === null) { await ref.delete(); return; }             // artículo que vuelve a borrador
+        if (doc === null) { await ref.delete(); invalidateReadCache('activity'); return; }   // artículo que vuelve a borrador
         if (!doc) return;
         // Puntuar un álbum canción a canción cambia su nota muchas veces: si lo puntuaste por primera
         // vez hace menos de un día, sigue siendo "puntuó" (no "cambió la nota")
@@ -1364,6 +1385,7 @@ async function recordActivity(storeName, item, prev) {
             if (old?.isNew && Date.now() - new Date(old.at).getTime() < 864e5) doc.isNew = true;
         }
         await ref.set({ ...doc, at: new Date().toISOString() });
+        invalidateReadCache('activity');
     } catch (err) { console.warn('Actividad:', err); }
 }
 
@@ -1397,6 +1419,7 @@ async function ensureActivitySeeded() {
                 if (doc) batch.set(myCol('activity').doc(`article-${a.id}`), { ...doc, at: a.publishedAt || new Date().toISOString() });
             });
             await batch.commit();
+            invalidateReadCache('activity');
         }
         try { localStorage.setItem(key, '1'); } catch { /* nada */ }
     } catch (err) { console.warn('Actividad (primera vez):', err); }
