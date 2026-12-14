@@ -73,6 +73,12 @@ mediaForm.addEventListener('submit', async (e) => {
     const rating   = document.getElementById('rating').value.replace(',', '.');
     const file     = document.getElementById('cover').files[0];
 
+    // Antes no se comprobaba: "abc" se guardaba como nota "NaN"
+    if (isNaN(parseFloat(rating)) || parseFloat(rating) < 0 || parseFloat(rating) > 10) {
+        await brAlert('Introduce una nota válida entre 0 y 10.', 'Nota inválida');
+        return;
+    }
+
     let itemToSave = editingId
         ? await getItemByIdFromDB(storeType, editingId)
         : { id: Date.now() };

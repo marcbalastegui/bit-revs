@@ -558,14 +558,17 @@ function renderLetterboxd() {
 async function exportData() {
     try {
         showMessage('data-message', 'Preparando backup…');
-        const [albums, movies, series, profile, artists, directors, collections, lists] = await Promise.all([
+        const [albums, movies, series, profile, artists, directors, collections, lists, articles, articleImages] = await Promise.all([
             getAllAlbumsFromDB(), getAllItemsFromDB('movies'), getAllItemsFromDB('series'), getUserProfileFromDB(),
             getAllItemsFromDB('artists'), getAllItemsFromDB('directors'), getAllItemsFromDB('collections'), getAllItemsFromDB('lists'),
+            getAllItemsFromDB('articles'), getAllItemsFromDB('articleImages'),
         ]);
+        // Versión 5: con los artículos y sus imágenes. Ojo: las imágenes subidas a Storage van como enlace, no
+        // como archivo; si la cuenta se borra, esos enlaces dejan de funcionar.
         const backup = {
-            _version:    4,
+            _version:    5,
             _exportedAt: new Date().toISOString(),
-            albums, movies, series, profile, artists, directors, collections, lists,
+            albums, movies, series, profile, artists, directors, collections, lists, articles, articleImages,
             settings: brSettings.all(),
         };
         downloadFile(`bitrevs_backup_${localDateStr()}.json`, JSON.stringify(backup, null, 2), 'application/json');
@@ -590,14 +593,18 @@ async function importData(file) {
         const backup = JSON.parse(await file.text());
         if (!backup.albums || !backup.movies || !backup.series) throw new Error('Archivo no válido.');
         showMessage('data-message', 'Importando…');
-        for (const album of backup.albums) await saveAlbumToDB(album);
-        for (const movie of backup.movies) await saveItemToDB('movies', movie);
-        for (const serie of backup.series) await saveItemToDB('series', serie);
+        // quiet: restaurar no publica nada en el feed de tus amigos
+        const quiet = { quiet: true };
+        for (const album of backup.albums) await saveItemToDB('albums', album, quiet);
+        for (const movie of backup.movies) await saveItemToDB('movies', movie, quiet);
+        for (const serie of backup.series) await saveItemToDB('series', serie, quiet);
         if (backup.profile) await saveUserProfileToDB(backup.profile);
-        for (const a of backup.artists     || []) await saveItemToDB('artists', a);
-        for (const d of backup.directors   || []) await saveItemToDB('directors', d);
-        for (const c of backup.collections || []) await saveItemToDB('collections', c);
-        for (const l of backup.lists       || []) await saveItemToDB('lists', l);
+        for (const a of backup.artists       || []) await saveItemToDB('artists', a, quiet);
+        for (const d of backup.directors     || []) await saveItemToDB('directors', d, quiet);
+        for (const c of backup.collections   || []) await saveItemToDB('collections', c, quiet);
+        for (const l of backup.lists         || []) await saveItemToDB('lists', l, quiet);
+        for (const i of backup.articleImages || []) await saveItemToDB('articleImages', i, quiet);   // antes que los artículos
+        for (const a of backup.articles      || []) await saveItemToDB('articles', a, quiet);
         if (backup.settings) {
             const patch = {};
             ['ranking', 'albumRating', 'display', 'defaults', 'home'].forEach(k => { if (backup.settings[k]) patch[k] = backup.settings[k]; });
@@ -880,11 +887,7 @@ function openDeleteAccount() {
         errEl.textContent = '';
         try {
             await firebase.app().functions('us-central1').httpsCallable('deleteAccount')({ confirm: input.value.trim() });
-            try {
-                ['br_signed_in', 'bitrevs_settings'].forEach(k => localStorage.removeItem(k));
-                Object.keys(localStorage).filter(k => /spotify/i.test(k)).forEach(k => localStorage.removeItem(k));
-                sessionStorage.clear();
-            } catch { /* nada */ }
+            brClearLocalData();
             await brAuth.signOut().catch(() => {});
             body.innerHTML = '<p class="br-share-hint">Tu cuenta se ha borrado. Gracias por haber usado BitRevs.</p>';
             setTimeout(() => { window.location.href = 'about.html'; }, 2500);
@@ -1013,7 +1016,7 @@ async function toggleSpotify() {
 
 async function logout() {
     if (!await brConfirm('¿Quieres cerrar la sesión en este dispositivo?', 'Cerrar sesión')) return;
-    try { localStorage.removeItem('br_signed_in'); } catch { /* nada */ }
+    brClearLocalData();   // ajustes, tokens de Spotify, clave de TMDB...: que no se queden en este navegador
     await brAuth.signOut();
     window.location.href = 'auth.html';
 }

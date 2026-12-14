@@ -195,7 +195,18 @@ function stripUndefined(obj) {
 }
 
 // ── FUNCIONES GENÉRICAS ───────────────────────────────────────────────────
-async function saveItemToDB(storeName, item) {
+// Al cerrar sesión o borrar la cuenta: quita de este navegador todo lo de BitRevs (ajustes en caché, tokens de
+// Spotify, clave de TMDB, instantáneas de Inicio...), para que la próxima cuenta que entre aquí no herede nada.
+function brClearLocalData() {
+    try {
+        Object.keys(localStorage).filter(k => /^(bitrevs_|br_|spotify_)/.test(k)).forEach(k => localStorage.removeItem(k));
+        sessionStorage.clear();
+    } catch { /* sin localStorage */ }
+}
+
+// opts.quiet: no publica en el feed de tus amigos ni toca los enlaces compartidos (lo usa restaurar un backup,
+// que si no llenaba el feed de "puntuó..." con todo lo restaurado)
+async function saveItemToDB(storeName, item, opts = {}) {
     await waitForAuth();
     if (!(storeName === 'userProfile' && item.key === 'settings')) assertWritable();   // tus ajustes, siempre
     let docId;
@@ -213,8 +224,8 @@ async function saveItemToDB(storeName, item) {
     const prev = ACTIVITY_TYPES[storeName] ? await myCol(storeName).doc(docId).get().then(d => d.exists ? d.data() : null).catch(() => null) : null;
     await myCol(storeName).doc(docId).set(stripUndefined(item));
     invalidateReadCache(storeName);
-    if (ACTIVITY_TYPES[storeName]) recordActivity(storeName, item, prev);   // sin esperar: el feed de tus amigos
-    if (SHARE_TYPES[storeName]) refreshShares(storeName, item);              // sin esperar: los enlaces, con tu nota de ahora
+    if (!opts.quiet && ACTIVITY_TYPES[storeName]) recordActivity(storeName, item, prev);   // sin esperar: el feed de tus amigos
+    if (!opts.quiet && SHARE_TYPES[storeName]) refreshShares(storeName, item);              // sin esperar: los enlaces, con tu nota de ahora
     return item.id;
 }
 

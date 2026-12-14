@@ -34,6 +34,7 @@
 
 (function () {
     const CACHE_KEY = 'bitrevs_settings';
+    const OWNER_KEY = 'bitrevs_settings_uid';   // de quién es la caché (ver syncFromCloud)
 
     // Preferencias que antes se guardaban sueltas en este navegador: se usan como valor
     // inicial la primera vez, para no perder lo que ya tenías elegido.
@@ -295,8 +296,21 @@
                 console.warn('Ajustes: no se pudieron leer de la nube', err);
                 return false;
             }
-            if (!cloud) {               // primera vez: subir lo que haya en este navegador
+            const uid = typeof brAuth !== 'undefined' ? brAuth.currentUser?.uid : null;
+            let owner = null;
+            try { owner = localStorage.getItem(OWNER_KEY); } catch { /* nada */ }
+            const markOwner = () => { try { if (uid) localStorage.setItem(OWNER_KEY, uid); } catch { /* nada */ } };
+            if (!cloud) {               // primera vez: subir lo que haya en este navegador...
+                // ...salvo que esa caché sea de otra cuenta (o de nadie conocido): entonces se empieza de cero.
+                // Antes, una cuenta nueva en un navegador ya usado subía a su nube los ajustes de la anterior
+                // (incluidos su usuario de stats.fm y sus artistas más escuchados).
+                if (owner !== uid) {
+                    current = normalizeHome(merge(DEFAULTS, null));
+                    writeCache(current);
+                    applyTheme();
+                }
                 await saveToCloud();
+                markOwner();
                 return false;
             }
             delete cloud.key;
@@ -304,6 +318,7 @@
             const changed = JSON.stringify(next) !== JSON.stringify(current);
             current = next;
             writeCache(current);
+            markOwner();
             applyTheme();
             if (changed) document.dispatchEvent(new CustomEvent('br-settings-changed', { detail: { fromCloud: true } }));
             return changed;
