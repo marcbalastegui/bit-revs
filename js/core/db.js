@@ -907,6 +907,15 @@ function encodeParam(value) {
 
 // Fecha de hoy en hora local (YYYY-MM-DD). toISOString() usa UTC y entre las 00:00
 // y las 02:00 en España devolvía el día anterior.
+// Fecha (AAAA-MM-DD) en que puntuaste algo: la de puntuación; si no hay, la de verlo (Letterboxd) o la de acabar
+// la serie; y si tampoco, la de creación, que va dentro del id (Date.now()) en lo añadido a mano. '' si no se sabe.
+function itemRatedDate(it) {
+    const d = it?.reviewDate || it?.watchDate || it?.endDate || '';
+    if (d) return String(d).slice(0, 10);
+    const id = Number(it?.id);
+    return id > 1e12 ? localDateStr(new Date(id)) : '';
+}
+
 function localDateStr(date = new Date()) {
     const y = date.getFullYear();
     const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -1411,7 +1420,7 @@ async function ensureActivitySeeded() {
         try { if (localStorage.getItem(key)) return; } catch { /* nada */ }
         const existing = await myCol('activity').limit(1).get();
         if (existing.empty) {
-            const dateOf = it => it.reviewDate || it.watchDate || it.endDate || (typeof it.id === 'number' && it.id > 1e12 ? new Date(it.id).toISOString() : '');
+            const dateOf = itemRatedDate;
             const items = [];
             for (const store of ['albums', 'movies', 'series']) {
                 (await myCol(store).get()).docs.map(d => d.data())

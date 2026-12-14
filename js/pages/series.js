@@ -81,7 +81,7 @@ mediaForm.addEventListener('submit', async (e) => {
 
     let itemToSave = editingId
         ? await getItemByIdFromDB(storeType, editingId)
-        : { id: Date.now() };
+        : { id: Date.now(), reviewDate: localDateStr() };   // fecha de hoy, como los álbumes
 
     itemToSave.title    = title;
     itemToSave.creator  = creator;

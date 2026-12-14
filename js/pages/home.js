@@ -370,11 +370,14 @@ async function loadHome() {
     }
 
     // ── LÍNEA DE TIEMPO ──────────────────────────────────────────────────────
+    // Fecha con itemRatedDate(): antes solo salía lo que tenía reviewDate, y las películas y series añadidas a mano
+    // (sin ese campo) no aparecían nunca. Sin fecha de puntuación, solo si tiene nota (lo pendiente no cuenta).
+    const withDate = (list, type) => list
+        .map(x => ({ ...x, _type: type, _date: itemRatedDate(x) }))
+        .filter(x => x._date && (x.reviewDate || parseFloat(x.rating) > 0));
     const allWithDate = [
-        ...albums.filter(a => a.reviewDate).map(a => ({ ...a, _type: 'album' })),
-        ...movies.filter(m => m.reviewDate).map(m => ({ ...m, _type: 'movie' })),
-        ...series.filter(s => s.reviewDate).map(s => ({ ...s, _type: 'series' })),
-    ].sort((a, b) => b.reviewDate.localeCompare(a.reviewDate));
+        ...withDate(albums, 'album'), ...withDate(movies, 'movie'), ...withDate(series, 'series'),
+    ].sort((a, b) => b._date.localeCompare(a._date));
 
     renderTimeline(allWithDate, 'all');
 
@@ -622,13 +625,13 @@ function renderTimeline(items, filter) {
     // Reviews de cada mes, para el tooltip del separador
     const perMonth = {};
     items.forEach(item => {
-        const ym = item.reviewDate.slice(0, 7);
+        const ym = item._date.slice(0, 7);
         perMonth[ym] = (perMonth[ym] || 0) + 1;
     });
 
     let lastMonth = '', lastYear = '';
     const html = items.map(item => {
-        const ym    = item.reviewDate.slice(0, 7);
+        const ym    = item._date.slice(0, 7);
         const year  = ym.slice(0, 4);
         const month = parseInt(ym.slice(5, 7)) - 1;
         let sep = '';
