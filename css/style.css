@@ -1808,3 +1808,19 @@ body.br-readonly .secondary-link-btn.br-no-link { display: none !important; }
     .track-menu { animation: brSheetUp 0.18s ease-out; }
     @keyframes brSheetUp { from { transform: translateY(100%); } }
 }
+
+/* ── FOCO CON TECLADO ──────────────────────────────────────────────────────
+   Solo con teclado (:focus-visible), así que el ratón y el dedo no ven el anillo.
+   bitrevs-ui.js (brA11y) hace enfocables las tarjetas que navegan con onclick. */
+:where(a, button, summary, [role="link"], [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--accent-red); outline-offset: 3px;
+}
+[data-br-key] { cursor: pointer; }
+/* Llegar con Tab a una tarjeta o a sus botones los enseña, igual que el hover */
+.album-card:focus-within .card-actions,
+.album-card:focus-within .card-fav-btn,
+.track-item:focus-within .track-actions,
+.track-item:focus-within .track-review-btn,
+.track-item:focus-within .track-fav-btn { opacity: 1; }
+/* La ventana enfocada (en el móvil, en vez del primer campo) no necesita anillo */
+.modal-content:focus, .review-modal-content:focus { outline: none; }

@@ -27,7 +27,7 @@
     <div class="controls-bar controls-bar-tight">
         <input type="text" id="filter-input" placeholder="Filtrar por título, director...">
         <div class="sort-group">
-            <select id="sort-select">
+            <select id="sort-select" aria-label="Ordenar por">
                 <option value="default">Orden por defecto</option>
                 <option value="rating-desc">Nota ↓ Mayor a Menor</option>
                 <option value="rating-asc">Nota ↑ Menor a Mayor</option>
@@ -40,7 +40,7 @@
         </div>
     </div>
     <div class="controls-bar">
-        <select id="genre-filter"><option value="">Todos los géneros</option></select>
+        <select id="genre-filter" aria-label="Filtrar por género"><option value="">Todos los géneros</option></select>
         <div id="country-filter-custom" class="custom-country-select">
             <div class="custom-country-trigger" id="country-filter-trigger">
                 <span id="country-filter-display" style="flex:1;display:flex;align-items:center;gap:7px;">Todos los países</span>

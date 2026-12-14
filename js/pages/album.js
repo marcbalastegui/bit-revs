@@ -499,7 +499,7 @@ function renderAlbumContent() {
                 </h2>
                 <div style="display:flex; align-items:center; gap:12px; margin-top:auto; flex-wrap:wrap;">
                     <div class="rating-big" style="background-color: ${badgeColor};">${displayAlbumRating}</div>
-                    ${BR_VIEW_UID ? '' : `<button id="btn-album-favorite" class="album-fav-btn${isFav ? ' active' : ''}" onclick="toggleAlbumFavorite()">${heartSVG()}</button>`}
+                    ${BR_VIEW_UID ? '' : `<button id="btn-album-favorite" class="album-fav-btn${isFav ? ' active' : ''}" onclick="toggleAlbumFavorite()" aria-pressed="${isFav}" title="${isFav ? 'Quitar de favoritos' : 'Añadir a favoritos'}" aria-label="Favorito">${heartSVG()}</button>`}
                     <button class="album-review-btn${albumHasReview ? ' has-review' : ' br-edit'}" onclick="openReview('album')">
                         ${reviewPenSVG(albumHasReview)} ${albumHasReview ? 'Ver review' : 'Escribir review'}
                     </button>

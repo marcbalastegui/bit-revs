@@ -75,6 +75,11 @@
     `;
 
     document.body.appendChild(overlay);
+    const dialogBox = overlay.querySelector('#br-dialog-box');
+    dialogBox.setAttribute('role', 'alertdialog');
+    dialogBox.setAttribute('aria-modal', 'true');
+    dialogBox.setAttribute('aria-labelledby', 'br-dialog-title');
+    dialogBox.setAttribute('aria-describedby', 'br-dialog-message');
 
     // Hover en botones
     const cancelBtn  = overlay.querySelector('#br-dialog-cancel');
@@ -101,16 +106,25 @@ function brShowDialog(title, message, showCancel = false) {
         confirmBtn.textContent   = showCancel ? 'Confirmar' : 'Aceptar';
 
         // Mostrar
+        const opener = document.activeElement;
+        // visibility sin transición al abrir: si no, el navegador aún lo ve oculto y rechaza el foco
+        overlay.style.transition = 'opacity 0.2s';
         overlay.style.visibility = 'visible';
         overlay.style.opacity    = '1';
         box.style.transform      = 'translateY(0)';
+        // Foco dentro del aviso. Si es "¿Seguro?", en Cancelar: Enter sin mirar no borra nada.
+        const firstBtn = showCancel ? cancelBtn : confirmBtn;
+        firstBtn.focus();
 
         const close = (result) => {
+            overlay.style.transition = 'opacity 0.2s, visibility 0.2s';
             overlay.style.opacity    = '0';
             overlay.style.visibility = 'hidden';
             box.style.transform      = 'translateY(12px)';
             confirmBtn.removeEventListener('click', onConfirm);
             cancelBtn.removeEventListener('click',  onCancel);
+            document.removeEventListener('keydown', onKey, true);
+            if (opener && opener.isConnected && opener !== document.body) opener.focus();
             resolve(result);
         };
 
@@ -120,11 +134,17 @@ function brShowDialog(title, message, showCancel = false) {
         confirmBtn.addEventListener('click', onConfirm);
         cancelBtn.addEventListener('click',  onCancel);
 
-        // Cerrar con Escape
+        // Escape cierra; Tab no sale del aviso
         const onKey = (e) => {
-            if (e.key === 'Escape') { close(false); document.removeEventListener('keydown', onKey); }
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(false); return; }
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const btns = showCancel ? [cancelBtn, confirmBtn] : [confirmBtn];
+                const i = btns.indexOf(document.activeElement);
+                btns[(i + (e.shiftKey ? -1 : 1) + btns.length) % btns.length].focus();
+            }
         };
-        document.addEventListener('keydown', onKey);
+        document.addEventListener('keydown', onKey, true);
     });
 }
 
@@ -1028,3 +1048,124 @@ window.brShareItem = async function (storeName, item) {
         }
     };
 };
+
+// ── ACCESIBILIDAD: TECLADO EN TARJETAS Y VENTANAS ─────────────────────────
+// Global, como la tinta de las notas (db.js): no hay que tocar cada página.
+//  1. Lo que navega con onclick (tarjetas, filas, cajas de Wrapped) se puede
+//     enfocar con Tab, se anuncia como enlace y se abre con Enter.
+//  2. Las ventanas .modal: al abrirse el foco entra, Tab no se escapa,
+//     Escape pulsa su botón de Cancelar/Cerrar (lo mismo que hacer clic) y al
+//     cerrarse el foco vuelve al botón que la abrió.
+(function brA11y() {
+    const NAV = /location\.href|location\.assign|brGo\(/;
+    const CANDIDATES = '[onclick], .album-card, .home-card';
+    const INTERACTIVE = 'a, button, input, select, textarea, label, summary';
+
+    function navigates(el) {
+        if (el.matches(INTERACTIVE) || el.hasAttribute('data-br-key')) return false;
+        const attr = el.getAttribute('onclick');
+        if (attr) return NAV.test(attr);
+        return typeof el.onclick === 'function' && NAV.test(String(el.onclick));
+    }
+    function enhance(el) {
+        el.setAttribute('data-br-key', '');
+        if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
+        if (!el.hasAttribute('role')) el.setAttribute('role', 'link');
+        // Con title ("Kid A · Radiohead") ese es el nombre; si no, el texto de dentro
+        const t = el.getAttribute('title');
+        if (t && !el.hasAttribute('aria-label')) el.setAttribute('aria-label', t);
+    }
+    function scan(root) {
+        (root || document).querySelectorAll(CANDIDATES).forEach(el => { if (navigates(el)) enhance(el); });
+    }
+
+    // Enter abre la tarjeta enfocada (solo si el foco está en la tarjeta, no en un botón suyo)
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || e.repeat) return;
+        const el = e.target;
+        if (el && el.hasAttribute && el.hasAttribute('data-br-key')) { e.preventDefault(); el.click(); }
+    });
+
+    // ── Ventanas ──
+    const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+    const touch = window.matchMedia && matchMedia('(hover: none)').matches;
+    let lastFocus = null;
+    document.addEventListener('focusin', (e) => { if (!e.target.closest('.modal')) lastFocus = e.target; });
+
+    const isOpen = m => !m.classList.contains('hidden') && m.isConnected && getComputedStyle(m).display !== 'none';
+    const boxOf  = m => m.querySelector('.modal-content, .review-modal-content') || m;
+    const visibleFocusables = m => [...m.querySelectorAll(FOCUSABLE)].filter(el => !el.disabled && el.getClientRects().length > 0);
+    const topModal = () => [...document.querySelectorAll('.modal')].filter(isOpen).pop() || null;
+
+    function onOpen(m) {
+        const box = boxOf(m);
+        box.setAttribute('role', 'dialog');
+        box.setAttribute('aria-modal', 'true');
+        if (!box.hasAttribute('tabindex')) box.tabIndex = -1;
+        const h = box.querySelector('h2, h3');
+        if (h) { if (!h.id) h.id = `${m.id || 'modal'}-titulo`; box.setAttribute('aria-labelledby', h.id); }
+        const active = document.activeElement;
+        m._brOpener = active && active !== document.body && !m.contains(active) ? active : lastFocus;
+        // Esperar a que la página rellene la ventana (algunas la pintan justo después)
+        requestAnimationFrame(() => setTimeout(() => {
+            if (!isOpen(m) || m.contains(document.activeElement)) return;
+            // En el móvil, enfocar un campo abriría el teclado: se enfoca la ventana
+            const field = !touch && visibleFocusables(m).find(el => el.matches('input, select, textarea, [contenteditable="true"]'));
+            (field || box).focus({ preventScroll: true });
+        }, 0));
+    }
+    function onClose(m) {
+        const o = m._brOpener; m._brOpener = null;
+        if (o && o.isConnected && !topModal()) o.focus({ preventScroll: true });
+    }
+    function closeButton(m) {
+        return [...m.querySelectorAll('button')].find(b =>
+            /^btn-(cancel|close)/.test(b.id) || /^(cancelar|cerrar)$/i.test(b.textContent.trim()));
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' && e.key !== 'Tab') return;
+        if (document.getElementById('br-dialog-overlay')?.style.visibility === 'visible') return;   // manda el aviso
+        const m = topModal();
+        if (!m) return;
+        if (e.key === 'Escape') {
+            const ae = document.activeElement;
+            // Seguro: si estás escribiendo, el primer Escape solo te saca del texto
+            if (ae && m.contains(ae) && ae.matches('textarea, [contenteditable="true"], input[type="text"], input:not([type])') && (ae.value || ae.textContent || '').trim()) {
+                e.preventDefault(); boxOf(m).focus({ preventScroll: true }); return;
+            }
+            const btn = closeButton(m);
+            if (btn) { e.preventDefault(); btn.click(); }
+            return;
+        }
+        const f = visibleFocusables(m);
+        if (!f.length) { e.preventDefault(); return; }
+        const first = f[0], last = f[f.length - 1], ae = document.activeElement;
+        if (!m.contains(ae)) { e.preventDefault(); first.focus(); }
+        else if (e.shiftKey && (ae === first || ae === boxOf(m))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && ae === last) { e.preventDefault(); first.focus(); }
+    });
+
+    // Un solo observador: tarjetas nuevas y ventanas que se abren o cierran
+    let queued = false;
+    const flush = () => { queued = false; scan(); };
+    const watch = () => {
+        scan();
+        document.querySelectorAll('.modal').forEach(m => { m._brWasOpen = isOpen(m); if (m._brWasOpen) onOpen(m); });
+        new MutationObserver(list => {
+            for (const r of list) {
+                if (r.type === 'attributes') {
+                    const m = r.target;
+                    if (!m.classList || !m.classList.contains('modal')) continue;
+                    const open = isOpen(m);
+                    if (open && !m._brWasOpen) onOpen(m);
+                    if (!open && m._brWasOpen) onClose(m);
+                    m._brWasOpen = open;
+                } else if (r.addedNodes.length && !queued) {
+                    queued = true; requestAnimationFrame(flush);
+                }
+            }
+        }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    };
+    if (document.body) watch(); else document.addEventListener('DOMContentLoaded', watch);
+})();

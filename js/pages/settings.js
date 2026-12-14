@@ -25,16 +25,26 @@ async function saveSetting(path, value) {
 }
 
 // Fila genérica: { label, desc, control: HTMLElement }
+let settingsRowSeq = 0;
 function row({ label, desc, control }) {
     const el = document.createElement('div');
+    const id = `settings-row-${++settingsRowSeq}`;
     el.className = 'settings-row';
     el.innerHTML = `
         <div class="settings-row-text">
-            <div class="settings-row-label">${esc(label)}</div>
-            ${desc ? `<div class="settings-row-desc">${esc(desc)}</div>` : ''}
+            <div class="settings-row-label" id="${id}">${esc(label)}</div>
+            ${desc ? `<div class="settings-row-desc" id="${id}-desc">${esc(desc)}</div>` : ''}
         </div>
         <div class="settings-row-control"></div>`;
     el.querySelector('.settings-row-control').appendChild(control);
+    // Que el lector de pantalla diga "Tema, desplegable" y no solo "desplegable".
+    // Los botones con texto propio ("Exportar") se quedan con su texto.
+    const fields = control.matches('input, select, textarea') ? [control] : [...control.querySelectorAll('input, select, textarea')];
+    fields.forEach(field => {
+        if (field.hasAttribute('aria-label') || field.hasAttribute('aria-labelledby') || field.labels?.length) return;
+        field.setAttribute('aria-labelledby', id);
+        if (desc) field.setAttribute('aria-describedby', `${id}-desc`);
+    });
     return el;
 }
 
@@ -157,6 +167,7 @@ function renderAlbumRating() {
     // Factor automático con el historial de Spotify (no se puntúa a mano)
     const replayWeight = numberControl('albumRating.replay.weight', 1, 50);
     replayWeight.addEventListener('change', markRecalcNeeded);
+    replayWeight.setAttribute('aria-label', 'Peso de "Volver a escucharlo" en la nota, en %');
     const inline = document.createElement('div');
     inline.className = 'settings-inline';
     inline.append(toggleControl('albumRating.replay.enabled', markRecalcNeeded), replayWeight, Object.assign(document.createElement('span'), { textContent: '%', className: 'settings-help' }));

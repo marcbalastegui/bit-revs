@@ -321,9 +321,9 @@ function renderAlbums(albumsToRender, gridElement) {
 
         card.innerHTML = `
             <div class="card-actions">
-                <button class="action-btn btn-edit" onclick="editAlbum(event, ${album.id})" title="Editar"><span class="icon icon-pencil" aria-hidden="true"></span></button>
-                <button class="action-btn btn-delete" onclick="deleteAlbum(event, ${album.id})" title="Borrar"><span class="icon icon-x" aria-hidden="true"></span></button>
-                <button class="action-btn" onclick="addAlbumToCollection(event, ${album.id})" title="Añadir a colección" style="background:rgba(100,100,100,0.8); font-size:0.7rem;">+C</button>
+                <button class="action-btn btn-edit" onclick="editAlbum(event, ${album.id})" title="Editar" aria-label="Editar ${esc(album.title || 'álbum')}"><span class="icon icon-pencil" aria-hidden="true"></span></button>
+                <button class="action-btn btn-delete" onclick="deleteAlbum(event, ${album.id})" title="Borrar" aria-label="Borrar ${esc(album.title || 'álbum')}"><span class="icon icon-x" aria-hidden="true"></span></button>
+                <button class="action-btn" onclick="addAlbumToCollection(event, ${album.id})" title="Añadir a colección" aria-label="Añadir ${esc(album.title || 'álbum')} a una colección" style="background:rgba(100,100,100,0.8); font-size:0.7rem;">+C</button>
             </div>
             <button class="card-fav-btn cf-fav${isFav ? ' active' : ''}" data-id="${album.id}" onclick="toggleAlbumFavoriteCard(event, ${album.id})" title="${isFav ? 'Quitar de favoritos' : 'Añadir a favoritos'}">${heartSVG()}</button>
             <div class="cover-container">

@@ -525,8 +525,8 @@ function renderMediaGrid(items, sort) {
                 <div></div><div></div><div></div>
             </div>
             <div class="card-actions">
-                <button class="action-btn btn-edit" onclick="editMedia(event, ${item.id})"><span class="icon icon-pencil" aria-hidden="true"></span></button>
-                <button class="action-btn btn-delete" onclick="deleteMedia(event, ${item.id})"><span class="icon icon-x" aria-hidden="true"></span></button>
+                <button class="action-btn btn-edit" onclick="editMedia(event, ${item.id})" title="Editar" aria-label="Editar ${esc(item.title)}"><span class="icon icon-pencil" aria-hidden="true"></span></button>
+                <button class="action-btn btn-delete" onclick="deleteMedia(event, ${item.id})" title="Borrar" aria-label="Borrar ${esc(item.title)}"><span class="icon icon-x" aria-hidden="true"></span></button>
             </div>
             <div class="cover-container vertical"><img src="${item.coverBase64 || ''}" alt="${esc(item.title)}"></div>
             <span class="card-mini-badge" style="background-color:${badgeColor};">${formatRating(item.rating)}</span>
