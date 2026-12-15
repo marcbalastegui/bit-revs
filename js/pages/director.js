@@ -159,7 +159,7 @@ async function loadDirectorPage() {
     // ── TOP 10 PELÍCULAS ──────────────────────────────────────────────────
     const grid    = document.getElementById('director-movies-grid');
     const titleEl = document.getElementById('dir-movies-title');
-    const rankColors = ['#B533FF', '#3366FF', '#66CC33'];
+    const rankColors = ['#B129FF', '#3366FF', '#66CC33'];
 
     if (ratedMovies.length > 0) {
         document.getElementById('director-best-section').style.display = 'block';

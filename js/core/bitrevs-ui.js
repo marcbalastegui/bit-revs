@@ -59,7 +59,7 @@
                     transition: background 0.15s;
                 ">Cancelar</button>
                 <button id="br-dialog-confirm" style="
-                    background: #e63946;
+                    background: var(--accent-red);
                     color: white;
                     border: none;
                     padding: 10px 20px;
@@ -87,7 +87,7 @@
     cancelBtn.addEventListener('mouseover',  () => cancelBtn.style.background  = 'var(--border-color)');
     cancelBtn.addEventListener('mouseout',   () => cancelBtn.style.background  = 'var(--bg-secondary)');
     confirmBtn.addEventListener('mouseover', () => confirmBtn.style.background = '#c12a36');
-    confirmBtn.addEventListener('mouseout',  () => confirmBtn.style.background = '#e63946');
+    confirmBtn.addEventListener('mouseout',  () => confirmBtn.style.background = 'var(--accent-red)');
 })();
 
 // ── SHOW / HIDE ───────────────────────────────────────────────────────────

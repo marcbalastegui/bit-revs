@@ -89,7 +89,7 @@
     --bg-secondary: #f4f4f7;
     --text-main: #1a1a1a;
     --text-muted: #626262;
-    --accent-red: #e63946;
+    --accent-red: #e42735;          /* 4,5:1 con texto blanco (antes #e63946, 4,17) */
     --accent-red-hover: #c12a36;
     --border-color: #e6e6eb;     /* antes apuntaba a sí misma y en tema claro no se veía ningún borde */
     --shadow-subtle: 0 4px 20px rgba(0,0,0,0.05);
@@ -99,6 +99,7 @@
 
 /* ── MODO OSCURO (Ajustes → Vista → Tema). settings.js pone data-theme en <html> ── */
 :root[data-theme="dark"] {
+    --accent-red: #e63946;          /* en oscuro se queda: oscurecerlo empeora el texto rojo sobre el fondo */
     color-scheme: dark;
     --bg-primary: #111113;
     --bg-secondary: #1d1d21;
@@ -1601,7 +1602,7 @@ a.chart-list-row:hover { background: var(--bg-secondary); }
 /* La baldosa (32px) va dentro del hueco de 40px de los demás iconos: 2px de borde + 2px de margen.
    Activa: el borde se pinta con el mismo degradado, separado por un hilo del color de la cabecera. */
 .nav-wrapped {
-    --wrapped-gradient: linear-gradient(135deg, #FF4D6D, #FF9F1C 50%, #B533FF);
+    --wrapped-gradient: linear-gradient(135deg, #FF4D6D, #FF9F1C 50%, #B129FF);
     color: #fff; isolation: isolate; box-sizing: border-box;
     padding: 2px; border: 2px solid transparent; border-radius: 12px;
     background: var(--wrapped-gradient) content-box;

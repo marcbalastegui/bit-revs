@@ -287,7 +287,7 @@ async function loadArtistStats() {
 
     // Ranking
     if (artistRank > 0) {
-        const rankColors = ['#B533FF', '#3366FF', '#66CC33'];
+        const rankColors = ['#B129FF', '#3366FF', '#66CC33'];
         const rankColor = rankColors[artistRank - 1] || 'var(--text-main)';
         html += `
             <div class="stat-card col-4">
@@ -435,7 +435,7 @@ async function loadArtistStats() {
 
     // Top 10 canciones
     if (top10Tracks.length > 0) {
-        const rankColors10 = ['#B533FF', '#3366FF', '#66CC33'];
+        const rankColors10 = ['#B129FF', '#3366FF', '#66CC33'];
         const rowsHtml = top10Tracks.map((t, i) => {
             const color = rankColors10[i] || 'var(--text-muted)';
             return `
@@ -472,7 +472,7 @@ async function loadArtistStats() {
     // Distribución de notas
     const barsHtml = distribution.map((d, i) => {
         const heightPct = maxCount > 0 ? Math.round((d.count / maxCount) * 100) : 0;
-        const barColor = d.label === '9-10' ? '#B533FF'
+        const barColor = d.label === '9-10' ? '#B129FF'
                        : d.label === '8-9'  ? '#3366FF'
                        : d.label === '7-8'  ? '#66CC33'
                        : d.label === '6-7'  ? '#FFD11A'

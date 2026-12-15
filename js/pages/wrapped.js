@@ -562,7 +562,7 @@ async function loadWrapped() {
 
         // Top 3 películas
         const top3Movies = sortedMovies.slice(0, 3);
-        const rankColors = ['#B533FF', '#3366FF', '#66CC33'];
+        const rankColors = ['#B129FF', '#3366FF', '#66CC33'];
         html += `
             <div class="stat-card col-8">
                 <div class="stat-label">Top películas</div>
@@ -650,7 +650,7 @@ async function loadWrapped() {
         const sortedSeries = [...ratedSeriesAll].sort((a, b) =>
             parseFloat(b.rating) - parseFloat(a.rating) || compareMediaTiebreak(a, b));
         const top3Series   = sortedSeries.slice(0, 3);
-        const rankColorsS  = ['#B533FF', '#3366FF', '#66CC33'];
+        const rankColorsS  = ['#B129FF', '#3366FF', '#66CC33'];
 
         const creatorCount = {}, creatorTotal = {};
         ratedSeriesAll.forEach(s => {

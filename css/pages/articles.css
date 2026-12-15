@@ -84,7 +84,7 @@
 .art-body h2 { font-size: 1.6rem; font-weight: 900; letter-spacing: -0.5px; line-height: 1.25; margin-top: 1.6em; }
 .art-body blockquote {
     font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 1.5rem; line-height: 1.45;
-    padding: 4px 0 4px 22px; border-left: 4px solid; border-image: linear-gradient(#FF4D6D, #FF9F1C, #B533FF) 1;
+    padding: 4px 0 4px 22px; border-left: 4px solid; border-image: linear-gradient(#FF4D6D, #FF9F1C, #B129FF) 1;
 }
 .art-hr { border: none; height: 1px; background: var(--border-color); margin: 2em 0; position: relative; overflow: visible; }
 .art-figure { margin: 1.6em 0; }
@@ -182,7 +182,7 @@ a.art-card:hover { border-color: var(--text-muted); }
 .ed-text:empty::before { content: attr(data-placeholder); color: var(--text-muted); opacity: 0.6; }
 .ed-text a { color: var(--accent-red); }
 .ed-quote { font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 1.5rem; line-height: 1.45;
-    padding-left: 22px; border-left: 4px solid; border-image: linear-gradient(#FF4D6D, #FF9F1C, #B533FF) 1; }
+    padding-left: 22px; border-left: 4px solid; border-image: linear-gradient(#FF4D6D, #FF9F1C, #B129FF) 1; }
 .ed-h { width: 100%; border: none; background: transparent; outline: none; color: var(--text-main);
     font-family: 'Inter', sans-serif; font-size: 1.6rem; font-weight: 900; letter-spacing: -0.5px; padding: 6px 0; }
 .ed-caption, .ed-embed-url {

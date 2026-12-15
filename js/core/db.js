@@ -1012,7 +1012,7 @@ function formatRating(rating) {
 // Paletas de color de las notas (Ajustes → Vista). Orden de cada lista:
 // 10 · 9-9.9 · 8 · 7 · 6 · 5 · 4 · 2-3.9 · 0-1.9
 const RATING_PALETTES = {
-    classic:  { name: 'Clásica',  colors: ['#FF66CC', '#B533FF', '#3366FF', '#66CC33', '#FFD11A', '#FF8533', '#FF3333', '#996600', '#4D4D4D'] },
+    classic:  { name: 'Clásica',  colors: ['#FF66CC', '#B129FF', '#3366FF', '#66CC33', '#FFD11A', '#FF8533', '#FF3333', '#996600', '#4D4D4D'] },
     traffic:  { name: 'Semáforo', colors: ['#047857', '#059669', '#16A34A', '#65A30D', '#CA8A04', '#EA580C', '#DC2626', '#B91C1C', '#7F1D1D'] },
     cool:     { name: 'Fríos',    colors: ['#7C3AED', '#6D28D9', '#4338CA', '#1D4ED8', '#0369A1', '#0E7490', '#0F766E', '#475569', '#334155'] },
     sunset:   { name: 'Atardecer', colors: ['#BE185D', '#DB2777', '#E11D48', '#EA580C', '#D97706', '#CA8A04', '#A16207', '#78350F', '#44403C'] },
