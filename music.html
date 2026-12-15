@@ -118,22 +118,23 @@
         </div>
 
         <form id="album-form">
-            <label for="cover">Portada:</label>
-            <input type="file" id="cover" accept="image/*" required>
+            <label for="cover">Portada <span class="label-opt">(opcional; también puedes pegarla con Ctrl+V)</span></label>
+            <input type="file" id="cover" accept="image/*">
+            <p id="cover-pasted" class="cover-pasted hidden" aria-live="polite"></p>
 
-            <label for="title">Título:</label>
+            <label for="title">Título</label>
             <input type="text" id="title" required placeholder="Ej: Graduation">
 
-            <label for="artist">Artista Principal:</label>
+            <label for="artist">Artista principal</label>
             <input type="text" id="artist" required placeholder="Ej: Kanye West">
 
-            <label for="featured-artists">Artistas Colaboradores (opcional):</label>
+            <label for="featured-artists">Artistas colaboradores <span class="label-opt">(opcional)</span></label>
             <input type="text" id="featured-artists" placeholder="Ej: Kid Cudi, Pusha T">
 
-            <label for="year">Año:</label>
-            <input type="number" id="year" required placeholder="Ej: 2007">
+            <label for="year">Año <span class="label-opt">(opcional)</span></label>
+            <input type="number" id="year" placeholder="Ej: 2007" min="1900" max="2100">
 
-            <label for="album-type">Tipo de lanzamiento:</label>
+            <label for="album-type">Tipo de lanzamiento</label>
             <select id="album-type">
                 <option value="">Estándar (Álbum)</option>
                 <option value="Deluxe">Deluxe</option>
@@ -141,18 +142,25 @@
                 <option value="Single">Single</option>
             </select>
 
-            <label for="review-date">Fecha de puntuación:</label>
+            <label for="review-date">Fecha de la review</label>
             <input type="date" id="review-date">
 
             <input type="hidden" id="rating" value="0">
 
-            <label>Géneros:</label>
+            <div id="tracks-paste-wrap">
+                <label for="tracks-paste">Canciones <span class="label-opt">(opcional; pega la lista, una por línea)</span></label>
+                <textarea id="tracks-paste" rows="6" spellcheck="false"
+                          placeholder="1. Nikes – 5:14&#10;2. Ivy&#10;3. Pink + White (feat. Beyoncé)"></textarea>
+                <div id="tracks-paste-preview" class="tracks-paste-preview" aria-live="polite"></div>
+            </div>
+
+            <label>Géneros</label>
             <div id="genre-chips" class="genre-chips"></div>
             <input type="text" id="genre-custom" placeholder="Otro género (ej: Afrobeats, Drill…)" class="genre-custom-input">
 
             <div class="modal-actions">
                 <button type="button" id="btn-cancel">Cancelar</button>
-                <button type="submit" class="save-btn">Guardar</button>
+                <button type="submit" class="save-btn" id="btn-save-album">Guardar</button>
             </div>
         </form>
     </div>

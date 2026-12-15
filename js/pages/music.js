@@ -107,7 +107,7 @@ window.editAlbum = async function(event, id) {
     if (customInput) customInput.value = customGenres.join(', ');
 
     document.querySelector('#modal-add .modal-content h2').textContent = "Editar";
-    document.getElementById('cover').removeAttribute('required');
+    syncTracksPaste(true);   // las canciones se editan en la página del álbum
 
     // Las sugerencias de Spotify solo tienen sentido al crear una reseña nueva
     const spotifySuggestionsEl = document.getElementById('spotify-suggestions');
@@ -122,8 +122,9 @@ if (btnAddAlbum && modalAdd) {
     btnAddAlbum.addEventListener('click', () => {
         editingAlbumId = null;
         document.querySelector('#modal-add .modal-content h2').textContent = "Nueva review";
-        document.getElementById('cover').setAttribute('required', 'true');
         if (albumForm) albumForm.reset();
+        spotifySelectedTracks = null;
+        syncTracksPaste();
         renderGenreSelector([]);
         document.getElementById('genre-custom').value = '';
         document.getElementById('featured-artists').value = '';
@@ -161,9 +162,10 @@ if (albumForm) {
         const fileInput  = document.getElementById('cover');
         const file       = fileInput.files[0];
 
+        const pasted = !editingAlbumId && !spotifySelectedTracks ? parseTrackList(document.getElementById('tracks-paste')?.value || '') : [];
         let albumToSave = editingAlbumId
             ? await getAlbumByIdFromDB(editingAlbumId)
-            : { id: Date.now(), tracks: spotifySelectedTracks ? [...spotifySelectedTracks] : [], rating: 0 };
+            : { id: Date.now(), tracks: spotifySelectedTracks ? [...spotifySelectedTracks] : pasted, rating: 0 };
 
         albumToSave.title           = title;
         albumToSave.artist          = artist;
@@ -176,6 +178,7 @@ if (albumForm) {
         if (file) {
             try {
                 albumToSave.coverBase64 = await resizeImageToDataURL(file, IMAGE_SIZES.cover);
+                delete albumToSave.coverGenerated;
             } catch (err) {
                 await brAlert('No se pudo leer la imagen de la portada. Prueba con otro archivo.', 'Error');
                 return;
@@ -184,16 +187,24 @@ if (albumForm) {
         } else if (spotifySelectedCoverBase64) {
             // Portada elegida desde las sugerencias de Spotify (ver sección "SPOTIFY")
             albumToSave.coverBase64 = spotifySelectedCoverBase64;
+            delete albumToSave.coverGenerated;
             await finalizeSave(albumToSave);
         } else {
-            await finalizeSave(albumToSave);
+            // Sin portada: se genera una con el título y el artista, así ninguna página enseña una imagen rota.
+            // Al subir la de verdad (Editar) se sustituye.
+            if (!albumToSave.coverBase64 || albumToSave.coverGenerated) {
+                albumToSave.coverBase64 = generateCover(title, artist);
+                albumToSave.coverGenerated = true;
+            }
+            await finalizeSave(albumToSave, pasted.length > 0);
         }
     });
 }
 
-async function finalizeSave(album) {
+async function finalizeSave(album, thenRate = false) {
     try {
         await saveAlbumToDB(album);
+        if (thenRate) { window.location.href = `album.html?id=${album.id}&puntuar=1`; return; }   // directo a puntuar en fila
         if (albumForm) albumForm.reset();
         modalAdd.classList.add('hidden');
         spotifySelectedCoverBase64 = null;
@@ -647,7 +658,7 @@ async function selectSpotifyAlbum(album, itemEl) {
         album.coverUrl
             ? spotifyFetchImageAsBase64(album.coverUrl)
                 .then(b64 => { spotifySelectedCoverBase64 = b64; })
-                .catch(() => { spotifySelectedCoverBase64 = null; if (coverInput) coverInput.setAttribute('required', 'true'); })
+                .catch(() => { spotifySelectedCoverBase64 = null; })
             : Promise.resolve(),
         // 2. Géneros del artista
         (typeof getArtistGenres === 'function' && album.artistId)
@@ -670,10 +681,11 @@ async function selectSpotifyAlbum(album, itemEl) {
     spotifySelectedTracks = (tracks.status === 'fulfilled' && tracks.value?.length > 0)
         ? tracks.value
         : null;
+    syncTracksPaste();   // con las canciones de Spotify no hace falta pegar nada
 
     if (status) status.textContent = spotifySelectedCoverBase64
         ? `"${album.title || ''}" lista para guardar (${spotifySelectedTracks?.length || 0} canciones importadas).`
-        : `Portada no disponible, súbela manualmente.`;
+        : `Portada no disponible: súbela o pégala con Ctrl+V (o guarda sin ella).`;
 }
 
 function spotifyFetchImageAsBase64(url) {
@@ -750,3 +762,110 @@ if (spotifySearchInputEl) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
     else go();
 })();
+
+// ── PEGAR LA LISTA DE CANCIONES ───────────────────────────────────────────
+// "1. Nikes – 5:14", "02 - Ivy (3:09)", "A3 Solo", tablas de Wikipedia (con tabuladores y comillas)...
+// → título limpio; "feat./ft./with X" pasa a los colaboradores de la canción (track.artist, como Spotify).
+function parseTrackList(text) {
+    const HEADER = /^(lado|side|disco|disc|cd|tracklist|lista de canciones|canciones|bonus)\b.{0,20}$/i;
+    const tracks = [];
+    for (let line of String(text).split(/\r?\n/)) {
+        if (line.includes('\t')) {   // tabla copiada: la primera celda que no sea solo un número
+            line = line.split('\t').map(c => c.trim()).find(c => c && !/^\d{1,3}[.)]?$/.test(c)) || '';
+        }
+        line = line.trim();
+        // Número de pista: con signo detrás ("1.", "02 -", "3)") o cara de vinilo ("A4") siempre; un número
+        // suelto ("9 Seigfried") solo si es el que toca, para no comerse "99 Luftballons" ni "7 Rings"
+        const num = line.match(/^(\d{1,3})\s*[.):\-–—]\s*|^[A-Da-d]\d{1,2}\s+/) || line.match(/^(\d{1,3})\s+/);
+        if (num && (/[.):\-–—]|^[A-Da-d]/.test(num[0]) || parseInt(num[1]) === tracks.length + 1)) line = line.slice(num[0].length);
+        line = line
+            .replace(/[\s\-–—·|]*[([]?\d{1,2}:\d{2}(?::\d{2})?[)\]]?\s*$/, '')   // duración al final
+            .trim();
+        if (!line || HEADER.test(line)) continue;
+        let artist = '';
+        const feat = line.match(/\s*[([]\s*(?:feat\.?|ft\.?|featuring|with|con)\s+([^)\]]+)[)\]]/i)
+                  || line.match(/\s+(?:feat\.?|ft\.?|featuring)\s+(.+)$/i);
+        if (feat) { artist = feat[1].trim(); line = line.replace(feat[0], '').trim(); }
+        line = line.replace(/^["“”«»']+|["“”«»']+$/g, '').trim();                      // comillas de Wikipedia
+        if (line) tracks.push({ title: line, artist, isInterlude: false, rating: '' });
+    }
+    return tracks.slice(0, 200);
+}
+
+// Enseña u oculta el cuadro (solo al crear y sin canciones de Spotify) y pone el texto del botón
+function syncTracksPaste(editing = false) {
+    const wrap = document.getElementById('tracks-paste-wrap');
+    if (!wrap) return;
+    const show = !editing && !spotifySelectedTracks;
+    wrap.classList.toggle('hidden', !show);
+    renderTracksPreview(show);
+}
+function renderTracksPreview(active = true) {
+    const ta = document.getElementById('tracks-paste');
+    const box = document.getElementById('tracks-paste-preview');
+    const btn = document.getElementById('btn-save-album');
+    const list = active && ta ? parseTrackList(ta.value) : [];
+    if (btn) btn.textContent = list.length ? 'Guardar y puntuar' : 'Guardar';
+    if (!box) return;
+    if (!list.length) { box.innerHTML = ''; return; }
+    box.innerHTML = `<p class="tracks-paste-count">${list.length} ${list.length === 1 ? 'canción' : 'canciones'}</p>
+        <ol>${list.map(t => `<li>${esc(t.title)}${t.artist ? ` <span>con ${esc(t.artist)}</span>` : ''}</li>`).join('')}</ol>`;
+}
+document.getElementById('tracks-paste')?.addEventListener('input', () => renderTracksPreview());
+
+// ── PORTADA GENERADA ──────────────────────────────────────────────────────
+// Un color propio de cada disco (sale del título y el artista) con el título encima, en JPEG como las demás.
+function generateCover(title, artist) {
+    const S = 600;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const x = c.getContext('2d');
+    let h = 0;
+    for (const ch of `${title}|${artist}`) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+    const hue = h % 360;
+    const g = x.createLinearGradient(0, 0, S, S);
+    g.addColorStop(0, `hsl(${hue}, 42%, 34%)`);
+    g.addColorStop(1, `hsl(${(hue + 40) % 360}, 48%, 20%)`);
+    x.fillStyle = g;
+    x.fillRect(0, 0, S, S);
+    x.fillStyle = 'rgba(255,255,255,0.08)';            // un círculo grande, como un vinilo asomando
+    x.beginPath(); x.arc(S * 0.78, S * 0.26, S * 0.34, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#fff';
+    x.textBaseline = 'alphabetic';
+    // Título: hasta 3 líneas, del tamaño que quepa
+    const words = String(title || 'Sin título').split(/\s+/);
+    let size = 76, lines;
+    do {
+        x.font = `900 ${size}px Inter, "Helvetica Neue", Arial, sans-serif`;
+        lines = [];
+        let cur = '';
+        for (const w of words) {
+            const t = cur ? `${cur} ${w}` : w;
+            if (x.measureText(t).width > S - 96 && cur) { lines.push(cur); cur = w; } else cur = t;
+        }
+        lines.push(cur);
+        size -= 6;
+    } while ((lines.length > 3 || lines.some(l => x.measureText(l).width > S - 96)) && size > 30);
+    const lh = size * 1.12;
+    let y = S - 60 - (lines.length - 1) * lh - 44;
+    lines.slice(0, 3).forEach(l => { x.fillText(l, 48, y); y += lh; });
+    x.font = '600 30px Inter, "Helvetica Neue", Arial, sans-serif';
+    x.fillStyle = 'rgba(255,255,255,0.8)';
+    x.fillText(String(artist || '').slice(0, 40), 48, S - 52);
+    return c.toDataURL('image/jpeg', 0.9);
+}
+
+// ── PEGAR LA PORTADA CON Ctrl+V ───────────────────────────────────────────
+modalAdd?.addEventListener('paste', e => {
+    const file = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+    if (!file) return;                       // texto: se pega donde esté el cursor, como siempre
+    e.preventDefault();
+    const input = document.getElementById('cover');
+    const dt = new DataTransfer();
+    dt.items.add(new File([file], file.name || 'portada.png', { type: file.type }));
+    input.files = dt.files;
+    spotifySelectedCoverBase64 = null;
+    const note = document.getElementById('cover-pasted');
+    if (note) { note.textContent = 'Portada pegada.'; note.classList.remove('hidden'); }
+});
+document.getElementById('cover')?.addEventListener('change', () => document.getElementById('cover-pasted')?.classList.add('hidden'));

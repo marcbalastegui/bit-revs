@@ -7,6 +7,8 @@ let reviewTarget  = null;
 let creditsTarget = null;
 let creditsEditMode = false; // false = vista lectura, true = edición
 let trackSortMode = 'default'; // 'default' | 'desc' | 'asc' | 'plays'
+// Puntuar en fila: la nota de cada canción es un campo; Enter guarda y baja (ver "PUNTUAR EN FILA")
+let quickRate = false;
 
 // ── CUÁNDO LO ESCUCHAS (stats.fm: escuchas por hora y por día) ─────────────
 // Se pide una vez al abrir el álbum y se guarda aquí, porque la página se repinta al editar.
@@ -90,6 +92,124 @@ async function loadAlbumDetails() {
     renderAlbumContent();
     initReviewModal();
     initCreditsModal();
+    // Recién creado desde "Nueva review" con la lista pegada: directo a puntuar
+    if (params.get('puntuar') === '1' && !BR_VIEW_UID && currentAlbum.tracks.length) {
+        history.replaceState(null, '', `album.html?id=${encodeURIComponent(albumId)}`);
+        startQuickRate();
+    }
+}
+
+// ── PUNTUAR EN FILA ───────────────────────────────────────────────────────
+// Cada nota es un campo: Enter (o "Siguiente" en el móvil) guarda y baja, ↑/↓ se mueven, "i" marca
+// interludio, Esc termina. Cada canción se guarda al salir de su campo, así que nunca se pierde lo escrito.
+// Los guardados van en cola, uno detrás de otro: escribir rápido no los cruza.
+let qrSaveChain = Promise.resolve();
+// Lo puntuado en esta sesión (índice → cambios). Se vuelve a aplicar antes de cada guardado: al acabar un
+// guardado, saveItemToDB cambia las canciones por la versión fusionada, y una nota escrita mientras ese
+// guardado iba de camino se perdería.
+const qrEdits = new Map();
+function startQuickRate() {
+    quickRate = true;
+    trackSortMode = 'default';   // en orden del disco, que es como se escucha
+    renderAlbumContent();
+    const first = [...document.querySelectorAll('.qr-input')].find(i => i.value === '' && i.placeholder !== 'int.')
+               || document.querySelector('.qr-input');
+    first?.focus();
+    first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+async function stopQuickRate() {
+    quickRate = false;
+    await qrSaveChain;
+    qrEdits.clear();
+    renderAlbumContent();
+    document.getElementById('btn-quick-rate')?.focus();
+}
+function qrCommit(input) {
+    const i = parseInt(input.dataset.index);
+    const track = currentAlbum.tracks[i];
+    if (!track) return true;
+    const raw = input.value.replace(',', '.').trim();
+    let next;
+    if (raw === '') next = { rating: '' };
+    else {
+        const n = parseFloat(raw);
+        if (isNaN(n) || n < 0 || n > 10 || !/^\d+(\.\d+)?$/.test(raw)) {
+            input.classList.add('qr-bad');
+            input.setAttribute('aria-invalid', 'true');
+            return false;
+        }
+        next = { rating: n.toFixed(1), isInterlude: false };
+    }
+    input.classList.remove('qr-bad');
+    input.removeAttribute('aria-invalid');
+    if (next.rating !== '') input.value = formatRating(next.rating);   // "8,5" → "8.5", como en el resto de la web
+    if (track.isInterlude && raw === '') return true;   // interludio sin tocar
+    if (String(track.rating ?? '') === String(next.rating) && !track.isInterlude === !next.isInterlude) return true;
+    Object.assign(track, next);
+    qrEdits.set(parseInt(input.dataset.index), { ...next, isInterlude: false });
+    qrPaint(input, track);
+    qrQueueSave();
+    return true;
+}
+function qrSetInterlude(input) {
+    const track = currentAlbum.tracks[parseInt(input.dataset.index)];
+    if (!track) return;
+    track.isInterlude = true;
+    track.rating = '';
+    qrEdits.set(parseInt(input.dataset.index), { isInterlude: true, rating: '' });
+    input.value = '';
+    input.placeholder = 'int.';
+    qrPaint(input, track);
+    qrQueueSave();
+}
+// Pinta el campo con el color de su nota y actualiza la nota grande del álbum, sin redibujar la lista
+function qrPaint(input, track) {
+    const has = !track.isInterlude && String(track.rating) !== '';
+    input.style.backgroundColor = has ? getColorByRating(track.rating) : '';
+    input.style.color = has ? ratingInk(getColorByRating(track.rating)) : '';
+    input.classList.toggle('qr-filled', has);
+    const row = input.closest('.track-item');
+    row?.querySelector('.track-interlude-tag')?.remove();
+    if (track.isInterlude) row?.querySelector('h4')?.insertAdjacentHTML('beforeend', ' <span class="track-interlude-tag">Interludio</span>');
+    recalculateAlbumRating(false);
+    const big = document.querySelector('.rating-big');
+    if (big) {
+        big.textContent = formatRating(currentAlbum.rating);
+        big.style.backgroundColor = getColorByRating(currentAlbum.rating);
+    }
+}
+function qrQueueSave() {
+    qrSaveChain = qrSaveChain.then(() => {
+        qrEdits.forEach((v, i) => { if (currentAlbum.tracks[i]) Object.assign(currentAlbum.tracks[i], v); });
+        recalculateAlbumRating(false);
+        return saveAlbumToDB(currentAlbum);
+    }).catch(async err => {
+        console.error('Error al guardar la nota:', err);
+        await brAlert(`No se ha podido guardar la nota: ${err.message || err}`, 'Error al guardar');
+    });
+}
+function bindQuickRate() {
+    const inputs = [...document.querySelectorAll('.qr-input')];
+    inputs.forEach((input, k) => {
+        if (!input.classList.contains('qr-filled') && input.value !== '') qrPaint(input, currentAlbum.tracks[parseInt(input.dataset.index)]);
+        input.addEventListener('focus', () => { input.select(); input.closest('.track-item')?.classList.add('qr-current'); });
+        input.addEventListener('blur', () => { input.closest('.track-item')?.classList.remove('qr-current'); qrCommit(input); });
+        input.addEventListener('input', () => input.classList.remove('qr-bad'));
+        input.addEventListener('keydown', e => {
+            const go = d => { const t = inputs[k + d]; if (t) { t.focus(); t.scrollIntoView({ block: 'nearest' }); } };
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (!qrCommit(input)) return;
+                if (inputs[k + 1]) go(1); else stopQuickRate();   // última: se acabó
+            } else if (e.key === 'ArrowDown') { e.preventDefault(); go(1); }
+            else if (e.key === 'ArrowUp')     { e.preventDefault(); go(-1); }
+            else if (e.key === 'i' || e.key === 'I') { e.preventDefault(); qrSetInterlude(input); go(1); }
+            else if (e.key === 'Escape') {
+                e.preventDefault(); e.stopPropagation();
+                if (qrCommit(input)) stopQuickRate();
+            }
+        });
+    });
 }
 
 // ── MEDIA ─────────────────────────────────────────────────────────────────
@@ -483,7 +603,11 @@ function renderAlbumContent() {
                 </div>
                 ${trackPlaysHtml(track)}
                 <span class="track-fav-slot">${favBtnHtml}</span>
-                ${track.isInterlude
+                ${quickRate
+                    ? `<input type="text" class="qr-input" data-index="${realIndex}" inputmode="decimal" enterkeyhint="next" autocomplete="off"
+                              aria-label="Nota de ${esc(track.title)}" placeholder="${track.isInterlude ? 'int.' : '—'}"
+                              value="${track.isInterlude ? '' : (parseFloat(track.rating) >= 0 && String(track.rating) !== '' ? formatRating(track.rating) : '')}">`
+                    : track.isInterlude
                     ? '<span class="track-rating-spacer" aria-hidden="true"></span>'   // sin nota: el hueco mantiene la columna alineada
                     : `<span class="${badgeClass}" style="background-color: ${trackColor}; font-size: 1rem">${displayRating}</span>`}
                 <button type="button" class="track-more-btn" onclick="openTrackMenu(${realIndex}, this)" aria-haspopup="menu" aria-label="Opciones de ${esc(track.title)}"><span class="icon icon-dots" aria-hidden="true"></span></button>
@@ -498,7 +622,7 @@ function renderAlbumContent() {
         <div class="album-header-banner">
             <img src="${currentAlbum.coverBase64}" alt="${esc(currentAlbum.title)}" class="detail-cover" onclick="openCoverZoom()" style="cursor:zoom-in;" title="Ver portada">
             <div class="detail-info">
-                <span class="detail-type">${typeText} • ${currentAlbum.year}</span>
+                <span class="detail-type">${typeText}${parseInt(currentAlbum.year) > 0 ? ` • ${currentAlbum.year}` : ''}</span>
                 <h1 class="detail-title">${esc(currentAlbum.title)}</h1>
                 <h2 class="detail-artist">
                     ${`<a href="artist.html?name=${encodeURIComponent(currentAlbum.artist)}"
@@ -533,10 +657,12 @@ function renderAlbumContent() {
                         <option value="asc"${trackSortMode === 'asc' ? ' selected' : ''}>Nota: baja a alta</option>
                         ${hasTrackPlays || trackSortMode === 'plays' ? `<option value="plays"${trackSortMode === 'plays' ? ' selected' : ''}>Más escuchadas</option>` : ''}
                     </select>
-                    <button class="btn br-edit" style="background-color:var(--text-main); color:var(--bg-primary);" id="btn-add-track">+ Añadir Canción</button>
+                    ${currentAlbum.tracks.length ? `<button type="button" class="btn br-edit qr-toggle${quickRate ? ' active' : ''}" id="btn-quick-rate">${quickRate ? 'Terminar' : 'Puntuar en fila'}</button>` : ''}
+                    <button class="btn br-edit" style="background-color:var(--text-main); color:var(--bg-primary);" id="btn-add-track">+ Añadir canción</button>
                 </div>
             </div>
-            <div id="tracks-list">${tracksHtml}</div>
+            ${quickRate ? `<p class="qr-hint qr-hint-keys"><span>Escribe la nota y pulsa <kbd>Enter</kbd>: se guarda y baja a la siguiente.</span> <span><kbd>↑</kbd><kbd>↓</kbd> moverse</span> <span><kbd>i</kbd> interludio</span> <span><kbd>Esc</kbd> terminar</span></p><p class="qr-hint qr-hint-touch">Escribe la nota y pulsa «Siguiente» en el teclado: se guarda y pasa a la próxima. Deja en blanco las que no quieras puntuar.</p>` : ''}
+            <div id="tracks-list"${quickRate ? ' class="qr-active"' : ''}>${tracksHtml}</div>
         </div>
         <div id="album-when-slot">${albumWhen.html}</div>
         ${buildRatingHistoryHtml()}
@@ -546,6 +672,8 @@ function renderAlbumContent() {
     if (!isSorted && !BR_VIEW_UID) {
         document.querySelectorAll('.track-item').forEach((el, index) => addDragListeners(el, index));
     }
+    document.getElementById('btn-quick-rate')?.addEventListener('click', () => quickRate ? stopQuickRate() : startQuickRate());
+    if (quickRate) bindQuickRate();
     document.getElementById('btn-add-track').addEventListener('click', () => {
         editingTrackIndex = null;
         const modalTitle = document.querySelector('#modal-track h2');

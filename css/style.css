@@ -1854,3 +1854,59 @@ body.br-readonly .secondary-link-btn.br-no-link { display: none !important; }
 /* Enlace estirado de las tarjetas (bitrevs-ui.js, brA11y): <a href> invisible que cubre la tarjeta */
 .br-card-link { position: absolute; inset: 0; border-radius: inherit; }
 .br-card-link:focus-visible { outline: 2px solid var(--accent-red); outline-offset: -3px; }
+
+/* ── PUNTUAR EN FILA (album.js) ─────────────────────────────────────────── */
+.qr-toggle {
+    padding: 8px 16px; border-radius: 10px; cursor: pointer; white-space: nowrap;
+    font: 700 0.85rem 'Inter', sans-serif;
+    background: transparent; color: var(--text-main); border: 1.5px solid var(--border-color);
+}
+.qr-toggle.active { background: var(--accent-red); color: #fff; border-color: var(--accent-red); }
+.qr-hint {
+    display: flex; flex-wrap: wrap; gap: 6px 16px; margin: -4px 0 12px;
+    font-size: 0.8rem; color: var(--text-muted);
+}
+.qr-hint kbd, .track-menu kbd {
+    display: inline-block; min-width: 1.4em; padding: 0 5px; margin: 0 1px; text-align: center;
+    border: 1px solid var(--border-color); border-bottom-width: 2px; border-radius: 5px;
+    font: 700 0.72rem 'Inter', sans-serif; color: var(--text-main); background: var(--bg-card);
+}
+.qr-input {
+    width: 58px; height: 34px; flex-shrink: 0; box-sizing: border-box; text-align: center;
+    border: 1.5px solid var(--border-color); border-radius: 8px; background: var(--bg-card);
+    font: 900 1rem 'Inter', sans-serif; color: var(--text-main);
+}
+.qr-input::placeholder { color: var(--text-muted); font-weight: 600; }
+.qr-input:focus { outline: none; border: 2px solid var(--accent-red); }
+.qr-input.qr-filled { border-color: transparent; }
+.qr-input.qr-bad { border: 2px solid #ff3b30; background: rgba(255, 59, 48, 0.08); }
+@media (prefers-reduced-motion: no-preference) { .qr-input.qr-bad { animation: qrShake 0.25s; } }
+@keyframes qrShake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.track-item.qr-current { background: rgba(228, 39, 53, 0.05); border-radius: 12px; }
+#tracks-list.qr-active .track-actions,
+#tracks-list.qr-active .track-more-btn,
+#tracks-list.qr-active .drag-handle,
+#tracks-list.qr-active .track-underrated { display: none !important; }   /* solo la nota, sin distracciones */
+
+/* ── NUEVA REVIEW: pegar canciones y portada opcional (music.js) ─────────── */
+.label-opt { font-weight: 500; color: var(--text-muted); }
+#tracks-paste {
+    width: 100%; box-sizing: border-box; resize: vertical; min-height: 120px;
+    padding: 10px 12px; border: 1.5px solid var(--border-color); border-radius: 12px;
+    background: var(--bg-card); color: var(--text-main);
+    font: 0.85rem/1.55 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+}
+#tracks-paste:focus { outline: none; border-color: var(--text-main); }
+.tracks-paste-preview:empty { display: none; }
+.tracks-paste-preview {
+    margin: 8px 0 4px; padding: 10px 12px; border-radius: 10px;
+    background: rgba(29, 158, 117, 0.1); color: var(--text-main); font-size: 0.82rem;
+    max-height: 180px; overflow-y: auto;
+}
+.tracks-paste-count { margin: 0 0 4px; font-weight: 800; color: #0f6e56; }
+:root[data-theme="dark"] .tracks-paste-count { color: #5dcaa5; }
+.tracks-paste-preview ol { margin: 0; padding-left: 1.6em; }
+.tracks-paste-preview li span { color: var(--text-muted); }
+.cover-pasted { margin: 4px 0 0; font-size: 0.8rem; font-weight: 700; color: #0f6e56; }
+.qr-hint-touch { display: none; }
+@media (hover: none) { .qr-hint-keys { display: none; } .qr-hint-touch { display: block; } }
