@@ -43,7 +43,7 @@ window.editMedia = async function(event, id) {
     document.getElementById('genre').value    = item.genre    || '';
     document.getElementById('rating').value   = item.rating   || '';
     document.getElementById('cover').removeAttribute('required');
-    document.querySelector('#modal-add h2').textContent = 'Editar Serie';
+    document.querySelector('#modal-add h2').textContent = 'Editar serie';
     modalAdd.classList.remove('hidden');
 }
 
@@ -52,7 +52,7 @@ document.getElementById('btn-add-media')?.addEventListener('click', () => {
     editingId = null;
     mediaForm.reset();
     document.getElementById('cover').setAttribute('required', 'true');
-    document.querySelector('#modal-add h2').textContent = 'Nueva Serie';
+    document.querySelector('#modal-add h2').textContent = 'Nueva serie';
     modalAdd.classList.remove('hidden');
 });
 

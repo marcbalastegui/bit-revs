@@ -715,8 +715,9 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
                  stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
             </svg>
-            <input type="text" id="gs-input" class="gs-input" placeholder="Buscar…" autocomplete="off" spellcheck="false">
-            <div id="gs-results" class="gs-results"></div>`;
+            <input type="search" id="gs-input" class="gs-input" placeholder="Buscar…" autocomplete="off" spellcheck="false"
+                   role="combobox" aria-label="Buscar en tu BitRevs" aria-expanded="false" aria-controls="gs-results" aria-autocomplete="list">
+            <div id="gs-results" class="gs-results" role="listbox" aria-label="Resultados"></div>`;
 
         // Insert as first child of header-right
         headerRight.insertBefore(wrap, headerRight.firstChild);
@@ -757,9 +758,11 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
     }
 
     // ── SCORING ──────────────────────────────────────────────────────────
+    // Sin acentos ni mayúsculas: "dano" encuentra "Daño" y "beyonce" a "Beyoncé"
+    const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     function score(text, q) {
         if (!text) return 0;
-        const t = text.toLowerCase(), qL = q.toLowerCase();
+        const t = norm(text), qL = norm(q.trim());
         if (t === qL)              return 100;
         if (t.startsWith(qL))     return 80;
         if (t.includes(' '+qL))   return 60;
@@ -911,7 +914,7 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
                 const media = item.cover
                     ? `<img class="gs-thumb" src="${item.cover}" alt="">`
                     : `<div class="gs-avatar" style="background:${c}">${(item.title||'?').charAt(0).toUpperCase()}</div>`;
-                html += `<div class="gs-item" data-idx="${idx}">
+                html += `<div class="gs-item" id="gs-opt-${idx}" role="option" aria-selected="false" data-idx="${idx}">
                     ${media}
                     <div class="gs-item-info">
                         <div class="gs-item-title">${esc(item.title)}</div>
@@ -923,6 +926,7 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
 
         box.innerHTML = html;
         box.classList.add('open');
+        document.getElementById('gs-input')?.setAttribute('aria-expanded', 'true');
         _focused = -1;
 
         box.querySelectorAll('.gs-item').forEach(el => {
@@ -937,6 +941,8 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
     function hide() {
         const box = document.getElementById('gs-results');
         if (box) box.classList.remove('open');
+        document.getElementById('gs-input')?.setAttribute('aria-expanded', 'false');
+        document.getElementById('gs-input')?.removeAttribute('aria-activedescendant');
         _focused = -1;
     }
 
@@ -944,7 +950,9 @@ window.brRenderScrollRow = function(container, items, renderItem, opts = {}) {
         const items = document.querySelectorAll('.gs-item');
         if (!items.length) return;
         _focused = Math.max(-1, Math.min(_focused + dir, items.length - 1));
-        items.forEach((el,i) => el.classList.toggle('gs-focused', i===_focused));
+        items.forEach((el,i) => { el.classList.toggle('gs-focused', i===_focused); el.setAttribute('aria-selected', i===_focused); });
+        const input = document.getElementById('gs-input');
+        if (_focused>=0) input?.setAttribute('aria-activedescendant', items[_focused].id); else input?.removeAttribute('aria-activedescendant');
         if (_focused>=0) items[_focused].scrollIntoView({block:'nearest'});
     }
 

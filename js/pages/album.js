@@ -279,7 +279,7 @@ window.editTrack = function(index) {
     if (isInt) ratingInput.removeAttribute('required');
     else       ratingInput.setAttribute('required', 'true');
     const modalTitle = document.querySelector('#modal-track h2');
-    if (modalTitle) modalTitle.textContent = "Editar Canción";
+    if (modalTitle) modalTitle.textContent = "Editar canción";
     document.getElementById('modal-track').classList.remove('hidden');
 }
 
@@ -549,7 +549,7 @@ function renderAlbumContent() {
     document.getElementById('btn-add-track').addEventListener('click', () => {
         editingTrackIndex = null;
         const modalTitle = document.querySelector('#modal-track h2');
-        if (modalTitle) modalTitle.textContent = "Añadir Canción";
+        if (modalTitle) modalTitle.textContent = "Añadir canción";
         document.getElementById('track-form').reset();
         document.getElementById('rating-container').style.display = 'block';
         document.getElementById('modal-track').classList.remove('hidden');
@@ -618,7 +618,7 @@ function renderCreditsModal(target, editMode) {
                 <input type="text" id="credits-written" placeholder="Ej: Drake, 40" value="${esc(credits.written || '')}">
                 <div class="modal-actions">
                     <button type="button" id="btn-cancel-credits">${hasCredits ? 'Cancelar' : 'Cancelar'}</button>
-                    <button type="submit" class="save-btn">Guardar Créditos</button>
+                    <button type="submit" class="save-btn">Guardar créditos</button>
                 </div>
             </form>
         `;

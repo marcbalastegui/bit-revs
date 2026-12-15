@@ -22,12 +22,16 @@
     font-family: 'Inter', sans-serif; font-size: 0.86rem; color: var(--text-main);
     outline: none; transition: all 0.18s;
 }
+.gs-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .gs-input:focus {
     border-color: var(--text-main); background: var(--bg-card);
     box-shadow: 0 2px 12px rgba(0,0,0,0.07);
 }
 .gs-results {
-    position: absolute; top: calc(100% + 8px); left: 0; right: 0;
+    /* Ancho propio, pegado por la derecha: antes copiaba el ancho del cuadro, que con la cabecera llena
+       se quedaba en 50 px y solo dejaba ver las portadas */
+    position: absolute; top: calc(100% + 8px); right: 0; left: auto;
+    width: 400px; max-width: calc(100vw - 24px);
     background: var(--bg-card); border: 1px solid var(--border-color);
     border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.13);
     z-index: 2000; max-height: 500px; overflow-y: auto;
@@ -69,6 +73,16 @@
     font-weight: 900; color: white; flex-shrink: 0;
 }
 .gs-empty { padding: 20px 16px; text-align: center; color: var(--text-muted); font-size: 0.86rem; }
+/* Escritorio: en reposo el cuadro ocupa lo que le deje la cabecera; al escribir crece hacia la izquierda
+   por encima de los iconos (sin moverlos) */
+@media (min-width: 861px) {
+    .gs-wrap { min-width: 44px; }
+    .gs-wrap:focus-within .gs-input {
+        position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+        width: 260px; z-index: 2001;
+    }
+    .gs-wrap:focus-within .gs-icon { left: auto; right: calc(260px - 25px); z-index: 2002; }
+}
 
 :root {
     --bg-primary: #ffffff;
@@ -1245,6 +1259,7 @@ div.album-tag {
     .header-avatar { width: 36px; height: 36px; }
     .spotify-connect-btn, .letterboxd-import-btn, .statsfm-btn { width: 34px; height: 34px; }
     .gs-wrap { order: 5; flex: 1 1 100%; max-width: none; }
+    .gs-results { left: 0; right: 0; width: auto; max-width: none; }
 
     nav {
         order: 6; flex: 1 1 100%; gap: 18px;

@@ -425,7 +425,7 @@ btnSaveEdit.addEventListener('click', async () => {
         await brAlert('No se pudo guardar el perfil. Comprueba tu conexión e inténtalo de nuevo.', 'Error al guardar');
     } finally {
         btnSaveEdit.disabled    = false;
-        btnSaveEdit.textContent = 'Guardar Cambios';
+        btnSaveEdit.textContent = 'Guardar cambios';
     }
 });
 

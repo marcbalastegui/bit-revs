@@ -229,7 +229,7 @@ function openSceneModal(index = null) {
     if (index !== null) {
         // Editar escena existente
         const scene = currentItem.scenes[index];
-        document.getElementById('scene-modal-title').textContent = 'Editar Escena';
+        document.getElementById('scene-modal-title').textContent = 'Editar escena';
         if (scene.type === 'quote') {
             setSceneType('quote');
             document.getElementById('scene-quote-text').value = scene.text || '';
@@ -246,7 +246,7 @@ function openSceneModal(index = null) {
             updateFramePreview();
         }
     } else {
-        document.getElementById('scene-modal-title').textContent = 'Nueva Escena';
+        document.getElementById('scene-modal-title').textContent = 'Nueva escena';
     }
 
     document.getElementById('modal-scene').classList.remove('hidden');
