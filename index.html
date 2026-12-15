@@ -1,15 +1,118 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="assets/favicon.png">
-    <title>BitRevs</title>
+    <title>BitRevs · Puntúa cada canción, no solo el disco</title>
+    <meta name="description" content="Tu diario de música, películas y series. Le pones nota a cada canción y BitRevs saca la del álbum. Importa lo tuyo de Spotify, stats.fm y Letterboxd.">
+
+    <!-- Vista previa al compartir bitrevs.com (WhatsApp, Discord, X…) -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="BitRevs">
+    <meta property="og:url" content="https://bitrevs.com/">
+    <meta property="og:title" content="BitRevs · Puntúa cada canción, no solo el disco">
+    <meta property="og:description" content="Tu diario de música, películas y series. Le pones nota a cada canción y BitRevs saca la del álbum.">
+    <meta property="og:image" content="https://bitrevs.com/assets/og-bitrevs.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:locale" content="es_ES">
+    <meta name="twitter:card" content="summary_large_image">
+
     <script src="js/core/settings.js?v=dev"></script>
     <script>
-        // Ir a la página de inicio elegida en Ajustes (por defecto, Inicio)
-        window.location.replace(window.brSettings ? window.brSettings.startPage() : 'home.html');
+        // Con sesión en este navegador: directo a tu página de inicio (Ajustes), como siempre.
+        // Sin sesión: se queda aquí y enseña la portada. Si la marca está pero la sesión caducó,
+        // la página de destino (auth-guard.js) te manda a acceder igual que antes.
+        (function () {
+            let signedIn = null;
+            try { signedIn = localStorage.getItem('br_signed_in'); } catch (e) { /* sin localStorage */ }
+            if (signedIn) window.location.replace(window.brSettings ? window.brSettings.startPage() : 'home.html');
+        })();
     </script>
-    <noscript><meta http-equiv="refresh" content="0; url=home.html"></noscript>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700;1,900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/pages/landing.css?v=dev">
 </head>
-<body></body>
+<body class="landing">
+    <header class="ld-nav">
+        <a class="ld-logo" href="./">BitRevs</a>
+        <nav class="ld-nav-links" aria-label="Cuenta">
+            <a href="auth.html" class="ld-link">Entrar</a>
+            <a href="auth.html?registro=1" class="ld-btn ld-btn-small">Crear cuenta</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="ld-hero" aria-labelledby="ld-title">
+            <div class="ld-hero-text">
+                <h1 id="ld-title">Puntúa cada canción, <em>no solo el disco.</em></h1>
+                <p class="ld-lead">Tu diario de música, películas y series. Le pones nota a cada canción y BitRevs saca la del álbum.</p>
+                <div class="ld-ctas">
+                    <a href="auth.html?registro=1" class="ld-btn">Crear cuenta</a>
+                    <a href="#" class="ld-btn ld-btn-ghost" id="ld-example" hidden>Ver un ejemplo</a>
+                </div>
+                <p class="ld-note">Trae lo que ya tienes de Spotify, stats.fm y Letterboxd.</p>
+            </div>
+
+            <!-- Un álbum inventado, pintado con la paleta Clásica: así se ve una review en BitRevs -->
+            <figure class="ld-album" aria-label="Ejemplo de review de un álbum: nota por canción y media del disco">
+                <div class="ld-album-head">
+                    <div class="ld-cover" aria-hidden="true"><span>Noches<br>de agosto</span></div>
+                    <div class="ld-album-meta">
+                        <strong>Noches de agosto</strong>
+                        <span>Lumen · 2024</span>
+                    </div>
+                    <span class="ld-rate ld-rate-big" style="--c:#3366FF">8.6</span>
+                </div>
+                <ol class="ld-tracks">
+                    <li><span>Faro</span><span class="ld-rate" style="--c:#66CC33;--ink:#141414">7.8</span></li>
+                    <li><span>Lo que quedó del verano</span><span class="ld-rate" style="--c:#B129FF">9.5</span></li>
+                    <li><span>Cassette</span><span class="ld-tag">Interludio</span></li>
+                    <li><span>Volver en tren</span><span class="ld-rate" style="--c:#FF66CC;--ink:#141414">10</span></li>
+                    <li><span>Última luz</span><span class="ld-rate" style="--c:#66CC33;--ink:#141414">7.1</span></li>
+                </ol>
+                <figcaption>La nota del disco sale de la de sus canciones.</figcaption>
+            </figure>
+        </section>
+
+        <section class="ld-features" aria-label="Qué puedes hacer">
+            <article>
+                <h2>Nota por canción</h2>
+                <p>La media del disco sale sola, y de paso descubres cuál es de verdad tu favorita.</p>
+            </article>
+            <article>
+                <h2>Todo en un sitio</h2>
+                <p>Discos, películas y series en el mismo diario, con listas, colecciones y tus propios artículos.</p>
+            </article>
+            <article>
+                <h2>Tu Wrapped</h2>
+                <p>Tu año en notas, géneros y artistas. Cuando quieras, no solo en diciembre.</p>
+            </article>
+        </section>
+
+        <section class="ld-more">
+            <p>Y si tus amigos también lo usan, ves sus notas y comparáis gustos disco a disco.</p>
+            <a href="auth.html?registro=1" class="ld-btn">Empezar ahora</a>
+        </section>
+    </main>
+
+    <footer class="ld-footer">
+        <span>BitRevs lo hace Marc Balastegui.</span>
+        <a href="about.html">Sobre BitRevs</a>
+        <a href="auth.html">Entrar</a>
+    </footer>
+
+    <script>
+        // "Ver un ejemplo": una review compartida (enlace /s/… de solo lectura). Vacío = el botón no sale.
+        const BR_EXAMPLE_URL = '';
+        if (BR_EXAMPLE_URL) {
+            const a = document.getElementById('ld-example');
+            a.href = BR_EXAMPLE_URL;
+            a.hidden = false;
+        }
+    </script>
+</body>
 </html>

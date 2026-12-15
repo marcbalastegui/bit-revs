@@ -8,6 +8,11 @@ document.getElementById('tab-login').addEventListener('click', () => {
     document.getElementById('form-register').classList.remove('active');
 });
 
+// Desde la portada ("Crear cuenta") se llega con ?registro=1: abrir directamente el registro
+if (new URLSearchParams(window.location.search).has('registro')) {
+    setTimeout(() => document.getElementById('tab-register').click(), 0);
+}
+
 document.getElementById('tab-register').addEventListener('click', () => {
     document.getElementById('tab-register').classList.add('active');
     document.getElementById('tab-login').classList.remove('active');

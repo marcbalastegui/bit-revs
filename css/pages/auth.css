@@ -135,3 +135,4 @@ input:focus {
 }
 .auth-info strong { color: var(--text-main); }
 .auth-tabs[hidden] { display: none; }
+.auth-what { display: block; margin: 18px auto 0; text-align: center; }
