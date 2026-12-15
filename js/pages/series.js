@@ -197,6 +197,7 @@ function renderMediaGrid(items) {
         card.classList.add('album-card');
         card.style.cursor = 'pointer';
         card.addEventListener('click', () => brGo(`media-detail.html?type=series&id=${item.id}`));
+        card.dataset.href = brHref(`media-detail.html?type=series&id=${item.id}`);   // enlace de verdad (brA11y)
         const badgeColor = getColorByRating(item.rating);
 
         const creatorHtml = item.creator

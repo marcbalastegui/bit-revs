@@ -1850,3 +1850,7 @@ body.br-readonly .secondary-link-btn.br-no-link { display: none !important; }
 }
 .track-sort-select.active { color: var(--accent-red); border-color: var(--accent-red); }
 .track-sort-select option { color: var(--text-main); background: var(--bg-primary); }
+
+/* Enlace estirado de las tarjetas (bitrevs-ui.js, brA11y): <a href> invisible que cubre la tarjeta */
+.br-card-link { position: absolute; inset: 0; border-radius: inherit; }
+.br-card-link:focus-visible { outline: 2px solid var(--accent-red); outline-offset: -3px; }

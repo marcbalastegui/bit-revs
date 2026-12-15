@@ -232,6 +232,7 @@ function renderMediaItem(item, ref, index, fmt, grid, col) {
     });
 
     card.addEventListener('click', () => brGo(href));   // brGo: con ?u= si es el BitRevs de un amigo
+    card.dataset.href = brHref(href);
     grid.appendChild(card);
 }
 
@@ -309,6 +310,7 @@ function renderArtistItem(ref, index, fmt, grid, col) {
     });
 
     card.addEventListener('click', () => brGo(`artist.html?name=${encodeURIComponent(artist.name)}`));
+    card.dataset.href = brHref(`artist.html?name=${encodeURIComponent(artist.name)}`);
     grid.appendChild(card);
 }
 

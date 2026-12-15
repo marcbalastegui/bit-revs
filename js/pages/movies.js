@@ -501,6 +501,7 @@ function renderMediaGrid(items, sort) {
             if (isDragging) return;
             brGo(`media-detail.html?type=movies&id=${item.id}`);
         });
+        card.dataset.href = brHref(`media-detail.html?type=movies&id=${item.id}`);   // enlace de verdad (brA11y)
 
         const badgeColor = getColorByRating(item.rating);
 

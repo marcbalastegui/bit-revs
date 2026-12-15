@@ -1066,20 +1066,52 @@ window.brShareItem = async function (storeName, item) {
 //     cerrarse el foco vuelve al botón que la abrió.
 (function brA11y() {
     const NAV = /location\.href|location\.assign|brGo\(/;
-    const CANDIDATES = '[onclick], .album-card, .home-card';
+    const CANDIDATES = '[onclick], [data-href], .album-card, .home-card';
     const INTERACTIVE = 'a, button, input, select, textarea, label, summary';
 
     function navigates(el) {
         if (el.matches(INTERACTIVE) || el.hasAttribute('data-br-key')) return false;
+        if (el.dataset.href) return true;
         const attr = el.getAttribute('onclick');
         if (attr) return NAV.test(attr);
         return typeof el.onclick === 'function' && NAV.test(String(el.onclick));
     }
+    // A dónde lleva: data-href (tarjetas con onclick puesto desde JS) o lo escrito en onclick="…href='…'"
+    function hrefOf(el) {
+        if (el.dataset.href) return el.dataset.href;
+        const m = (el.getAttribute('onclick') || '').match(/(?:location\.href\s*=\s*|brGo\(\s*)(['"])(.+?)\1/);
+        return m && !m[2].includes('…') ? m[2] : null;
+    }
+    function nameOf(el) {
+        const t = el.getAttribute('title');
+        if (t) return t;   // "Kid A · Radiohead"
+        const h = el.querySelector('h1, h2, h3, h4, [class*="title"], [class*="name"]');
+        return (h?.textContent || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    }
+    const OVER = 'button, a, input, select, textarea, label, [onclick], [contenteditable="true"]';
     function enhance(el) {
         el.setAttribute('data-br-key', '');
+        const href = hrefOf(el);
+        const cs = getComputedStyle(el);
+        if (href && !/^(TR|TBODY|TABLE|TD)$/.test(el.tagName) && cs.display !== 'inline') {
+            // "Enlace estirado": un <a href> de verdad que cubre la tarjeta. Da clic central, Ctrl+clic,
+            // "Abrir en pestaña nueva", la dirección al pasar el ratón, Tab y Enter. Los botones de la
+            // tarjeta quedan por encima (posicionados y después en el árbol), así que siguen funcionando.
+            if (cs.position === 'static') el.style.position = 'relative';
+            el.querySelectorAll(OVER).forEach(x => { if (getComputedStyle(x).position === 'static') x.style.position = 'relative'; });
+            const a = document.createElement('a');
+            a.className = 'br-card-link';
+            a.href = href;
+            a.setAttribute('aria-label', nameOf(el));
+            a.draggable = false;   // si la tarjeta se arrastra para reordenar, que se arrastre ella y no el enlace
+            // El enlace navega solo; que no dispare también el onclick de la tarjeta (Ctrl+clic abriría dos veces)
+            a.addEventListener('click', e => e.stopPropagation());
+            el.insertBefore(a, el.firstChild);
+            return;
+        }
+        // Filas de tabla y casos sin dirección legible: como antes, enfocable y con Enter
         if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
         if (!el.hasAttribute('role')) el.setAttribute('role', 'link');
-        // Con title ("Kid A · Radiohead") ese es el nombre; si no, el texto de dentro
         const t = el.getAttribute('title');
         if (t && !el.hasAttribute('aria-label')) el.setAttribute('aria-label', t);
     }

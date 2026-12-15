@@ -183,6 +183,7 @@ function renderRanking(tracks, filterQuery) {
         row.addEventListener('click', () => {
             brGo(`album.html?id=${track.albumId}`);
         });
+        row.dataset.href = brHref(`album.html?id=${track.albumId}`);
 
         row.innerHTML = `
             ${rankHtml}
@@ -278,6 +279,7 @@ function renderArtistsRanking(artists) {
         row.addEventListener('click', () => {
             brGo(`artist.html?name=${encodeURIComponent(artist.name)}`);
         });
+        row.dataset.href = brHref(`artist.html?name=${encodeURIComponent(artist.name)}`);
         row.innerHTML = `
             <span class="top-rank">${rank}</span>
             <span class="top-arrow"></span>
@@ -328,6 +330,7 @@ function renderMediaRanking(items, filterQuery, storeType) {
         const row = document.createElement('div');
         row.className = 'top-row';
         row.addEventListener('click', () => { brGo(detailUrl); });
+        row.dataset.href = brHref(detailUrl);
         row.innerHTML = `
             <span class="top-rank">${rank}</span>
             <span class="top-arrow"></span>

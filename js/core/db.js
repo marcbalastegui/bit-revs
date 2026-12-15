@@ -68,6 +68,12 @@ function brGo(href) {
     if (!BR_VIEW_UID) { window.location.href = href; return; }
     if (VIEW_PAGES.includes(pageOf(href))) window.location.href = viewHref(href);
 }
+// La dirección a la que iría brGo(href), o '' si viendo a un amigo esa página no existe.
+// Va en data-href de las tarjetas para que brA11y (bitrevs-ui.js) les ponga un enlace de verdad.
+function brHref(href) {
+    if (!BR_VIEW_UID) return href;
+    return VIEW_PAGES.includes(pageOf(href)) ? viewHref(href) : '';
+}
 
 // Arregla los enlaces de una zona de la página para el modo "ver a otra persona":
 // <a href> y onclick="window.location.href='…'" a páginas que lo admiten llevan ?u=; el resto se desactiva.
