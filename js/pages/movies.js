@@ -413,6 +413,7 @@ document.getElementById('btn-clear-filters')?.addEventListener('click', () => {
 // ── FILTRAR Y RENDERIZAR ──────────────────────────────────────────────────
 async function processAndRenderMedia() {
     let items = await getAllItemsFromDB(storeType);
+    mediaTotal = items.length;
 
     // Texto libre
     const query = filterInput?.value.toLowerCase().trim();
@@ -482,13 +483,20 @@ function movieCardExtras(item) {
     return rows.length ? `<div class="card-extras">${rows.join('')}</div>` : '';
 }
 
+let mediaTotal = null;   // películas en total (para distinguir "vacío" de "sin resultados")
 function renderMediaGrid(items, sort) {
     _currentItems = items;
     applyCardPrefs(mediaGrid, 'movies');
     const showDrag = sort === 'rating-desc' || sort === 'rating-asc';
 
-    mediaGrid.innerHTML = items.length
-        ? ''
+    mediaGrid.innerHTML = items.length ? ''
+        : mediaTotal === 0
+        ? brEmptyStateHtml({
+            title: 'Tu primera película',
+            text: 'Ponle nota y, si quieres, escribe qué te pareció. Si usas Letterboxd, tráetelas todas de golpe.',
+            actions: [{ label: 'Añadir una película', open: 'btn-add-media' }, { label: 'Importar de Letterboxd', href: 'settings.html#sec-data' }],
+            friendText: 'Aún no ha puntuado ninguna película.',
+        })
         : '<p style="color:var(--text-muted)">No hay películas que coincidan con los filtros.</p>';
 
     items.forEach(item => {

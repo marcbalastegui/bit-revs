@@ -9,6 +9,7 @@ let editingAlbumId = null;
 // Estado de las sugerencias de Spotify en el modal (ver sección "SPOTIFY" al final del archivo)
 let spotifySelectedCoverBase64 = null;
 let spotifySelectedTracks = null;
+let musicTotal = null;   // álbumes que tienes en total (para distinguir "vacío" de "sin resultados")
 let spotifyActiveTab = 'liked';
 let spotifyTypeFilter = 'album';
 let spotifySearchDebounceTimer = null;
@@ -230,6 +231,7 @@ async function processAndRenderAlbums() {
         if (!grid) return;
 
         let currentAlbums = await getAllAlbumsFromDB();
+        musicTotal = currentAlbums.length;
         if (!currentAlbums || !Array.isArray(currentAlbums)) currentAlbums = [];
 
         let filteredAlbums = [...currentAlbums];
@@ -307,7 +309,14 @@ function renderAlbums(albumsToRender, gridElement) {
     gridElement.innerHTML = '';
     applyCardPrefs(gridElement, 'albums');
     if (albumsToRender.length === 0) {
-        gridElement.innerHTML = '<p style="color: var(--text-muted); grid-column: 1 / -1; margin-top: 20px;">No se encontraron álbumes.</p>';
+        gridElement.innerHTML = musicTotal === 0
+            ? brEmptyStateHtml({
+                title: 'Tu primer disco',
+                text: 'Pega la lista de canciones y ponles nota una detrás de otra. La del disco sale sola.',
+                actions: [{ label: 'Añadir un disco', open: 'btn-add-album' }, { label: 'Importar de Spotify o stats.fm', href: 'settings.html#sec-data' }],
+                friendText: 'Aún no ha puntuado ningún disco.',
+            })
+            : '<p style="color: var(--text-muted); grid-column: 1 / -1; margin-top: 20px;">Ningún álbum coincide con la búsqueda o los filtros.</p>';
         return;
     }
 
@@ -869,3 +878,9 @@ modalAdd?.addEventListener('paste', e => {
     if (note) { note.textContent = 'Portada pegada.'; note.classList.remove('hidden'); }
 });
 document.getElementById('cover')?.addEventListener('change', () => document.getElementById('cover-pasted')?.classList.add('hidden'));
+
+// Desde la tarjeta de primeros pasos de Inicio (music.html?nuevo=1): abrir directamente "Nueva review"
+if (new URLSearchParams(window.location.search).has('nuevo') && !BR_VIEW_UID) {
+    history.replaceState(null, '', 'music.html');
+    setTimeout(() => btnAddAlbum?.click(), 0);
+}

@@ -442,7 +442,86 @@ async function loadHome() {
 
     refreshHomeDividers();
     showBackupReminder(allReviews.length);
-    showHomeTip();
+    await renderOnboarding(allReviews.length);
+    if (allReviews.length >= 5) showHomeTip();   // los consejos tienen sentido cuando ya hay algo puntuado
+}
+
+// ── PRIMEROS PASOS (cuentas nuevas) ───────────────────────────────────────
+// Tres pasos que se marcan solos mirando tus datos (nada que tachar a mano). La tarjeta desaparece al
+// completarlos o con "Ocultar", que se guarda en Ajustes (en la nube, no solo en este navegador).
+async function renderOnboarding(reviewCount) {
+    if (setting('home.onboardingHidden', false)) return;
+    let pub = null, hasFriend = false;
+    try { pub = await getMyPublicProfile(); } catch { /* sin perfil público todavía */ }
+    try {
+        await waitForAuth();
+        const snap = await fsCol('friendships').where('users', 'array-contains', brAuth.currentUser.uid).limit(1).get();
+        hasFriend = !snap.empty;
+    } catch { /* sin conexión: se queda sin marcar */ }
+
+    const profileUrl = pub?.username ? `${location.origin}/profile.html?u=${encodeURIComponent(pub.username)}` : '';
+    const steps = [
+        {
+            done: !!pub?.username,
+            title: 'Ponte nombre y @usuario',
+            text: 'Así te encuentran tus amigos y tu perfil tiene dirección propia.',
+            actions: [{ label: 'Elegir @usuario', href: 'settings.html#sec-public' }],
+        },
+        {
+            done: reviewCount > 0,
+            title: 'Puntúa tu primer disco',
+            text: 'Pega la lista de canciones y ponles nota una detrás de otra. Menos de un minuto.',
+            actions: [{ label: 'Añadir un disco', href: 'music.html?nuevo=1' },
+                      { label: 'Importar de Spotify o Letterboxd', href: 'settings.html#sec-data' }],
+        },
+        {
+            done: hasFriend,
+            title: 'Busca a tus amigos',
+            text: 'Por su @usuario. Verás sus notas y podréis compararos disco a disco.',
+            actions: [{ label: 'Buscar amigos', href: 'friends.html' },
+                      ...(profileUrl ? [{ label: 'Copiar mi enlace', copy: profileUrl }] : [])],
+        },
+    ];
+    const done = steps.filter(st => st.done).length;
+    if (done === steps.length) return;
+    const firstOpen = steps.findIndex(st => !st.done);
+
+    const hero = document.querySelector('.home-hero');
+    if (!hero) return;
+    document.getElementById('home-onboarding')?.remove();
+    hero.insertAdjacentHTML('afterend', `
+        <section class="home-onboarding" id="home-onboarding" aria-labelledby="ob-title">
+            <div class="ob-head">
+                <h2 id="ob-title">Empieza tu BitRevs</h2>
+                <span class="ob-count">${done} de ${steps.length}</span>
+            </div>
+            <div class="ob-bar" role="progressbar" aria-label="Primeros pasos" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${done}">
+                <i style="width:${Math.round(done / steps.length * 100)}%"></i>
+            </div>
+            <ol class="ob-steps">
+                ${steps.map((st, i) => `
+                <li class="ob-step${st.done ? ' done' : ''}">
+                    <span class="ob-check" aria-hidden="true">${st.done ? '✓' : i + 1}</span>
+                    <div class="ob-body">
+                        <p class="ob-title">${st.title}${st.done ? '<span class="sr-only"> (hecho)</span>' : ''}</p>
+                        ${st.done ? '' : `<p class="ob-text">${st.text}</p>
+                        <div class="ob-actions">${st.actions.map((a, k) => a.copy
+                            ? `<button type="button" class="ob-btn" data-copy="${esc(a.copy)}">${a.label}</button>`
+                            : `<a class="ob-btn${i === firstOpen && k === 0 ? ' primary' : ''}" href="${a.href}">${a.label}</a>`).join('')}</div>`}
+                    </div>
+                </li>`).join('')}
+            </ol>
+            <button type="button" class="ob-hide" id="ob-hide">Ocultar</button>
+        </section>`);
+    const box = document.getElementById('home-onboarding');
+    box.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Enlace copiado'; }
+        catch { b.textContent = b.dataset.copy; }
+    }));
+    document.getElementById('ob-hide').addEventListener('click', async () => {
+        box.remove();
+        try { await brSettings.set('home.onboardingHidden', true); } catch { /* se volverá a ver */ }
+    });
 }
 
 // ── HELPERS DE RENDER ─────────────────────────────────────────────────────

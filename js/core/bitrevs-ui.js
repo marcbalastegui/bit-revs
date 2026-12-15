@@ -1209,3 +1209,21 @@ window.brShareItem = async function (storeName, item) {
     };
     if (document.body) watch(); else document.addEventListener('DOMContentLoaded', watch);
 })();
+
+// ── ESTADO VACÍO CON ACCIONES ─────────────────────────────────────────────
+// Música, Películas y Series sin nada todavía: una invitación con botones, no "no se encontraron".
+// actions: [{ label, href } | { label, open: 'id-del-botón-que-abre-la-ventana' }], la primera es la principal.
+// Viendo a un amigo, solo el texto (no puedes añadir nada a su BitRevs).
+function brEmptyStateHtml({ title, text, actions = [], friendText }) {
+    if (typeof BR_VIEW_UID !== 'undefined' && BR_VIEW_UID) {
+        return `<div class="br-empty"><p class="br-empty-title">${esc(friendText || 'Aún no hay nada por aquí')}</p></div>`;
+    }
+    const btns = actions.map((a, i) => a.open
+        ? `<button type="button" class="br-empty-btn${i === 0 ? ' primary' : ''}" onclick="document.getElementById('${a.open}')?.click()">${esc(a.label)}</button>`
+        : `<a class="br-empty-btn${i === 0 ? ' primary' : ''}" href="${a.href}">${esc(a.label)}</a>`).join('');
+    return `<div class="br-empty">
+        <p class="br-empty-title">${esc(title)}</p>
+        <p class="br-empty-text">${esc(text)}</p>
+        ${btns ? `<div class="br-empty-actions">${btns}</div>` : ''}
+    </div>`;
+}

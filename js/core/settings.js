@@ -154,6 +154,7 @@
         home: {
             sections: HOME_SECTIONS.map(([id]) => ({ id, visible: true })),
             tips:     true,                       // tarjeta "¿Sabías que...?"
+            onboardingHidden: false,              // tarjeta "Empieza tu BitRevs" ocultada a mano (home.js)
         },
         backup: {
             lastBackupAt: null,                   // ISO de la última exportación

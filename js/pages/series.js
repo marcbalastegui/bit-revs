@@ -149,6 +149,7 @@ document.getElementById('details-form')?.addEventListener('submit', async (e) =>
 // ── FILTRAR Y RENDERIZAR ──────────────────────────────────────────────────
 async function processAndRenderMedia() {
     let items = await getAllItemsFromDB(storeType);
+    mediaTotal = items.length;
 
     if (filterInput && filterInput.value) {
         const query = filterInput.value.toLowerCase().trim();
@@ -188,9 +189,18 @@ function seriesCardExtras(item) {
     return rows.length ? `<div class="card-extras">${rows.join('')}</div>` : '';
 }
 
+let mediaTotal = null;   // series en total (para distinguir "vacío" de "sin resultados")
 function renderMediaGrid(items) {
     applyCardPrefs(mediaGrid, 'series');
-    mediaGrid.innerHTML = items.length ? '' : '<p style="color:var(--text-muted)">No hay series todavía.</p>';
+    mediaGrid.innerHTML = items.length ? ''
+        : mediaTotal === 0
+        ? brEmptyStateHtml({
+            title: 'Tu primera serie',
+            text: 'Ponle nota y apunta cuál es tu temporada favorita.',
+            actions: [{ label: 'Añadir una serie', open: 'btn-add-media' }],
+            friendText: 'Aún no ha puntuado ninguna serie.',
+        })
+        : '<p style="color:var(--text-muted)">No hay series que coincidan con los filtros.</p>';
 
     items.forEach(item => {
         const card = document.createElement('div');

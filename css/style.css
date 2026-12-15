@@ -1910,3 +1910,16 @@ body.br-readonly .secondary-link-btn.br-no-link { display: none !important; }
 .cover-pasted { margin: 4px 0 0; font-size: 0.8rem; font-weight: 700; color: #0f6e56; }
 .qr-hint-touch { display: none; }
 @media (hover: none) { .qr-hint-keys { display: none; } .qr-hint-touch { display: block; } }
+
+/* Estado vacío con acciones (bitrevs-ui.js: brEmptyStateHtml) */
+.br-empty { grid-column: 1 / -1; text-align: center; padding: 56px 20px; }
+.br-empty-title { margin: 0 0 8px; font-family: 'Playfair Display', Georgia, serif; font-weight: 900; font-size: 1.7rem; color: var(--text-main); }
+.br-empty-text { margin: 0 auto 20px; max-width: 30em; color: var(--text-muted); line-height: 1.55; }
+.br-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.br-empty-btn {
+    display: inline-block; padding: 10px 20px; border-radius: 999px; cursor: pointer; text-decoration: none;
+    border: 1.5px solid var(--border-color); background: transparent; color: var(--text-main);
+    font: 700 0.9rem 'Inter', sans-serif;
+}
+.br-empty-btn.primary { background: var(--accent-red); border-color: var(--accent-red); color: #fff; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

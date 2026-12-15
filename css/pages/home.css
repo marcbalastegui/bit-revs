@@ -544,3 +544,40 @@
     .home-articles.single .home-article.main .home-article-cover { flex: none; }
     .home-article-cover { flex-basis: 110px; }
 }
+
+/* ── Primeros pasos (home.js: renderOnboarding) ── */
+.home-onboarding {
+    max-width: 720px; margin: 0 auto 56px; padding: 22px 26px 14px;
+    border: 1.5px solid var(--border-color); border-radius: 20px; background: var(--bg-card);
+}
+.ob-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.ob-head h2 { margin: 0; font-size: 1.25rem; font-weight: 800; }
+.ob-count { font-size: 0.85rem; font-weight: 700; color: var(--text-muted); }
+.ob-bar { height: 6px; border-radius: 99px; background: var(--bg-secondary); margin: 12px 0 6px; overflow: hidden; }
+.ob-bar i { display: block; height: 100%; background: var(--accent-red); border-radius: 99px; transition: width 0.4s; }
+.ob-steps { list-style: none; margin: 0; padding: 0; }
+.ob-step { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid var(--border-color); }
+.ob-step:first-child { border-top: none; }
+.ob-check {
+    width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; margin-top: 1px;
+    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.8rem;
+    border: 2px solid var(--border-color); color: var(--text-muted);
+}
+.ob-step.done .ob-check { background: #1d9e75; border-color: #1d9e75; color: #fff; }
+.ob-body { flex: 1; min-width: 0; }
+.ob-title { margin: 2px 0 0; font-weight: 800; }
+.ob-step.done .ob-title { color: var(--text-muted); font-weight: 600; text-decoration: line-through; }
+.ob-text { margin: 4px 0 10px; font-size: 0.92rem; color: var(--text-muted); line-height: 1.5; }
+.ob-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ob-btn {
+    display: inline-block; padding: 8px 16px; border-radius: 999px; cursor: pointer;
+    border: 1.5px solid var(--border-color); background: transparent; color: var(--text-main);
+    font: 700 0.85rem 'Inter', sans-serif; text-decoration: none;
+}
+.ob-btn.primary { background: var(--accent-red); border-color: var(--accent-red); color: #fff; }
+.ob-hide {
+    display: block; margin: 4px 0 0 auto; background: none; border: none; cursor: pointer;
+    font: 600 0.8rem 'Inter', sans-serif; color: var(--text-muted);
+}
+.ob-hide:hover { color: var(--text-main); text-decoration: underline; }
+@media (max-width: 768px) { .home-onboarding { margin: 0 16px 40px; padding: 18px 18px 10px; } }
