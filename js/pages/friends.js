@@ -5,6 +5,7 @@
 // friends.html?add=usuario  → busca ese usuario nada más entrar (lo usa "Enviar solicitud" de un perfil cerrado)
 
 let overview = { friends: [], incoming: [], sent: [] };
+let blocked = [];   // perfiles que has bloqueado
 let searchTicket = 0;
 
 const avatarHtml = (p, cls = 'friend-avatar') => safeImg(p.avatarUrl)
@@ -31,7 +32,8 @@ function actionsHtml(p) {
     const s = statusOf(p.uid);
     if (s === 'friends')  return `<a class="secondary-btn" href="${profileHref(p)}">Ver su BitRevs</a>`;
     if (s === 'received') return `<button type="button" class="save-btn" data-act="accept" data-uid="${p.uid}">Aceptar</button>
-                                   <button type="button" class="secondary-btn" data-act="reject" data-uid="${p.uid}">Rechazar</button>`;
+                                   <button type="button" class="secondary-btn" data-act="reject" data-uid="${p.uid}">Rechazar</button>
+                                   <button type="button" class="friend-block-btn" data-act="block" data-uid="${p.uid}">Bloquear</button>`;
     if (s === 'sent')     return `<span class="friend-pending">Solicitud enviada</span>
                                    <button type="button" class="secondary-btn" data-act="cancel" data-uid="${p.uid}">Cancelar</button>`;
     return `<button type="button" class="save-btn" data-act="send" data-uid="${p.uid}">Añadir</button>`;
@@ -52,6 +54,14 @@ function renderLists() {
     document.getElementById('sec-sent').hidden = !sent.length;
     document.getElementById('friends-sent').innerHTML = sent.map(rowHtml).join('');
 
+    document.getElementById('sec-blocked').hidden = !blocked.length;
+    document.getElementById('count-blocked').textContent = blocked.length || '';
+    document.getElementById('friends-blocked').innerHTML = blocked.map(p => `
+        <div class="friend-row">
+            <span class="friend-who">${avatarHtml(p)}${p.username ? nameHtml(p) : `<span class="friend-names"><span class="friend-name">${esc(p.displayName)}</span></span>`}</span>
+            <div class="friend-actions"><button type="button" class="secondary-btn" data-act="unblock" data-uid="${p.uid}">Desbloquear</button></div>
+        </div>`).join('');
+
     document.getElementById('count-friends').textContent = friends.length || '';
     document.getElementById('friends-grid').innerHTML = friends.length ? friends.map(p => `
         <div class="friend-card">
@@ -68,6 +78,8 @@ function renderLists() {
 async function refresh() {
     try { overview = await getFriendsOverview(); }
     catch (err) { console.error('Amigos:', err); }
+    try { blocked = await getBlockedProfiles(); }
+    catch (err) { console.warn('Bloqueados:', err); blocked = []; }
     renderLists();
     runSearch(true);
     document.dispatchEvent(new CustomEvent('br-friends-changed'));
@@ -81,7 +93,8 @@ async function runSearch(keep = false) {
     if (q.length < 2) { box.innerHTML = q ? '<p class="friends-hint">Escribe al menos 2 letras.</p>' : ''; return; }
     if (!keep) box.innerHTML = '<p class="friends-hint">Buscando…</p>';
     try {
-        const found = await searchProfiles(q);
+        const hidden = new Set(blocked.map(b => b.uid));
+        const found = (await searchProfiles(q)).filter(p => !hidden.has(p.uid));   // a quien bloqueaste no lo vuelves a ver
         if (ticket !== searchTicket) return;
         box.innerHTML = found.length ? found.map(rowHtml).join('') : `<p class="friends-hint">Nadie con un @usuario que empiece por "${esc(q)}".</p>`;
     } catch (err) {
@@ -93,10 +106,13 @@ document.addEventListener('click', async e => {
     const btn = e.target.closest('[data-act]');
     if (!btn || !btn.closest('.friends-page')) return;
     const uid = btn.dataset.uid;
-    const who = [...overview.friends, ...overview.incoming, ...overview.sent].find(p => p.uid === uid);
+    const who = [...overview.friends, ...overview.incoming, ...overview.sent, ...blocked].find(p => p.uid === uid);
     try {
         if (btn.dataset.act === 'remove') {
             if (!(await brConfirm(`Dejaréis de ver vuestros BitRevs. Podéis volver a ser amigos cuando queráis.`, `¿Dejar de ser amigo de @${who?.username || ''}?`))) return;
+        }
+        if (btn.dataset.act === 'block') {
+            if (!(await brConfirm(BLOCK_CONFIRM_TEXT, `¿Bloquear a @${who?.username || ''}?`))) return;
         }
         btn.disabled = true;
         if (btn.dataset.act === 'send')   await sendFriendRequest(uid);
@@ -104,6 +120,8 @@ document.addEventListener('click', async e => {
         if (btn.dataset.act === 'accept') await acceptFriendRequest(uid);
         if (btn.dataset.act === 'reject') await rejectFriendRequest(uid);
         if (btn.dataset.act === 'remove') await removeFriend(uid);
+        if (btn.dataset.act === 'block')   await blockUser(uid);
+        if (btn.dataset.act === 'unblock') await unblockUser(uid);
         await refresh();
     } catch (err) {
         btn.disabled = false;

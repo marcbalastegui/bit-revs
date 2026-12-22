@@ -618,14 +618,71 @@ async function friendStatus(uid) {
     return 'none';
 }
 
+const FRIEND_REQUESTS_PER_DAY = 20;   // igual que en firestore.rules (quotaBumped)
+
 async function sendFriendRequest(uid) {
     await waitForAuth();
     const me = brAuth.currentUser.uid;
     if (uid === me) throw new Error('No puedes enviarte una solicitud a ti.');
     if (!(await getMyPublicProfile())) throw new Error('Elige antes tu @usuario en Ajustes → Perfil público, para que sepan quién eres.');
+    if (await isBlockedByMe(uid)) throw new Error('Has bloqueado a esta persona. Desbloquéala en Amigos para poder añadirla.');
     // Si esa persona ya te la había mandado, se acepta directamente
     if ((await fsCol('friendRequests').doc(`${uid}_${me}`).get()).exists) return acceptFriendRequest(uid);
-    await fsCol('friendRequests').doc(`${me}_${uid}`).set({ from: me, to: uid, createdAt: new Date().toISOString() });
+    // Contador del día (UTC, como en las reglas): va en el mismo lote que la solicitud
+    const day = Math.floor(Date.now() / 86400000);
+    const quotaRef = fsCol('friendQuota').doc(me);
+    const q = await quotaRef.get().then(d => d.exists ? d.data() : null).catch(() => null);
+    const count = q && q.day === day ? q.count + 1 : 1;
+    if (count > FRIEND_REQUESTS_PER_DAY) {
+        throw new Error(`Has mandado ${FRIEND_REQUESTS_PER_DAY} solicitudes hoy, que es el máximo. Mañana puedes seguir.`);
+    }
+    const batch = brDB.batch();
+    batch.set(fsCol('friendRequests').doc(`${me}_${uid}`), { from: me, to: uid, createdAt: new Date().toISOString() });
+    batch.set(quotaRef, { day, count });
+    await batch.commit();
+}
+
+// ── BLOQUEOS ──────────────────────────────────────────────────────────────
+// blocks/{yo}_{uid}. Al bloquear se borran la amistad y las solicitudes en los dos sentidos, en un lote.
+// La otra persona no recibe aviso ni puede leer el bloqueo: si intenta mandarte solicitud, le falla como
+// cualquier otro error. Las reglas le impiden mandarte solicitudes y ver tu BitRevs (canView).
+async function blockUser(uid) {
+    await waitForAuth();
+    const me = brAuth.currentUser.uid;
+    if (uid === me) return;
+    const pair = fsCol('friendships').doc(friendPairId(me, uid));
+    const out = fsCol('friendRequests').doc(`${me}_${uid}`);
+    const inc = fsCol('friendRequests').doc(`${uid}_${me}`);
+    // Solo se borra lo que existe: borrar un documento que no está lo rechazan las reglas y tumbaría el lote
+    const [p, o, i] = await Promise.all([pair, out, inc].map(r => r.get().then(d => d.exists).catch(() => false)));
+    const batch = brDB.batch();
+    batch.set(fsCol('blocks').doc(`${me}_${uid}`), { by: me, who: uid, at: new Date().toISOString() });
+    if (p) batch.delete(pair);
+    if (o) batch.delete(out);
+    if (i) batch.delete(inc);
+    await batch.commit();
+}
+
+const BLOCK_CONFIRM_TEXT = 'No podrá mandarte solicitudes ni ver tu BitRevs, y si erais amigos dejaréis de serlo. '
+    + 'No se le avisa. Puedes desbloquearla cuando quieras desde Amigos.';
+
+async function unblockUser(uid) {
+    await waitForAuth();
+    await fsCol('blocks').doc(`${brAuth.currentUser.uid}_${uid}`).delete();
+}
+
+async function isBlockedByMe(uid) {
+    try { return (await fsCol('blocks').doc(`${brAuth.currentUser.uid}_${uid}`).get()).exists; }
+    catch { return false; }
+}
+
+// Perfiles que has bloqueado (para la sección "Bloqueados" de Amigos y para no sacarlos en la búsqueda)
+async function getBlockedProfiles() {
+    await waitForAuth();
+    const snap = await fsCol('blocks').where('by', '==', brAuth.currentUser.uid).get();
+    const rows = snap.docs.map(d => d.data()).map(b => ({ uid: b.who, at: b.at }));
+    const profiles = await getProfilesByUid(rows.map(r => r.uid));
+    return rows.map(r => ({ username: '', displayName: '(cuenta borrada)', ...profiles[r.uid], ...r }));
 }
 
 async function cancelFriendRequest(uid) {

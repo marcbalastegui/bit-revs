@@ -13,10 +13,25 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/friendships/$(me() + '_' + uid))
           || exists(/databases/$(database)/documents/friendships/$(uid + '_' + me()));
     }
+    // ¿a ha bloqueado a b? (blocks/{a}_{b})
+    function hasBlocked(a, b) { return exists(/databases/$(database)/documents/blocks/$(a + '_' + b)); }
     // ¿Puedo ver el BitRevs de uid? Público: cualquiera con cuenta. Solo amigos: sus amigos. Privado: nadie.
+    // Si uid me ha bloqueado, nada, aunque sea público.
     function canView(uid) {
       let privacy = get(/databases/$(database)/documents/profiles/$(uid)).data.privacy;
-      return signedIn() && (privacy == 'public' || (privacy == 'friends' && isFriendOf(uid)));
+      return signedIn() && !hasBlocked(uid, me())
+          && (privacy == 'public' || (privacy == 'friends' && isFriendOf(uid)));
+    }
+
+    // Límite de solicitudes de amistad: 20 al día (día UTC). friendQuota/{uid} = { day, count } sube de uno en
+    // uno en el mismo lote que cada solicitud; cancelar y volver a mandar también cuenta.
+    function today() { return math.floor(request.time.toMillis() / 86400000); }
+    function quotaBumped() {
+      let path = /databases/$(database)/documents/friendQuota/$(me());
+      let after = getAfter(path).data;
+      let before = exists(path) ? get(path).data : { 'day': -1, 'count': 0 };
+      return after.day == today() && after.count <= 20
+          && after.count == (before.day == today() ? before.count + 1 : 1);
     }
 
     // ── Tus datos: users/{uid}/** ──
@@ -81,7 +96,10 @@ service cloud.firestore {
         && request.resource.data.from == me()
         && request.resource.data.to != me()
         && id == me() + '_' + request.resource.data.to
-        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.to));
+        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.to))
+        && !hasBlocked(request.resource.data.to, me())      // te ha bloqueado
+        && !hasBlocked(me(), request.resource.data.to)      // la has bloqueado tú: desbloquea antes
+        && quotaBumped();
       allow delete: if signedIn() && (resource.data.from == me() || resource.data.to == me());
       allow update: if false;
     }
@@ -115,11 +133,39 @@ service cloud.firestore {
         && request.resource.data.users[0] < request.resource.data.users[1]
         && id == request.resource.data.users[0] + '_' + request.resource.data.users[1]
         && me() in request.resource.data.users
+        && !hasBlocked(request.resource.data.users[0], request.resource.data.users[1])
+        && !hasBlocked(request.resource.data.users[1], request.resource.data.users[0])
         && exists(/databases/$(database)/documents/friendRequests/$(
              (request.resource.data.users[0] == me() ? request.resource.data.users[1] : request.resource.data.users[0])
              + '_' + me()));
       allow delete: if signedIn() && me() in resource.data.users;
       allow update: if false;
+    }
+
+    // ── Bloqueos: blocks/{quien bloquea}_{bloqueado} ──
+    // Solo los ve y los quita quien bloquea. La persona bloqueada nunca puede leerlos: no sabe que lo está.
+    match /blocks/{id} {
+      allow get: if signedIn() && id.matches(me() + '_.+');
+      allow list: if signedIn() && resource.data.by == me();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['by', 'who', 'at'])
+        && request.resource.data.by == me()
+        && request.resource.data.who is string
+        && request.resource.data.who != me()
+        && id == me() + '_' + request.resource.data.who;
+      allow delete: if signedIn() && resource.data.by == me();
+      allow update: if false;
+    }
+
+    // ── Contador de solicitudes de amistad del día: friendQuota/{uid} (ver quotaBumped) ──
+    match /friendQuota/{uid} {
+      allow get: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['day', 'count'])
+        && request.resource.data.day == today()
+        && request.resource.data.count <= 20
+        && request.resource.data.count == ((resource != null && resource.data.day == today()) ? resource.data.count + 1 : 1);
+      allow delete: if false;
     }
   }
 }

@@ -129,9 +129,12 @@ exports.deleteAccount = onCall({ timeoutSeconds: 300, memory: '512MiB', maxInsta
         db.collection('friendRequests').where('from', '==', uid).get(),
         db.collection('friendRequests').where('to', '==', uid).get(),
         db.collection('usernames').where('uid', '==', uid).get(),
+        db.collection('blocks').where('by', '==', uid).get(),
+        db.collection('blocks').where('who', '==', uid).get(),
     ]);
     const refs = queries.flatMap(q => q.docs.map(d => d.ref));
     refs.push(db.doc(`profiles/${uid}`));
+    refs.push(db.doc(`friendQuota/${uid}`));   // borrar un documento que no existe no da error
     for (let i = 0; i < refs.length; i += 400) {
         const batch = db.batch();
         refs.slice(i, i + 400).forEach(r => batch.delete(r));

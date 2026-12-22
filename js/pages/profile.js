@@ -96,22 +96,32 @@ async function renderFriendButton() {
     btnEditProfile.replaceWith(btn);
     const compare = `<a class="edit-btn" data-br-keep href="compare-friend.html?con=${encodeURIComponent(p.username)}"><span class="icon icon-swap" aria-hidden="true"></span> Comparar</a>`;
     const paint = async () => {
+        if (await isBlockedByMe(p.uid)) {
+            btn.innerHTML = `<span class="profile-friend-note">La has bloqueado</span>
+                <button type="button" class="edit-btn" data-f="unblock">Desbloquear</button>`;
+            return;
+        }
         const s = await friendStatus(p.uid);
         btn.innerHTML = compare + (s === 'friends' ? `<a class="edit-btn" href="friends.html">Amigos <span class="icon icon-check" aria-hidden="true"></span></a>`
             : s === 'sent' ? `<span class="profile-friend-note">Solicitud enviada</span>`
             : s === 'received' ? `<button type="button" class="save-btn" data-f="accept">Aceptar solicitud</button>`
-            : `<button type="button" class="save-btn" data-f="send">Añadir a amigos</button>`);
+            : `<button type="button" class="save-btn" data-f="send">Añadir a amigos</button>`)
+            + `<button type="button" class="profile-block-btn" data-f="block">Bloquear</button>`;
     };
     btn.addEventListener('click', async e => {
         const b = e.target.closest('[data-f]');
         if (!b) return;
+        if (b.dataset.f === 'block' && !(await brConfirm(BLOCK_CONFIRM_TEXT, `¿Bloquear a @${p.username}?`))) return;
         b.disabled = true;
         try {
             if (b.dataset.f === 'send') await sendFriendRequest(p.uid);
             if (b.dataset.f === 'accept') await acceptFriendRequest(p.uid);
+            if (b.dataset.f === 'block') await blockUser(p.uid);
+            if (b.dataset.f === 'unblock') await unblockUser(p.uid);
         } catch (err) {
+            // Mismo mensaje para cualquier permiso denegado: así quien está bloqueado no lo sabe
             await brAlert(err?.code === 'permission-denied'
-                ? 'Firebase no ha dejado hacerlo (permisos). Si acabas de actualizar BitRevs, faltan por publicar las reglas de Firestore.'
+                ? 'No se ha podido hacer. Prueba en un rato y, si sigue, avisa a Marc.'
                 : (err.message || 'No se pudo hacer.'), 'Amigos');
         }
         paint();

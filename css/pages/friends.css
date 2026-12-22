@@ -75,3 +75,10 @@
 }
 .friend-card-compare .icon { width: 14px; height: 14px; }
 .friend-card-compare:hover { color: var(--text-main); border-color: var(--text-main); }
+
+/* Bloquear: discreto, al lado de Rechazar (friends.js) */
+.friend-block-btn, .profile-block-btn {
+    background: none; border: none; cursor: pointer; padding: 6px 4px;
+    font: 600 0.82rem 'Inter', sans-serif; color: var(--text-muted);
+}
+.friend-block-btn:hover, .profile-block-btn:hover { color: #ff3b30; text-decoration: underline; }

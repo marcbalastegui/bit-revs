@@ -446,3 +446,10 @@
 .profile-article-cover span { font-family: 'Playfair Display', Georgia, serif; font-size: 2.2rem; font-weight: 900; color: var(--border-color); }
 .profile-article-date { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); }
 .profile-article-title { font-family: 'Playfair Display', Georgia, serif; font-size: 1.15rem; font-weight: 900; line-height: 1.25; }
+
+/* Bloquear, en el perfil de otra persona (profile.js: renderFriendButton) */
+.profile-block-btn {
+    background: none; border: none; cursor: pointer; padding: 6px 4px;
+    font: 600 0.82rem 'Inter', sans-serif; color: var(--text-muted);
+}
+.profile-block-btn:hover { color: #ff3b30; text-decoration: underline; }
