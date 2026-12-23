@@ -580,6 +580,10 @@ main.cv-on .cv-bar { display: flex; align-items: center; justify-content: space-
 .cv-handle { position: absolute; width: calc(16px * var(--cv-k, 1)); height: calc(16px * var(--cv-k, 1)); border-radius: 50%; background: #fff; border: calc(2px * var(--cv-k, 1)) solid #3b82f6; pointer-events: auto; touch-action: none; }
 .cv-handle::before { content: ''; position: absolute; inset: calc(-12px * var(--cv-k, 1)); }   /* zona cómoda para el dedo */
 .cv-handle-resize { right: calc(-9px * var(--cv-k, 1)); bottom: calc(-9px * var(--cv-k, 1)); cursor: nwse-resize; }
+.cv-handle-side { top: 50%; width: calc(10px * var(--cv-k, 1)); height: calc(24px * var(--cv-k, 1)); margin-top: calc(-12px * var(--cv-k, 1)); border-radius: calc(6px * var(--cv-k, 1)); cursor: ew-resize; }
+.cv-handle-side::before { inset: calc(-4px * var(--cv-k, 1)) calc(-9px * var(--cv-k, 1)); }
+.cv-handle-left { left: calc(-6px * var(--cv-k, 1)); }
+.cv-handle-right { right: calc(-6px * var(--cv-k, 1)); }
 .cv-handle-rotate { left: 50%; bottom: calc(-34px * var(--cv-k, 1)); margin-left: calc(-8px * var(--cv-k, 1)); cursor: grab; }
 .cv-guide { position: absolute; z-index: 199; background: #ec4899; pointer-events: none; }
 .cv-guide-x { top: 0; bottom: 0; width: calc(1px * var(--cv-k, 1)); }

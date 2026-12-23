@@ -1,7 +1,7 @@
 // profile-canvas.js - Lienzo libre del perfil: cada elemento se coloca, gira, escala y superpone donde se quiera.
 //
 // Se guarda dentro del estilo (style.canvas, ver profile-style.js):
-//   { on, items: [...], mobile: null | { id: { x, y, w, h } } }
+//   { on, items: [...], mobile: null | { id: { x, y, w, h, s } } }   (s: tamaño de letra en móvil)
 // El lienzo mide siempre lo mismo por dentro (1200 px de ancho, 390 en móvil) y se escala entero al hueco que haya:
 // así la composición es idéntica en todas las pantallas. El orden de `items` es el de las capas.
 // En móvil, sin `mobile`, la colocación se calcula sola (canvasAutoMobile); en cuanto se retoca algo, se guarda.
@@ -38,7 +38,7 @@ function normalizeCanvas(raw) {
         };
         if (CANVAS_TEXT.includes(o.type)) {
             o.size  = num(it.size, 10, 260, 28);
-            o.font  = Object.hasOwn(PROFILE_FONTS, it.font || '') ? it.font : '';      // '' = la del perfil
+            o.font  = it.font !== 'inter' && Object.hasOwn(PROFILE_FONTS, it.font || '') ? it.font : '';      // '' = Inter, la de BitRevs
             o.align = one(it.align, ['left', 'center', 'right'], 'left');
         }
         if (CANVAS_TEXT.includes(o.type) || o.type === 'box') o.color = /^#[0-9a-f]{6}$/i.test(it.color) ? it.color.toLowerCase() : '';
@@ -70,14 +70,17 @@ function normalizeCanvas(raw) {
         mobile = {};
         items.forEach(({ id }) => {
             const p = Object.hasOwn(src.mobile, id) ? src.mobile[id] : null;
-            if (p) mobile[id] = { x: num(p.x, -360, 380, 0), y: num(p.y, -200, 20000, 0), w: num(p.w, 24, 700, 200), h: num(p.h, 16, 3000, 200) };
+            if (!p) return;
+            mobile[id] = { x: num(p.x, -360, 380, 0), y: num(p.y, -200, 20000, 0), w: num(p.w, 24, 700, 200), h: num(p.h, 16, 3000, 200) };
+            const s = num(p.s, 8, 260, 0);
+            if (s) mobile[id].s = s;
         });
     }
     return { on: src.on === true, items, mobile };
 }
 
 // ── COLOCACIÓN EN MÓVIL ───────────────────────────────────────────────────
-const canvasFont = (it, w) => (w === it.w ? it.size : Math.max(CANVAS_MIN_FONT, it.size * w / it.w));
+const canvasFont = (it, w, own) => own || (w === it.w ? it.size : Math.max(CANVAS_MIN_FONT, it.size * w / it.w));
 
 // Lo que se toca va junto (el nombre encima de una foto sigue encima); los grupos se reparten en filas de arriba abajo
 function canvasAutoMobile(items) {
@@ -177,9 +180,8 @@ const profileCanvas = (() => {
     }
     function textHtml(it, text, tag = 'div') {
         const font = PROFILE_FONTS[it.font];
-        const isTitle = it.type === 'name';
-        const family = font ? font[1] : isTitle ? 'var(--pf-title)' : 'var(--pf-text)';
-        const weight = isTitle ? (font ? font[3] : 'var(--pf-title-weight)') : 400;
+        const family = (font || PROFILE_FONTS.inter)[1];
+        const weight = it.type === 'name' ? (font || PROFILE_FONTS.inter)[3] : 400;
         const by = it.by ? `<small>${esc(it.by)}</small>` : '';
         return `<${tag} class="cv-text cv-${it.type}" style="font-family:${esc(family)};font-weight:${weight};text-align:${it.align};${it.color ? `color:${it.color}` : ''}">${esc(text)}${by}</${tag}>`;
     }
@@ -215,13 +217,15 @@ const profileCanvas = (() => {
         }
     }
 
+    const fontOf = it => (deviceNow() === 'mobile' ? canvasFont(it, layout[it.id].w, layout[it.id].s) : it.size);
+
     function place(it) {
         const el = els.get(it.id), p = layout[it.id];
         if (!el || !p) return;
         el.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${it.r}deg)`;
         el.style.width = `${p.w}px`;
         el.style.height = CANVAS_TEXT.includes(it.type) ? 'auto' : `${p.h}px`;
-        if (it.size) el.style.fontSize = `${canvasFont(it, deviceNow() === 'mobile' ? p.w : it.w)}px`;
+        if (it.size) el.style.fontSize = `${fontOf(it)}px`;
     }
 
     function fit() {
@@ -337,7 +341,12 @@ const profileCanvas = (() => {
     function ownLayout() {
         const c = edit.get();
         if (deviceNow() === 'mobile') {
-            c.mobile = Object.fromEntries(Object.entries(canvasLayout(c, 'mobile')).map(([id, p]) => [id, { x: p.x, y: p.y, w: p.w, h: p.h }]));
+            const auto = canvasLayout(c, 'mobile');
+            c.mobile = Object.fromEntries(c.items.map(i => {
+                const { x, y, w, h, s } = auto[i.id];
+                // La letra se apunta aparte: estrechar la caja no debe encogerla
+                return [i.id, i.size ? { x, y, w, h, s: Math.round(canvasFont(i, w, s)) } : { x, y, w, h }];
+            }));
         }
         current = c;
         layout = canvasLayout(c, deviceNow());
@@ -381,7 +390,7 @@ const profileCanvas = (() => {
 
         const start = { x: e.clientX, y: e.clientY, scroll: window.scrollY };
         const it0 = { ...item(id) }, p0 = { ...layout[id] };
-        const h0 = els.get(id).offsetHeight;
+        const h0 = els.get(id).offsetHeight, f0 = it0.size ? fontOf(it0) : 0;
         const rad = it0.r * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
         const rect = stage.getBoundingClientRect();
         const center = { x: rect.left + (p0.x + p0.w / 2) * scale, y: rect.top + (p0.y + h0 / 2) * scale };
@@ -411,16 +420,27 @@ const profileCanvas = (() => {
                 deg = ((Math.round(deg) + 540) % 360) - 180;
                 const right = Math.round(deg / 45) * 45;
                 it.r = !ev.altKey && Math.abs(deg - right) <= 4 ? (right === -180 ? 180 : right) : deg;
-            } else if (mode === 'resize') {
-                // En los ejes del elemento, aunque esté girado, y sin que se mueva la esquina contraria
-                let w = Math.max(24, p0.w + dx * cos + dy * sin), h = Math.max(16, p0.h - dx * sin + dy * cos);
-                if (CANVAS_TEXT.includes(it.type)) h = h0;
-                else if (CANVAS_LOCK.includes(it.type) !== ev.shiftKey) h = w * p0.h / p0.w;
-                const bw = p0.w / 2, bh = p0.h / 2;
-                const cx = p0.x + bw - (bw * cos - bh * sin) + (w / 2 * cos - h / 2 * sin);
-                const cy = p0.y + bh - (bw * sin + bh * cos) + (w / 2 * sin + h / 2 * cos);
-                Object.assign(p, { w: Math.round(w), h: Math.round(h) });
-                if (it.r) { p.x = Math.round(cx - w / 2); p.y = Math.round(cy - h / 2); }
+            } else if (mode === 'resize' || mode === 'left' || mode === 'right') {
+                // En los ejes del elemento, aunque esté girado, y sin que se mueva el lado contrario.
+                // Los lados cambian solo el ancho (el texto se parte en más líneas); la esquina, el tamaño entero.
+                const text = CANVAS_TEXT.includes(it.type), side = mode === 'left' ? -1 : 1;
+                const min = text ? 40 : 24;
+                let w = Math.round(Math.max(min, p0.w + side * (dx * cos + dy * sin)));
+                let h = text ? h0 : p0.h;
+                if (mode === 'resize' && text) {
+                    const f = Math.min(260, Math.max(10, Math.floor(f0 * w / p0.w)));
+                    w = Math.round(p0.w * f / f0);               // caja y letra crecen igual: las líneas no se parten de otra forma
+                    if (deviceNow() === 'mobile') p.s = f; else it.size = f;
+                } else if (mode === 'resize') {
+                    h = CANVAS_LOCK.includes(it.type) !== ev.shiftKey ? w * p0.h / p0.w : Math.max(16, p0.h - dx * sin + dy * cos);
+                }
+                p.w = w;
+                if (text) { place(it); h = els.get(id).offsetHeight; }
+                const ox = side * (w - p0.w) / 2, oy = (h - (text ? h0 : p0.h)) / 2;
+                const cy0 = p0.y + (text ? h0 : p0.h) / 2;
+                p.h = Math.round(h);
+                p.x = Math.round(p0.x + p0.w / 2 + ox * cos - oy * sin - w / 2);
+                p.y = Math.round(cy0 + ox * sin + oy * cos - h / 2);
             } else {
                 it.fx = Math.round(Math.min(100, Math.max(0, it0.fx - dx / p0.w * 100 * (100 / it0.zoom + 0.5))));
                 it.fy = Math.round(Math.min(100, Math.max(0, it0.fy - dy / p0.h * 100 * (100 / it0.zoom + 0.5))));
@@ -480,7 +500,9 @@ const profileCanvas = (() => {
     document.fonts?.addEventListener?.('loadingdone', () => { if (current?.on) fit(); });
 
     return {
-        render, select, setFraming, measure,
+        render, select, setFraming, measure, ownLayout,
+        focus: id => els.get(id)?.focus({ preventScroll: true }),
+        fontSize: () => Math.round(fontOf(item(selected))),
         startEdit(hooks) { edit = hooks; device = window.innerWidth < 700 ? 'mobile' : 'desktop'; stage.classList.add('cv-editing'); },
         stopEdit() { edit = null; device = null; selected = null; framing = false; stage.classList.remove('cv-editing', 'cv-framing'); paintSelection(); },
         setDevice(d) { device = d; stage.dataset.device = d; wrap.classList.toggle('cv-phone', d === 'mobile' && window.innerWidth >= 700); if (current) render(current); },

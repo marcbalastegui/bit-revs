@@ -146,8 +146,9 @@ const profileEditor = (() => {
         $('pf-mode').innerHTML = segHtml({ classic: 'Clásico', free: 'Lienzo libre' }, c.on ? 'free' : 'classic');
         $('pf-canvas-tools').classList.toggle('hidden', !c.on);
         $('pf-blocks-section').classList.toggle('hidden', c.on);
+        $('pf-fonts-hint').classList.toggle('hidden', !c.on);
         $('pf-editor-hint').textContent = c.on
-            ? 'Arrastra para mover, la esquina para el tamaño y el punto de abajo para girar.'
+            ? 'Arrastra para mover, la esquina para el tamaño, los lados para el ancho y el punto de abajo para girar. Ctrl+C y Ctrl+V copian y pegan.'
             : 'El nombre, la bio, la foto y el banner se cambian en la propia página.';
         $('pf-device').innerHTML = segHtml({ desktop: 'Ordenador', mobile: 'Móvil' }, phone ? 'mobile' : 'desktop');
         $('pf-device-hint').textContent = !phone ? ''
@@ -195,9 +196,32 @@ const profileEditor = (() => {
         canvasChanged();
     }
 
+    // ── Copiar y pegar ──
+    let clip = null;         // { it, pos: colocación en móvil, times: veces pegado }
+    function copyItem() {
+        const it = item();
+        if (!it) return false;
+        if (it.type === 'block') { brAlert('Cada bloque solo puede estar una vez en el lienzo.', 'Lienzo'); return false; }
+        const pos = draft.canvas.mobile?.[it.id];
+        clip = { it: { ...it, ref: it.ref && { ...it.ref } }, pos: pos && { ...pos }, times: 0 };
+        return true;
+    }
+    function pasteItem() {
+        const c = draft.canvas;
+        if (!clip) return;
+        if (c.items.length >= CANVAS_MAX_ITEMS) { brAlert(`Caben ${CANVAS_MAX_ITEMS} elementos como mucho.`, 'Lienzo'); return; }
+        remember();
+        const n = ++clip.times, id = canvasId();      // cada pegado, un poco más allá que el anterior
+        c.items.push({ ...clip.it, ref: clip.it.ref && { ...clip.it.ref }, id, x: clip.it.x + 30 * n, y: clip.it.y + 30 * n });
+        if (c.mobile && clip.pos) c.mobile[id] = { ...clip.pos, x: clip.pos.x + 16 * n, y: clip.pos.y + 16 * n };
+        canvasChanged();
+        profileCanvas.select(id);
+        profileCanvas.focus(id);
+    }
+
     // ── Opciones del elemento seleccionado ──
     let itemQuery = '';
-    const rowRange = (k, label, min, max, unit = '') => { const v = item()[k]; return `<div class="pf-row"><label for="it-${k}">${label}</label><input type="range" id="it-${k}" data-k="${k}" data-unit="${unit}" min="${min}" max="${max}" value="${v}"><output>${v}${unit}</output></div>`; };
+    const rowRange = (k, label, min, max, unit = '') => { const v = k === 'size' ? profileCanvas.fontSize() : item()[k]; return `<div class="pf-row"><label for="it-${k}">${label}</label><input type="range" id="it-${k}" data-k="${k}" data-unit="${unit}" min="${min}" max="${max}" value="${v}"><output>${v}${unit}</output></div>`; };
     const rowSeg = (k, label, options) => `<div class="pf-label">${label}</div><div class="pf-seg" role="group" aria-label="${label}" data-seg="${k}">${segHtml(options, item()[k])}</div>`;
     const rowCheck = (k, label) => `<label class="pf-check"><input type="checkbox" data-k="${k}"${item()[k] ? ' checked' : ''}> ${label}</label>`;
     const rowText = (k, placeholder, max, area) => (area
@@ -241,9 +265,9 @@ const profileEditor = (() => {
         if ('shadow' in it) parts.push(rowCheck('shadow', 'Sombra'));
         if ('badge' in it) parts.push(rowCheck('badge', 'Enseñar la nota'));
         if (CANVAS_TEXT.includes(it.type)) {
-            const fonts = Object.entries(PROFILE_FONTS).map(([k, f]) => `<button type="button" data-v="${k}" aria-pressed="${k === it.font}" style="font-family:${esc(f[1])}">${f[0]}</button>`).join('');
+            const fonts = Object.entries(PROFILE_FONTS).filter(([k]) => k !== 'inter').map(([k, f]) => `<button type="button" data-v="${k}" aria-pressed="${k === it.font}" style="font-family:${esc(f[1])}">${f[0]}</button>`).join('');
             parts.push(rowRange('size', 'Tamaño', 10, 260), rowSeg('align', 'Alineación', { left: 'Izquierda', center: 'Centro', right: 'Derecha' }),
-                `<div class="pf-label">Fuente</div><div class="pf-fonts-grid pf-fonts-short" role="group" aria-label="Fuente" data-seg="font"><button type="button" data-v="" aria-pressed="${!it.font}">La del perfil</button>${fonts}</div>`);
+                `<div class="pf-label">Fuente</div><div class="pf-fonts-grid pf-fonts-short" role="group" aria-label="Fuente" data-seg="font"><button type="button" data-v="" aria-pressed="${!it.font}">BitRevs</button>${fonts}</div>`);
         }
         if ('color' in it) parts.push(`<div class="pf-row"><label for="it-color">Color</label>${it.color ? '<button type="button" class="pf-reset pf-inline" data-do="nocolor">Automático</button>' : ''}<input type="color" id="it-color" data-k="color" value="${it.color || (it.type === 'box' ? '#888888' : profileColors(draft.bg)?.ink || '#1a1a1a')}"></div>`);
         parts.push(rowRange('r', 'Giro', -180, 180, '°'));
@@ -262,7 +286,10 @@ const profileEditor = (() => {
         const k = t.dataset.k;
         if (!k) return;
         remember(`${it.id}-${k}`);
-        it[k] = t.type === 'range' ? Number(t.value) : t.type === 'checkbox' ? t.checked : t.value;
+        if (k === 'size' && profileCanvas.device() === 'mobile') {
+            profileCanvas.ownLayout();           // en móvil la letra tiene su propio tamaño
+            draft.canvas.mobile[it.id].s = Number(t.value);
+        } else it[k] = t.type === 'range' ? Number(t.value) : t.type === 'checkbox' ? t.checked : t.value;
         if (t.type === 'range') t.nextElementSibling.textContent = t.value + t.dataset.unit;
         canvasChanged(false);                    // sin repintar: se perdería el foco
     });
@@ -312,15 +339,7 @@ const profileEditor = (() => {
             if (act === 'front') items.push(it); else items.unshift(it);
             canvasChanged();
         }
-        if (act === 'duplicate' && items.length < CANVAS_MAX_ITEMS) {
-            remember();
-            const copy = { ...it, ref: it.ref && { ...it.ref }, id: canvasId(), x: it.x + 30, y: it.y + 30 };
-            items.push(copy);
-            const p = draft.canvas.mobile?.[it.id];
-            if (p) draft.canvas.mobile[copy.id] = { ...p, x: p.x + 16, y: p.y + 16 };
-            canvasChanged();
-            profileCanvas.select(copy.id);
-        }
+        if (act === 'duplicate') { copyItem(); pasteItem(); }
     });
     $('input-pf-item').addEventListener('change', async e => {
         const file = e.target.files[0], id = item()?.id;
@@ -364,10 +383,20 @@ const profileEditor = (() => {
     $('btn-pf-mobile-auto').addEventListener('click', () => { remember(); draft.canvas.mobile = null; canvasChanged(); });
     $('btn-pf-undo').addEventListener('click', undoLast);
     document.addEventListener('keydown', e => {
-        if (!draft?.canvas.on || e.shiftKey || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return;
-        if (e.target.closest('input:not([type=range], [type=checkbox], [type=color]), textarea')) return;    // ahí deshace el texto
+        if (!draft?.canvas.on || e.shiftKey || e.altKey || !(e.ctrlKey || e.metaKey)) return;
+        // Escribiendo, o con texto de la página seleccionado, los atajos son los del navegador
+        if (e.target.closest('input:not([type=range], [type=checkbox], [type=color]), textarea')) return;
+        const key = e.key.toLowerCase();
+        if ('cx'.includes(key) && (!item() || String(window.getSelection()))) return;
+        const run = {
+            z: undoLast,
+            c: copyItem,
+            x: () => { if (copyItem()) removeItem(); },
+            v: clip && pasteItem,
+        }[key];
+        if (!run) return;
         e.preventDefault();
-        undoLast();
+        run();
     });
 
     const canvasHooks = {
