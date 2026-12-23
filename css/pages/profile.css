@@ -533,6 +533,15 @@ main.cv-on .profile-hero-card { display: none; }
 main.cv-on .cv-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .cv-bar .profile-handle { margin-top: 0; }
 .cv-wrap { position: relative; overflow: hidden; }
+.cv-wrap.cv-zoomed { overflow: auto hidden; }
+.cv-panning { cursor: grabbing; }
+.cv-zoom { position: sticky; bottom: 16px; z-index: 40; display: flex; width: fit-content; margin: 12px auto 0; padding: 4px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-primary); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15); }
+.cv-zoom.hidden { display: none; }
+.cv-zoom button { min-width: 40px; height: 36px; padding: 0 10px; border: none; border-radius: 8px; background: none; color: var(--text-main); font: 700 0.85rem 'Inter', sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }
+.cv-zoom button:hover { background: var(--bg-secondary); }
+.cv-zoom button:focus-visible { outline: 2px solid var(--accent-red); }
+.cv-zoom [data-zoom="reset"] { min-width: 64px; }
+@media (max-width: 860px) { .cv-zoom { bottom: calc(52vh + 12px); } }
 .cv-stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
 .cv-item { position: absolute; top: 0; left: 0; transform-origin: 50% 50%; }
 .cv-link { display: block; height: 100%; color: inherit; text-decoration: none; }

@@ -150,7 +150,7 @@ const profileEditor = (() => {
         $('pf-blocks-section').classList.toggle('hidden', c.on);
         $('pf-fonts-hint').classList.toggle('hidden', !c.on);
         $('pf-editor-hint').textContent = c.on
-            ? 'Arrastra para mover, las esquinas para el tamaño, los lados para el ancho y el punto de abajo para girar. Ctrl+C y Ctrl+V copian y pegan.'
+            ? 'Arrastra para mover, las esquinas para el tamaño, los lados para el ancho y el punto de abajo para girar. Ctrl+C y Ctrl+V copian y pegan. Ctrl + rueda acerca.'
             : 'El nombre, la bio, la foto y el banner se cambian en la propia página.';
         $('pf-device').innerHTML = segHtml({ desktop: 'Ordenador', mobile: 'Móvil' }, phone ? 'mobile' : 'desktop');
         $('pf-device-hint').textContent = !phone ? ''
@@ -243,12 +243,33 @@ const profileEditor = (() => {
     }
 
     const TEXT_STYLES = { bold: ['<b>B</b>', 'Negrita', 'B'], italic: ['<i>I</i>', 'Cursiva', 'I'], underline: ['<u>U</u>', 'Subrayado', 'U'], strike: ['<s>S</s>', 'Tachado'] };
+    // Palabras seleccionadas en el campo de texto; sin selección, el estilo es para todo
+    function pickedText() {
+        const t = document.activeElement;
+        return t?.dataset?.k === 'text' && item()?.marks && t.selectionStart < t.selectionEnd ? [t.selectionStart, t.selectionEnd] : null;
+    }
+    function paintStyles() {
+        const it = item(), at = pickedText();
+        $('pf-item').querySelectorAll('[data-toggle]').forEach(b => {
+            const k = b.dataset.toggle;
+            b.setAttribute('aria-pressed', at ? Array.from({ length: at[1] - at[0] }, (_, i) => canvasStyled(it, k, at[0] + i)).every(Boolean) : it[k]);
+        });
+    }
+    document.addEventListener('selectionchange', () => { if (draft && item() && CANVAS_TEXT.includes(item().type)) paintStyles(); });
+    // Pulsar un botón de estilo no debe quitar la selección del texto
+    $('pf-item').addEventListener('mousedown', e => { if (e.target.closest('[data-toggle]')) e.preventDefault(); });
+
     function toggleStyle(k) {
         const it = item();
         remember();
-        it[k] = !it[k];
+        const at = pickedText();
+        if (at) canvasMarkRange(it, k, ...at);
+        else {
+            it[k] = !it[k];
+            if (it.marks) it.marks = it.marks.filter(m => m.k !== k);      // para todo: fuera las excepciones
+        }
         canvasChanged(false);
-        $('pf-item').querySelector(`[data-toggle="${k}"]`)?.setAttribute('aria-pressed', it[k]);
+        paintStyles();
     }
 
     function paintItem() {
@@ -280,7 +301,7 @@ const profileEditor = (() => {
         if (CANVAS_TEXT.includes(it.type)) {
             const fonts = Object.entries(PROFILE_FONTS).filter(([k]) => k !== 'inter').map(([k, f]) => `<button type="button" data-v="${k}" aria-pressed="${k === it.font}" style="font-family:${esc(f[1])}">${f[0]}</button>`).join('');
             const styles = Object.entries(TEXT_STYLES).map(([k, [mark, label, key]]) => `<button type="button" data-toggle="${k}" aria-pressed="${it[k]}" aria-label="${label}" title="${label}${key ? ` (Ctrl+${key})` : ''}">${mark}</button>`).join('');
-            parts.push(rowRange('size', 'Tamaño', 10, 260), `<div class="pf-label">Estilo</div><div class="pf-seg pf-styles" role="group" aria-label="Estilo">${styles}</div>`, rowSeg('align', 'Alineación', { left: 'Izquierda', center: 'Centro', right: 'Derecha' }),
+            parts.push(rowRange('size', 'Tamaño', 10, 260), `<div class="pf-label">Estilo</div><div class="pf-seg pf-styles" role="group" aria-label="Estilo">${styles}</div>${it.marks ? '<p class="pf-hint">Selecciona palabras arriba, en el texto, para cambiar solo esas.</p>' : ''}`, rowSeg('align', 'Alineación', { left: 'Izquierda', center: 'Centro', right: 'Derecha' }),
                 `<div class="pf-label">Fuente</div><div class="pf-fonts-grid pf-fonts-short" role="group" aria-label="Fuente" data-seg="font"><button type="button" data-v="" aria-pressed="${!it.font}">BitRevs</button>${fonts}</div>`);
         }
         if ('color' in it) parts.push(`<div class="pf-row"><label for="it-color">Color</label>${it.color ? '<button type="button" class="pf-reset pf-inline" data-do="nocolor">Automático</button>' : ''}<input type="color" id="it-color" data-k="color" value="${it.color || (it.type === 'box' ? '#888888' : profileColors(draft.bg)?.ink || '#1a1a1a')}"></div>`);
@@ -300,6 +321,7 @@ const profileEditor = (() => {
         const k = t.dataset.k;
         if (!k) return;
         remember(`${it.id}-${k}`);
+        if (k === 'text' && it.marks) it.marks = canvasShiftMarks(it.marks, it.text, t.value);
         if (k === 'size' && profileCanvas.device() === 'mobile') {
             profileCanvas.ownLayout();           // en móvil la letra tiene su propio tamaño
             draft.canvas.mobile[it.id].s = Number(t.value);

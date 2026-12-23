@@ -24,6 +24,40 @@ const CANVAS_LYRICS_LINES = 6;       // las letras tienen derechos de autor y el
 // Hay fuentes de título con un solo grosor: en el nombre van tal cual, sin engordarlas
 const canvasBoldName = font => PROFILE_FONTS[font || 'inter'][3] > 400;
 
+// ── ESTILO POR PALABRAS ───────────────────────────────────────────────────
+// `marks`: trozos del texto que llevan un estilo al contrario que el resto: { s: desde, e: hasta, k: cuál }.
+// (Objetos y no listas dentro de listas, que Firestore no admite.)
+const CANVAS_STYLES = ['bold', 'italic', 'underline', 'strike'];
+const canvasStyled = (it, k, at) => it[k] !== it.marks.some(m => m.k === k && m.s <= at && at < m.e);
+
+// Pone o quita un estilo en un trozo: si ya lo lleva entero, se lo quita
+function canvasMarkRange(it, k, from, to) {
+    const on = Array.from({ length: it.text.length }, (_, i) => canvasStyled(it, k, i));
+    const value = !on.slice(from, to).every(Boolean);
+    on.fill(value, from, to);
+    const marks = it.marks.filter(m => m.k !== k);
+    on.forEach((v, i) => {
+        if (v === it[k]) return;
+        const last = marks[marks.length - 1];
+        if (last?.k === k && last.e === i) last.e++; else marks.push({ s: i, e: i + 1, k });
+    });
+    it.marks = marks;
+}
+
+// Al escribir, los trozos se mueven con sus palabras
+function canvasShiftMarks(marks, before, after) {
+    const max = Math.min(before.length, after.length);
+    let p = 0, q = 0;
+    while (p < max && before[p] === after[p]) p++;
+    while (q < max - p && before[before.length - 1 - q] === after[after.length - 1 - q]) q++;
+    const end = before.length - q, delta = after.length - before.length;
+    return marks.map(m => ({
+        k: m.k,
+        s: m.s >= end ? m.s + delta : m.s <= p ? m.s : after.length - q,
+        e: m.e <= p ? m.e : m.e >= end ? m.e + delta : p,
+    })).filter(m => m.s < m.e);
+}
+
 function normalizeCanvas(raw) {
     const src = raw && typeof raw === 'object' ? raw : {};
     const num = (v, min, max, d) => (typeof v === 'number' && isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d);
@@ -55,6 +89,11 @@ function normalizeCanvas(raw) {
         if (o.type === 'lyrics') {
             o.text = str(it.text, 320).split('\n').slice(0, CANVAS_LYRICS_LINES).join('\n');
             o.by = str(it.by, 80);
+        }
+        if (o.type === 'text' || o.type === 'lyrics') {
+            o.marks = (Array.isArray(it.marks) ? it.marks : []).slice(0, 300)
+                .filter(m => m && CANVAS_STYLES.includes(m.k) && Number.isInteger(m.s) && Number.isInteger(m.e) && m.s >= 0 && m.s < m.e)
+                .map(m => ({ s: m.s, e: Math.min(m.e, o.text.length), k: m.k })).filter(m => m.s < m.e);
         }
         if (o.type === 'cover' || o.type === 'lyrics') {
             const ref = it.ref && typeof it.ref === 'object' ? it.ref : {};
@@ -173,6 +212,7 @@ const profileCanvas = (() => {
     let current = null;      // lienzo que se está viendo
     let ctx = {};
     let scale = 1;
+    let zoom = 1;            // lupa del editor; no se guarda
     let layout = {};
     let edit = null;         // { get, before, change, select } mientras se edita
     let device = null;       // dispositivo forzado desde el editor
@@ -189,11 +229,21 @@ const profileCanvas = (() => {
     }
     function textHtml(it, text, tag = 'div') {
         const [, family, , heavy] = PROFILE_FONTS[it.font || 'inter'];
-        const weight = !it.bold ? 400 : it.type === 'name' ? Math.max(700, heavy) : heavy === 800 ? 800 : 700;
-        const line = [it.underline && 'underline', it.strike && 'line-through'].filter(Boolean).join(' ') || 'none';
+        const css = on => {
+            const weight = !on.bold ? 400 : it.type === 'name' ? Math.max(700, heavy) : heavy === 800 ? 800 : 700;
+            const line = [on.underline && 'underline', on.strike && 'line-through'].filter(Boolean).join(' ') || 'none';
+            return `font-weight:${weight};font-style:${on.italic ? 'italic' : 'normal'};text-decoration:${line}`;
+        };
+        // Un tramo por cada cambio de estilo
+        const marks = it.marks || [];
+        const cuts = [...new Set([0, text.length, ...marks.flatMap(m => [m.s, m.e])])].filter(c => c <= text.length).sort((a, b) => a - b);
+        const runs = cuts.slice(0, -1).map((from, n) => {
+            const on = Object.fromEntries(CANVAS_STYLES.map(k => [k, canvasStyled({ ...it, marks }, k, from)]));
+            return `<span style="${css(on)}">${esc(text.slice(from, cuts[n + 1]))}</span>`;
+        }).join('');
         // El autor va aparte: no hereda ni la negrita ni el subrayado
         const by = it.by ? `<small>${esc(it.by)}</small>` : '';
-        return `<${tag} class="cv-text cv-${it.type}" style="font-family:${esc(family)};text-align:${it.align};${it.color ? `color:${it.color}` : ''}"><span style="font-weight:${weight};font-style:${it.italic ? 'italic' : 'normal'};text-decoration:${line}">${esc(text)}</span>${by}</${tag}>`;
+        return `<${tag} class="cv-text cv-${it.type}" style="font-family:${esc(family)};text-align:${it.align};${it.color ? `color:${it.color}` : ''}">${runs}${by}</${tag}>`;
     }
     function innerHtml(it) {
         const link = (item, store, html) => {
@@ -243,6 +293,7 @@ const profileCanvas = (() => {
         const W = CANVAS_W[deviceNow()];
         const avail = wrap.clientWidth;
         scale = deviceNow() === 'mobile' && avail > 600 ? 1 : avail / W;     // vista de móvil en el ordenador: tamaño real
+        scale *= zoom;
         const bottom = Math.max(200, ...current.items.map(i => {
             const p = layout[i.id];
             return p.y + (CANVAS_TEXT.includes(i.type) ? els.get(i.id)?.offsetHeight || p.h : p.h);
@@ -271,6 +322,7 @@ const profileCanvas = (() => {
         // Lo que está sin rellenar solo se ve editando: que no deje huecos a quien visita el perfil
         if (canvas.on && !edit) canvas = { ...canvas, items: canvas.items.filter(i => !isEmpty(i, newCtx || ctx)) };
         current = canvas;
+        paintZoom();
         if (newCtx) ctx = newCtx;
         main.classList.toggle('cv-on', canvas.on);
         wrap.classList.toggle('hidden', !canvas.on);
@@ -291,7 +343,7 @@ const profileCanvas = (() => {
             return;                                  // applyProfileBlocks devuelve los bloques a su sitio
         }
         layout = canvasLayout(canvas, deviceNow());
-        loadProfileFonts(canvas.items.map(i => i.font || (i.italic ? 'inter' : '')).filter(Boolean));
+        loadProfileFonts(canvas.items.map(i => i.font || (i.italic || i.marks?.some(m => m.k === 'italic') ? 'inter' : '')).filter(Boolean));
 
         const usedBlocks = new Set(canvas.items.map(i => i.block).filter(Boolean));
         Object.entries(blockEls).forEach(([id, el]) => {
@@ -438,10 +490,10 @@ const profileCanvas = (() => {
         });
         refs.forEach(o => { const r = rectOf(item(o), 'x'); add('cv-ref', { left: r.a0, top: r.b0, width: r.a1 - r.a0, height: r.b1 - r.b0 }); });
     }
-    // Al soltar se quedan un momento, para poder leerlos
+    // Solo salen al mover o cambiar de tamaño; al soltar, un segundo más para leerlos
     function hideGapsSoon() {
         clearTimeout(gapsTimer);
-        gapsTimer = setTimeout(() => { gapsBox.innerHTML = ''; }, 3000);
+        gapsTimer = setTimeout(() => { gapsBox.innerHTML = ''; }, 1000);
     }
 
     // ── Gestos: mover, escalar, girar y encuadrar ──
@@ -477,16 +529,74 @@ const profileCanvas = (() => {
         return (g && m ? (Math.abs(m.d) < Math.abs(g.d) ? m : g) : g || m)?.d || 0;
     }
 
+    // ── Lupa: Ctrl + rueda (o pellizco en el panel táctil) y los botones de abajo ──
+    const zoomBar = document.getElementById('cv-zoom');
+    // El punto (x, y) de la pantalla se queda quieto mientras lo demás crece
+    function setZoom(z, x, y) {
+        const r = stage.getBoundingClientRect(), px = (x - r.left) / scale, py = (y - r.top) / scale;
+        zoom = Math.min(4, Math.max(0.5, z));
+        if (Math.abs(zoom - 1) < 0.03) zoom = 1;
+        paintZoom();
+        fit();
+        const to = stage.getBoundingClientRect();
+        wrap.scrollLeft += to.left + px * scale - x;
+        window.scrollBy({ top: to.top + py * scale - y, behavior: 'instant' });
+    }
+    function paintZoom() {
+        zoomBar.classList.toggle('hidden', !edit || !current?.on);
+        wrap.classList.toggle('cv-zoomed', zoom > 1);
+        zoomBar.querySelector('[data-zoom="reset"]').textContent = `${Math.round(zoom * 100)} %`;
+    }
+    wrap.addEventListener('wheel', e => {
+        if (!edit || !e.ctrlKey) return;
+        e.preventDefault();
+        setZoom(zoom * Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.003), e.clientX, e.clientY);
+    }, { passive: false });
+    zoomBar.addEventListener('click', e => {
+        const act = e.target.closest('button')?.dataset.zoom;
+        if (!act) return;
+        // Hacia lo seleccionado si está a la vista; si no, hacia el centro
+        const view = wrap.getBoundingClientRect(), s = selected && sel.getBoundingClientRect();
+        let x = (view.left + view.right) / 2, y = window.innerHeight / 2;
+        if (s && s.bottom > 0 && s.top < window.innerHeight && s.right > view.left && s.left < view.right) { x = (s.left + s.right) / 2; y = (s.top + s.bottom) / 2; }
+        setZoom(act === 'in' ? zoom * 1.25 : act === 'out' ? zoom / 1.25 : 1, x, y);
+    });
+    // Arrastrar el fondo pasea por el lienzo; un clic sin mover, `onClick`
+    function pan(e, onClick) {
+        e.preventDefault();
+        let x = e.clientX, y = e.clientY, moved = false;
+        const move = ev => {
+            if (!moved && Math.hypot(ev.clientX - x, ev.clientY - y) < 4) return;
+            moved = true;
+            stage.classList.add('cv-panning');
+            wrap.scrollLeft -= ev.clientX - x;
+            window.scrollBy({ top: y - ev.clientY, behavior: 'instant' });
+            x = ev.clientX; y = ev.clientY;
+        };
+        const end = () => {
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', end);
+            window.removeEventListener('pointercancel', end);
+            stage.classList.remove('cv-panning');
+            if (!moved) onClick?.();
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', end);
+        window.addEventListener('pointercancel', end);
+    }
+    stage.addEventListener('mousedown', e => { if (edit && e.button === 1) e.preventDefault(); });   // sin el desplazamiento automático del navegador
+
     stage.addEventListener('pointerdown', e => {
+        if (edit && e.button === 1) { pan(e); return; }          // con la rueda pulsada, también encima de los elementos
         if (!edit || e.button) return;
         const handle = e.target.closest('[data-handle]')?.dataset.handle;
         const id = handle ? selected : e.target.closest('.cv-item')?.dataset.id;
-        if (!id) { select(null); return; }
+        if (!id) { if (e.pointerType === 'touch') select(null); else pan(e, () => select(null)); return; }
         e.preventDefault();
         if (id !== selected) select(id);
         els.get(id).focus({ preventScroll: true });
 
-        const start = { x: e.clientX, y: e.clientY, scroll: window.scrollY };
+        const start = { x: e.clientX, y: e.clientY, scroll: window.scrollY, left: wrap.scrollLeft };
         const it0 = { ...item(id) }, p0 = { ...layout[id] };
         const h0 = els.get(id).offsetHeight, f0 = it0.size ? fontOf(it0) : 0;
         const rad = it0.r * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
@@ -498,10 +608,9 @@ const profileCanvas = (() => {
         const sx = mode === 'left' || mode === 'nw' || mode === 'sw' ? -1 : 1;
         const sy = mode === 'nw' || mode === 'ne' ? -1 : 1;
         let moved = false;
-        if (mode !== 'frame') showGaps(id);
 
         const onMove = ev => {
-            let dx = (ev.clientX - start.x) / scale, dy = (ev.clientY - start.y + window.scrollY - start.scroll) / scale;
+            let dx = (ev.clientX - start.x + wrap.scrollLeft - start.left) / scale, dy = (ev.clientY - start.y + window.scrollY - start.scroll) / scale;
             if (!moved) {
                 if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return;   // un clic no mueve nada
                 moved = true;
@@ -514,6 +623,11 @@ const profileCanvas = (() => {
                 // Cerca del borde de la pantalla, la página acompaña
                 if (ev.clientY > window.innerHeight - 50) window.scrollBy(0, 14);
                 else if (ev.clientY < 90) window.scrollBy(0, -14);
+                if (zoom > 1) {
+                    const view = wrap.getBoundingClientRect();
+                    if (ev.clientX > view.right - 30) wrap.scrollLeft += 14;
+                    else if (ev.clientX < view.left + 30) wrap.scrollLeft -= 14;
+                }
                 p.x = p0.x + dx; p.y = p0.y + dy;
                 const sxy = ev.altKey ? [0, 0] : [snap('x', id, p), snap('y', id, p)];
                 p.x = Math.round(p.x + sxy[0]); p.y = Math.round(p.y + sxy[1]);
@@ -615,14 +729,15 @@ const profileCanvas = (() => {
         showGaps: () => { if (selected) { showGaps(selected); hideGapsSoon(); } },
         fontSize: () => Math.round(fontOf(item(selected))),
         startEdit(hooks) { edit = hooks; device = window.innerWidth < 700 ? 'mobile' : 'desktop'; stage.classList.add('cv-editing'); },
-        stopEdit() { edit = null; device = null; selected = null; framing = false; stage.classList.remove('cv-editing', 'cv-framing'); paintSelection(); showGaps(null); },
-        setDevice(d) { device = d; stage.dataset.device = d; wrap.classList.toggle('cv-phone', d === 'mobile' && window.innerWidth >= 700); if (current) render(current); },
+        stopEdit() { edit = null; zoom = 1; wrap.scrollLeft = 0; paintZoom(); fit(); device = null; selected = null; framing = false; stage.classList.remove('cv-editing', 'cv-framing'); paintSelection(); showGaps(null); },
+        setDevice(d) { device = d; zoom = 1; wrap.scrollLeft = 0; stage.dataset.device = d; wrap.classList.toggle('cv-phone', d === 'mobile' && window.innerWidth >= 700); if (current) render(current); },
         device: deviceNow,
         selected: () => selected,
         // Punto del lienzo que está a la vista, para que lo nuevo aparezca donde se está mirando
         viewCenter() {
-            const r = stage.getBoundingClientRect();
-            return { x: CANVAS_W.desktop / 2, y: Math.max(120, Math.round((window.innerHeight * 0.45 - r.top) / scale)) };
+            const r = stage.getBoundingClientRect(), view = wrap.getBoundingClientRect();
+            const x = zoom > 1 && deviceNow() === 'desktop' ? Math.round(((view.left + view.right) / 2 - r.left) / scale) : CANVAS_W.desktop / 2;
+            return { x, y: Math.max(120, Math.round((window.innerHeight * 0.45 - r.top) / scale)) };
         },
     };
 })();
