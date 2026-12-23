@@ -22,13 +22,15 @@
         <div class="cv-bar" id="cv-bar"></div>
         <div class="cv-wrap hidden" id="profile-canvas">
             <div class="cv-stage" id="cv-stage">
-                <div class="cv-guide cv-guide-x hidden" id="cv-guide-x"></div>
-                <div class="cv-guide cv-guide-y hidden" id="cv-guide-y"></div>
+                <div id="cv-gaps" aria-hidden="true"></div>
                 <div class="cv-selection hidden" id="cv-selection" aria-hidden="true">
                     <span class="cv-handle cv-handle-rotate" data-handle="rotate"></span>
+                    <span class="cv-handle cv-handle-nw" data-handle="nw"></span>
+                    <span class="cv-handle cv-handle-ne" data-handle="ne"></span>
+                    <span class="cv-handle cv-handle-sw" data-handle="sw"></span>
+                    <span class="cv-handle cv-handle-se" data-handle="se"></span>
                     <span class="cv-handle cv-handle-side cv-handle-left" data-handle="left"></span>
                     <span class="cv-handle cv-handle-side cv-handle-right" data-handle="right"></span>
-                    <span class="cv-handle cv-handle-resize" data-handle="resize"></span>
                 </div>
             </div>
         </div>
@@ -125,6 +127,7 @@
                 <div class="pf-seg" id="pf-bg-type" role="group" aria-label="Tipo de fondo"></div>
                 <div class="pf-row" id="pf-row-image"><button type="button" class="edit-btn" id="btn-pf-image">Elegir imagen</button></div>
                 <div id="pf-row-cover">
+                    <div class="pf-seg pf-stores" id="pf-cover-stores" role="group" aria-label="Qué portadas"></div>
                     <input type="search" class="pf-text" id="pf-cover-search" placeholder="Busca una portada..." aria-label="Buscar una portada para el fondo">
                     <div class="pf-covers" id="pf-covers"></div>
                 </div>

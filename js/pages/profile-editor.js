@@ -9,7 +9,8 @@ const profileEditor = (() => {
     let draft = null;      // estilo en edición
     let bgData = null;     // imagen de fondo en edición
     let onChange = () => {};
-    let query = '';
+    let query = '', bgStore = 'all';
+    const STORE_LABELS = { all: 'Todo', albums: 'Música', movies: 'Pelis', series: 'Series' };
 
     const BG_LABELS   = { none: 'Tema normal', color: 'Color', gradient: 'Degradado', image: 'Imagen', cover: 'Portada' };
     const ICON_LABELS = { default: 'BitRevs', letter: 'Tu inicial', avatar: 'Tu foto' };
@@ -50,18 +51,19 @@ const profileEditor = (() => {
     }
 
     function paintCovers() {
-        $('pf-covers').innerHTML = coversHtml(query, profileCoverItem(draft.bg.cover));
+        $('pf-cover-stores').innerHTML = segHtml(STORE_LABELS, bgStore);
+        $('pf-covers').innerHTML = coversHtml(query, profileCoverItem(draft.bg.cover), bgStore);
     }
-    function coversHtml(search, selected) {
+    function coversHtml(search, selected, only = 'all') {
         const q = search.trim().toLowerCase();
-        const all = ['albums', 'movies', 'series'].flatMap(store => profileItems[store].map(i => ({ store, i })))
+        const all = ['albums', 'movies', 'series'].filter(s => only === 'all' || s === only).flatMap(store => profileItems[store].map(i => ({ store, i })))
             .filter(({ i }) => i.coverBase64
                 && (!q || `${i.title || ''} ${i.artist || i.director || i.creator || ''}`.toLowerCase().includes(q)))
             .sort((a, b) => (parseFloat(b.i.rating) || 0) - (parseFloat(a.i.rating) || 0))
-            .slice(0, 24);
+            .slice(0, 60);
         return all.map(({ store, i }) =>
             `<button type="button" data-store="${store}" data-id="${esc(i.id)}" aria-pressed="${i === selected}" title="${esc(i.title)}" aria-label="${esc(i.title)}"><img src="${safeImg(i.coverBase64)}" alt="" loading="lazy"></button>`).join('')
-            || '<p class="pf-hint">No hay portadas con ese nombre.</p>';
+            || `<p class="pf-hint">${q ? 'No hay portadas con ese nombre.' : 'Aún no tienes portadas aquí.'}</p>`;
     }
 
     // Avisos: no impiden nada, solo cuentan que algo se va a leer mal
@@ -148,7 +150,7 @@ const profileEditor = (() => {
         $('pf-blocks-section').classList.toggle('hidden', c.on);
         $('pf-fonts-hint').classList.toggle('hidden', !c.on);
         $('pf-editor-hint').textContent = c.on
-            ? 'Arrastra para mover, la esquina para el tamaño, los lados para el ancho y el punto de abajo para girar. Ctrl+C y Ctrl+V copian y pegan.'
+            ? 'Arrastra para mover, las esquinas para el tamaño, los lados para el ancho y el punto de abajo para girar. Ctrl+C y Ctrl+V copian y pegan.'
             : 'El nombre, la bio, la foto y el banner se cambian en la propia página.';
         $('pf-device').innerHTML = segHtml({ desktop: 'Ordenador', mobile: 'Móvil' }, phone ? 'mobile' : 'desktop');
         $('pf-device-hint').textContent = !phone ? ''
@@ -220,14 +222,16 @@ const profileEditor = (() => {
     }
 
     // ── Opciones del elemento seleccionado ──
-    let itemQuery = '';
+    let itemQuery = '', itemStore = 'all';           // el filtro se mantiene al pasar de una portada a otra
+    // Las lyrics solo enlazan con álbumes
+    const itemCovers = () => coversHtml(itemQuery, canvasFindItem(item().ref), item().type === 'lyrics' ? 'albums' : itemStore);
     const rowRange = (k, label, min, max, unit = '') => { const v = k === 'size' ? profileCanvas.fontSize() : item()[k]; return `<div class="pf-row"><label for="it-${k}">${label}</label><input type="range" id="it-${k}" data-k="${k}" data-unit="${unit}" min="${min}" max="${max}" value="${v}"><output>${v}${unit}</output></div>`; };
     const rowSeg = (k, label, options) => `<div class="pf-label">${label}</div><div class="pf-seg" role="group" aria-label="${label}" data-seg="${k}">${segHtml(options, item()[k])}</div>`;
     const rowCheck = (k, label) => `<label class="pf-check"><input type="checkbox" data-k="${k}"${item()[k] ? ' checked' : ''}> ${label}</label>`;
     const rowText = (k, placeholder, max, area) => (area
         ? `<textarea class="pf-text" rows="${area}" data-k="${k}" maxlength="${max}" placeholder="${placeholder}" aria-label="${placeholder}">${esc(item()[k])}</textarea>`
         : `<input type="text" class="pf-text" data-k="${k}" maxlength="${max}" value="${esc(item()[k])}" placeholder="${placeholder}" aria-label="${placeholder}">`);
-    const pickerHtml = placeholder => `<input type="search" class="pf-text" id="it-search" value="${esc(itemQuery)}" placeholder="${placeholder}" aria-label="${placeholder}"><div class="pf-covers" id="it-covers">${coversHtml(itemQuery, canvasFindItem(item().ref))}</div>`;
+    const pickerHtml = placeholder => `${item().type === 'cover' ? `<div class="pf-seg pf-stores" id="it-stores" role="group" aria-label="Qué portadas">${segHtml(STORE_LABELS, itemStore)}</div>` : ''}<input type="search" class="pf-text" id="it-search" value="${esc(itemQuery)}" placeholder="${placeholder}" aria-label="${placeholder}"><div class="pf-covers" id="it-covers">${itemCovers()}</div>`;
 
     // Escenas guardadas en las fichas de películas y series
     function scenesHtml() {
@@ -238,6 +242,15 @@ const profileEditor = (() => {
             `<button type="button" data-store="${store}" data-id="${esc(m.id)}" data-n="${n}" title="${esc(m.title)}" aria-label="Escena de ${esc(m.title)}"><img src="${safeImg(s.image)}" alt="" loading="lazy"></button>`).join('')}</div>`;
     }
 
+    const TEXT_STYLES = { bold: ['<b>B</b>', 'Negrita', 'B'], italic: ['<i>I</i>', 'Cursiva', 'I'], underline: ['<u>U</u>', 'Subrayado', 'U'], strike: ['<s>S</s>', 'Tachado'] };
+    function toggleStyle(k) {
+        const it = item();
+        remember();
+        it[k] = !it[k];
+        canvasChanged(false);
+        $('pf-item').querySelector(`[data-toggle="${k}"]`)?.setAttribute('aria-pressed', it[k]);
+    }
+
     function paintItem() {
         const it = item(), box = $('pf-item');
         box.classList.toggle('hidden', !it);
@@ -245,8 +258,8 @@ const profileEditor = (() => {
         const parts = [];
         if (it.type === 'name') parts.push(`<input type="text" class="pf-text" data-field="profile-name-edit" value="${esc($('profile-name-edit').value)}" aria-label="Tu nombre">`);
         if (it.type === 'bio') parts.push(`<textarea class="pf-text" rows="2" maxlength="150" data-field="profile-bio-edit" aria-label="Tu bio">${esc($('profile-bio-edit').value)}</textarea>`);
-        if (it.type === 'text') parts.push(rowText('text', 'Escribe aquí tu frase', 500, 3), rowText('by', 'Quién lo dijo (opcional)', 80));
-        if (it.type === 'lyrics') parts.push(rowText('text', `Un trozo de la letra, ${CANVAS_LYRICS_LINES} líneas como mucho`, 320, 5), rowText('by', 'Canción y artista', 80),
+        if (it.type === 'text') parts.push(rowText('text', 'Escribe aquí tu frase', 500, 3), '<div class="pf-label">Autor</div>', rowText('by', 'Quién lo dijo (opcional)', 80));
+        if (it.type === 'lyrics') parts.push(rowText('text', `Un trozo de la letra, ${CANVAS_LYRICS_LINES} líneas como mucho`, 320, 5), '<div class="pf-label">Autor</div>', rowText('by', 'Artista y canción (opcional)', 80),
             '<div class="pf-label">Al pulsar, abre</div>', pickerHtml('Busca el álbum...'));
         if (it.type === 'cover') parts.push(pickerHtml('Busca una portada...'));
         if (it.type === 'scene') parts.push(scenesHtml());
@@ -266,7 +279,8 @@ const profileEditor = (() => {
         if ('badge' in it) parts.push(rowCheck('badge', 'Enseñar la nota'));
         if (CANVAS_TEXT.includes(it.type)) {
             const fonts = Object.entries(PROFILE_FONTS).filter(([k]) => k !== 'inter').map(([k, f]) => `<button type="button" data-v="${k}" aria-pressed="${k === it.font}" style="font-family:${esc(f[1])}">${f[0]}</button>`).join('');
-            parts.push(rowRange('size', 'Tamaño', 10, 260), rowSeg('align', 'Alineación', { left: 'Izquierda', center: 'Centro', right: 'Derecha' }),
+            const styles = Object.entries(TEXT_STYLES).map(([k, [mark, label, key]]) => `<button type="button" data-toggle="${k}" aria-pressed="${it[k]}" aria-label="${label}" title="${label}${key ? ` (Ctrl+${key})` : ''}">${mark}</button>`).join('');
+            parts.push(rowRange('size', 'Tamaño', 10, 260), `<div class="pf-label">Estilo</div><div class="pf-seg pf-styles" role="group" aria-label="Estilo">${styles}</div>`, rowSeg('align', 'Alineación', { left: 'Izquierda', center: 'Centro', right: 'Derecha' }),
                 `<div class="pf-label">Fuente</div><div class="pf-fonts-grid pf-fonts-short" role="group" aria-label="Fuente" data-seg="font"><button type="button" data-v="" aria-pressed="${!it.font}">BitRevs</button>${fonts}</div>`);
         }
         if ('color' in it) parts.push(`<div class="pf-row"><label for="it-color">Color</label>${it.color ? '<button type="button" class="pf-reset pf-inline" data-do="nocolor">Automático</button>' : ''}<input type="color" id="it-color" data-k="color" value="${it.color || (it.type === 'box' ? '#888888' : profileColors(draft.bg)?.ink || '#1a1a1a')}"></div>`);
@@ -281,7 +295,7 @@ const profileEditor = (() => {
     $('pf-item').addEventListener('input', e => {
         const it = item(), t = e.target;
         if (!it) return;
-        if (t.id === 'it-search') { itemQuery = t.value; $('it-covers').innerHTML = coversHtml(itemQuery, canvasFindItem(it.ref)); return; }
+        if (t.id === 'it-search') { itemQuery = t.value; $('it-covers').innerHTML = itemCovers(); return; }
         if (t.dataset.field) { $(t.dataset.field).value = t.value; changed(); return; }
         const k = t.dataset.k;
         if (!k) return;
@@ -292,17 +306,29 @@ const profileEditor = (() => {
         } else it[k] = t.type === 'range' ? Number(t.value) : t.type === 'checkbox' ? t.checked : t.value;
         if (t.type === 'range') t.nextElementSibling.textContent = t.value + t.dataset.unit;
         canvasChanged(false);                    // sin repintar: se perdería el foco
+        if (k === 'size' || k === 'r') profileCanvas.showGaps();
     });
     $('pf-item').addEventListener('click', e => {
         const it = item(), b = e.target.closest('button');
         if (!it || !b) return;
         const seg = b.closest('[data-seg]')?.dataset.seg;
         const items = draft.canvas.items, at = items.indexOf(it);
+        if (b.dataset.toggle) { toggleStyle(b.dataset.toggle); return; }
         if (seg) {
             remember();
             it[seg] = b.dataset.v;
+            if (seg === 'font' && it.type === 'name') {
+                it.bold = canvasBoldName(it.font);
+                $('pf-item').querySelector('[data-toggle="bold"]').setAttribute('aria-pressed', it.bold);
+            }
             canvasChanged(false);
             b.closest('[data-seg]').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+            return;
+        }
+        if (b.closest('#it-stores')) {
+            itemStore = b.dataset.v;
+            b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+            $('it-covers').innerHTML = itemCovers();
             return;
         }
         if (b.closest('#it-covers')) {
@@ -384,6 +410,9 @@ const profileEditor = (() => {
     $('btn-pf-undo').addEventListener('click', undoLast);
     document.addEventListener('keydown', e => {
         if (!draft?.canvas.on || e.shiftKey || e.altKey || !(e.ctrlKey || e.metaKey)) return;
+        // Negrita, cursiva y subrayado valen también mientras se escribe el texto del elemento
+        const style = Object.keys(TEXT_STYLES).find(k => TEXT_STYLES[k][2]?.toLowerCase() === e.key.toLowerCase());
+        if (style && item() && CANVAS_TEXT.includes(item().type)) { e.preventDefault(); toggleStyle(style); return; }
         // Escribiendo, o con texto de la página seleccionado, los atajos son los del navegador
         if (e.target.closest('input:not([type=range], [type=checkbox], [type=color]), textarea')) return;
         const key = e.key.toLowerCase();
@@ -453,6 +482,13 @@ const profileEditor = (() => {
         changed();
     });
 
+    $('pf-cover-stores').addEventListener('click', e => {
+        const v = e.target.closest('button')?.dataset.v;
+        if (!v) return;
+        bgStore = v;
+        paintCovers();
+        $('pf-cover-stores').querySelector(`[data-v="${v}"]`).focus();
+    });
     $('pf-cover-search').addEventListener('input', e => { query = e.target.value; paintCovers(); });
     $('pf-covers').addEventListener('click', e => {
         const b = e.target.closest('button[data-id]');

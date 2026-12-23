@@ -21,6 +21,9 @@ const CANVAS_SHAPES = { square: 'Recta', soft: 'Suave', circle: 'Círculo', viny
 const CANVAS_CAPTIONS = { subtitle: 'Subtítulo', italic: 'Cursiva', poster: 'Cartel', hand: 'A mano' };
 const CANVAS_LYRICS_LINES = 6;       // las letras tienen derechos de autor y el perfil puede ser público: solo un fragmento
 
+// Hay fuentes de título con un solo grosor: en el nombre van tal cual, sin engordarlas
+const canvasBoldName = font => PROFILE_FONTS[font || 'inter'][3] > 400;
+
 function normalizeCanvas(raw) {
     const src = raw && typeof raw === 'object' ? raw : {};
     const num = (v, min, max, d) => (typeof v === 'number' && isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d);
@@ -40,6 +43,12 @@ function normalizeCanvas(raw) {
             o.size  = num(it.size, 10, 260, 28);
             o.font  = it.font !== 'inter' && Object.hasOwn(PROFILE_FONTS, it.font || '') ? it.font : '';      // '' = Inter, la de BitRevs
             o.align = one(it.align, ['left', 'center', 'right'], 'left');
+            // Lo guardado antes de poder elegirlo se queda como se veía: nombres en negrita, lyrics en cursiva
+            const heavy = o.type === 'name' ? canvasBoldName(o.font) : ['caveat', 'unbounded'].includes(o.font);
+            o.bold   = typeof it.bold === 'boolean' ? it.bold : heavy;
+            o.italic = typeof it.italic === 'boolean' ? it.italic : o.type === 'lyrics';
+            o.underline = it.underline === true;
+            o.strike    = it.strike === true;
         }
         if (CANVAS_TEXT.includes(o.type) || o.type === 'box') o.color = /^#[0-9a-f]{6}$/i.test(it.color) ? it.color.toLowerCase() : '';
         if (o.type === 'text') { o.text = str(it.text, 500); o.by = str(it.by, 80); }
@@ -157,7 +166,7 @@ const profileCanvas = (() => {
     const stage = document.getElementById('cv-stage');
     const parking = document.getElementById('cv-parking');       // bloques que no están en el lienzo
     const sel = document.getElementById('cv-selection');
-    const guideX = document.getElementById('cv-guide-x'), guideY = document.getElementById('cv-guide-y');
+    const gapsBox = document.getElementById('cv-gaps');
     const els = new Map();                                       // id → elemento
     const blockEls = Object.fromEntries(PROFILE_BLOCKS.map(([id, elId]) => [id, document.getElementById(elId)]));
 
@@ -179,11 +188,12 @@ const profileCanvas = (() => {
         return `<div class="cv-pic cv-${it.shape}${it.shadow ? ' cv-shadow' : ''}${url ? '' : ' cv-empty'}"><div class="cv-frame">${img}${extra}</div></div>`;
     }
     function textHtml(it, text, tag = 'div') {
-        const font = PROFILE_FONTS[it.font];
-        const family = (font || PROFILE_FONTS.inter)[1];
-        const weight = it.type === 'name' ? (font || PROFILE_FONTS.inter)[3] : 400;
+        const [, family, , heavy] = PROFILE_FONTS[it.font || 'inter'];
+        const weight = !it.bold ? 400 : it.type === 'name' ? Math.max(700, heavy) : heavy === 800 ? 800 : 700;
+        const line = [it.underline && 'underline', it.strike && 'line-through'].filter(Boolean).join(' ') || 'none';
+        // El autor va aparte: no hereda ni la negrita ni el subrayado
         const by = it.by ? `<small>${esc(it.by)}</small>` : '';
-        return `<${tag} class="cv-text cv-${it.type}" style="font-family:${esc(family)};font-weight:${weight};text-align:${it.align};${it.color ? `color:${it.color}` : ''}">${esc(text)}${by}</${tag}>`;
+        return `<${tag} class="cv-text cv-${it.type}" style="font-family:${esc(family)};text-align:${it.align};${it.color ? `color:${it.color}` : ''}"><span style="font-weight:${weight};font-style:${it.italic ? 'italic' : 'normal'};text-decoration:${line}">${esc(text)}</span>${by}</${tag}>`;
     }
     function innerHtml(it) {
         const link = (item, store, html) => {
@@ -256,6 +266,7 @@ const profileCanvas = (() => {
     }
 
     function render(canvas, newCtx) {
+        showGaps(null);          // las medidas de antes ya no valen (deshacer, cambiar de pantalla...)
         const wasOn = !!current?.on;
         // Lo que está sin rellenar solo se ve editando: que no deje huecos a quien visita el perfil
         if (canvas.on && !edit) canvas = { ...canvas, items: canvas.items.filter(i => !isEmpty(i, newCtx || ctx)) };
@@ -280,7 +291,7 @@ const profileCanvas = (() => {
             return;                                  // applyProfileBlocks devuelve los bloques a su sitio
         }
         layout = canvasLayout(canvas, deviceNow());
-        loadProfileFonts(canvas.items.map(i => i.font).filter(Boolean));
+        loadProfileFonts(canvas.items.map(i => i.font || (i.italic ? 'inter' : '')).filter(Boolean));
 
         const usedBlocks = new Set(canvas.items.map(i => i.block).filter(Boolean));
         Object.entries(blockEls).forEach(([id, el]) => {
@@ -321,6 +332,7 @@ const profileCanvas = (() => {
     function select(id, opts = {}) {
         if (id !== selected) framing = false;
         selected = id && item(id) ? id : null;
+        showGaps(null);
         paintSelection();
         if (!opts.silent) edit?.select(selected);
     }
@@ -334,6 +346,102 @@ const profileCanvas = (() => {
         sel.style.width = `${p.w}px`;
         sel.style.height = `${h}px`;
         sel.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${it.r}deg)`;
+        sel.classList.toggle('cv-short', h * scale < 60);      // en lo bajito, los lados no se pisan con las esquinas
+    }
+
+    // ── Márgenes: distancia a los vecinos, como en Canva ──
+    // Cada elemento como rectángulo por ejes: a = el eje que se mide, b = el otro. Los girados, por lo que ocupan.
+    function rectOf(i, axis, p = layout[i.id]) {
+        const h = els.get(i.id)?.offsetHeight || p.h, rad = i.r * Math.PI / 180;
+        const c = Math.abs(Math.cos(rad)), s = Math.abs(Math.sin(rad));
+        const w2 = (p.w * c + h * s) / 2, h2 = (p.w * s + h * c) / 2, cx = p.x + p.w / 2, cy = p.y + h / 2;
+        return axis === 'x' ? { id: i.id, a0: cx - w2, a1: cx + w2, b0: cy - h2, b1: cy + h2 }
+            : { id: i.id, a0: cy - h2, a1: cy + h2, b0: cx - w2, b1: cx + w2 };
+    }
+    const rects = (axis, skip) => current.items.filter(i => i.id !== skip && layout[i.id]).map(i => rectOf(i, axis));
+    const linesOf = r => [r.a0, (r.a0 + r.a1) / 2, r.a1];
+    const stageLines = axis => { const W = CANVAS_W[deviceNow()]; return axis === 'x' ? [0, 20, W / 2, W - 20, W] : []; };
+    const inside = (r, o) => r.a0 >= o.a0 && r.a1 <= o.a1 && r.b0 >= o.b0 && r.b1 <= o.b1;
+    const facing = (r, s) => r.b0 < s.b1 && s.b0 < r.b1;
+    const nextTo = (r, list) => list.filter(o => o.a0 >= r.a1 && facing(r, o)).sort((m, n) => m.a0 - n.a0)[0];
+    const prevTo = (r, list) => list.filter(o => o.a1 <= r.a0 && facing(r, o)).sort((m, n) => n.a1 - m.a1)[0];
+    const gapOf = (from, to) => ({ from, to, size: to.a0 - from.a1 });
+    // Huecos entre los demás elementos: con los que se compara el que se mueve
+    const otherGaps = list => list.map(r => [r, nextTo(r, list)]).filter(([, n]) => n).map(([r, n]) => gapOf(r, n)).filter(g => g.size > 0);
+
+    // Imán de márgenes: centrado entre dos vecinos, o con el mismo hueco que ya hay entre otros
+    function snapGap(axis, id, me) {
+        const list = rects(axis, id), T = 6 / scale;
+        const prev = prevTo(me, list), next = nextTo(me, list);
+        const moves = [];
+        if (prev && next) moves.push(((next.a0 - me.a1) - (me.a0 - prev.a1)) / 2);
+        otherGaps(list).forEach(({ size }) => {
+            if (prev) moves.push(prev.a1 + size - me.a0);
+            if (next) moves.push(next.a0 - size - me.a1);
+        });
+        const d = moves.filter(m => Math.abs(m) <= T).sort((m, n) => Math.abs(m) - Math.abs(n))[0];
+        return d === undefined ? null : { d };
+    }
+
+    let gapsTimer = null;
+    function showGaps(id) {
+        clearTimeout(gapsTimer);
+        gapsBox.innerHTML = '';
+        if (!id || !edit || !layout[id]) return;
+        const refs = new Set();          // con quién se compara: se marca su contorno
+        const add = (cls, style, html = '') => {
+            const el = document.createElement('div');
+            el.className = cls;
+            Object.entries(style).forEach(([k, v]) => { el.style[k] = `${v}px`; });
+            el.innerHTML = html;
+            gapsBox.append(el);
+        };
+        const found = [];
+        ['x', 'y'].forEach(axis => {
+            const all = rects(axis), me = all.find(r => r.id === id), list = all.filter(r => r.id !== id);
+            // Alineación: una línea por cada borde o centro que coincide, de un elemento al otro
+            linesOf(me).forEach(at => {
+                const same = list.filter(o => linesOf(o).some(l => Math.abs(l - at) <= 0.6));
+                const page = stageLines(axis).some(l => Math.abs(l - at) <= 0.6);
+                if (!same.length && !page) return;
+                same.forEach(o => refs.add(o.id));
+                const from = page ? 0 : Math.min(me.b0, ...same.map(o => o.b0)) - 8;
+                const to = page ? (axis === 'x' ? stage.offsetHeight : stage.offsetWidth) : Math.max(me.b1, ...same.map(o => o.b1)) + 8;
+                add(`cv-guide cv-guide-${axis}`, axis === 'x' ? { left: at, top: from, height: to - from } : { top: at, left: from, width: to - from });
+            });
+            // Encima de otro: márgenes hasta sus bordes. Y al revés, si es él quien contiene a otros.
+            const area = o => (o.a1 - o.a0) * (o.b1 - o.b0);
+            const holder = list.filter(o => inside(me, o)).sort((m, n) => area(m) - area(n))[0];
+            const held = holder ? [] : list.filter(o => inside(o, me));
+            const edges = (out, r) => [gapOf({ ...r, a1: out.a0 }, r), gapOf(r, { ...r, a0: out.a1 })];
+            const prev = prevTo(me, list), next = nextTo(me, list);
+            let mine = [prev && gapOf(prev, me), next && gapOf(me, next)];
+            if (holder) {
+                refs.add(holder.id);
+                mine = edges(holder, me).map((g, n) => (mine[n] && mine[n].size < g.size ? mine[n] : g));
+            } else if (held.length) {
+                const all4 = k => held.map(o => o[k]);
+                mine.push(...edges(me, { a0: Math.min(...all4('a0')), a1: Math.max(...all4('a1')), b0: Math.min(...all4('b0')), b1: Math.max(...all4('b1')) }));
+            }
+            mine = mine.filter(g => g && Math.round(g.size) > 0);
+            // De los demás, solo los que miden lo mismo: son los que confirman que está igualado
+            const same = otherGaps(list).filter(g => mine.some(m => Math.abs(m.size - g.size) <= 1));
+            [...mine, ...same].forEach(g => found.push({ ...g, axis }));
+        });
+        found.forEach(g => {
+            // Se admite 1 px: entre dos vecinos con hueco impar no hay centro exacto
+            const twins = found.filter(o => Math.abs(o.size - g.size) <= 1);
+            const mid = (Math.max(g.from.b0, g.to.b0) + Math.min(g.from.b1, g.to.b1)) / 2;
+            add(`cv-gap cv-gap-${g.axis}${twins.length > 1 ? ' cv-gap-equal' : ''}`,
+                g.axis === 'x' ? { left: g.from.a1, top: mid, width: g.size } : { top: g.from.a1, left: mid, height: g.size },
+                `<span>${Math.round(Math.min(...twins.map(o => o.size)))}</span>`);
+        });
+        refs.forEach(o => { const r = rectOf(item(o), 'x'); add('cv-ref', { left: r.a0, top: r.b0, width: r.a1 - r.a0, height: r.b1 - r.b0 }); });
+    }
+    // Al soltar se quedan un momento, para poder leerlos
+    function hideGapsSoon() {
+        clearTimeout(gapsTimer);
+        gapsTimer = setTimeout(() => { gapsBox.innerHTML = ''; }, 3000);
     }
 
     // ── Gestos: mover, escalar, girar y encuadrar ──
@@ -353,30 +461,20 @@ const profileCanvas = (() => {
     }
 
     // Imán: bordes y centro de los demás elementos y del lienzo
-    function snap(id, p, h) {
-        const W = CANVAS_W[deviceNow()], T = 6 / scale;
-        const xs = [0, 20, W / 2, W - 20, W], ys = [];
-        current.items.forEach(o => {
-            if (o.id === id || o.r) return;
-            const q = layout[o.id], qh = els.get(o.id)?.offsetHeight || q.h;
-            xs.push(q.x, q.x + q.w / 2, q.x + q.w);
-            ys.push(q.y, q.y + qh / 2, q.y + qh);
-        });
-        const best = (lines, start, size) => {
-            let r = null;
-            lines.forEach(l => [0, size / 2, size].forEach(o => {
-                const d = l - (start + o);
-                if (Math.abs(d) <= T && (!r || Math.abs(d) < Math.abs(r.d))) r = { d, l };
-            }));
-            return r;
-        };
-        return [best(xs, p.x, p.w), best(ys, p.y, h)];
+    function nearestLine(axis, id, points) {
+        const lines = [...stageLines(axis), ...rects(axis, id).flatMap(linesOf)];
+        let r = null;
+        lines.forEach(l => points.forEach(p => {
+            const d = l - p;
+            if (Math.abs(d) <= 6 / scale && (!r || Math.abs(d) < Math.abs(r.d))) r = { d };
+        }));
+        return r;
     }
-    function guides(gx, gy) {
-        guideX.classList.toggle('hidden', !gx);
-        guideY.classList.toggle('hidden', !gy);
-        if (gx) guideX.style.left = `${gx.l}px`;
-        if (gy) guideY.style.top = `${gy.l}px`;
+    // Entre alinear bordes e igualar márgenes, gana lo que quede más cerca
+    function snap(axis, id, p) {
+        const me = rectOf(item(id), axis, p);
+        const g = nearestLine(axis, id, linesOf(me)), m = snapGap(axis, id, me);
+        return (g && m ? (Math.abs(m.d) < Math.abs(g.d) ? m : g) : g || m)?.d || 0;
     }
 
     stage.addEventListener('pointerdown', e => {
@@ -395,10 +493,15 @@ const profileCanvas = (() => {
         const rect = stage.getBoundingClientRect();
         const center = { x: rect.left + (p0.x + p0.w / 2) * scale, y: rect.top + (p0.y + h0 / 2) * scale };
         const mode = handle || (framing ? 'frame' : 'move');
+        // Qué lado sigue al ratón: esquinas nw, ne, sw y se; en los laterales, solo el ancho
+        const corner = ['nw', 'ne', 'sw', 'se'].includes(mode);
+        const sx = mode === 'left' || mode === 'nw' || mode === 'sw' ? -1 : 1;
+        const sy = mode === 'nw' || mode === 'ne' ? -1 : 1;
         let moved = false;
+        if (mode !== 'frame') showGaps(id);
 
         const onMove = ev => {
-            const dx = (ev.clientX - start.x) / scale, dy = (ev.clientY - start.y + window.scrollY - start.scroll) / scale;
+            let dx = (ev.clientX - start.x) / scale, dy = (ev.clientY - start.y + window.scrollY - start.scroll) / scale;
             if (!moved) {
                 if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return;   // un clic no mueve nada
                 moved = true;
@@ -412,31 +515,35 @@ const profileCanvas = (() => {
                 if (ev.clientY > window.innerHeight - 50) window.scrollBy(0, 14);
                 else if (ev.clientY < 90) window.scrollBy(0, -14);
                 p.x = p0.x + dx; p.y = p0.y + dy;
-                const [gx, gy] = ev.altKey || it.r ? [null, null] : snap(id, p, h0);
-                p.x = Math.round(p.x + (gx?.d || 0)); p.y = Math.round(p.y + (gy?.d || 0));
-                guides(gx, gy);
+                const sxy = ev.altKey ? [0, 0] : [snap('x', id, p), snap('y', id, p)];
+                p.x = Math.round(p.x + sxy[0]); p.y = Math.round(p.y + sxy[1]);
             } else if (mode === 'rotate') {
                 let deg = Math.atan2(ev.clientY - center.y, ev.clientX - center.x) * 180 / Math.PI - 90;
                 deg = ((Math.round(deg) + 540) % 360) - 180;
                 const right = Math.round(deg / 45) * 45;
                 it.r = !ev.altKey && Math.abs(deg - right) <= 4 ? (right === -180 ? 180 : right) : deg;
-            } else if (mode === 'resize' || mode === 'left' || mode === 'right') {
+            } else if (corner || mode === 'left' || mode === 'right') {
                 // En los ejes del elemento, aunque esté girado, y sin que se mueva el lado contrario.
                 // Los lados cambian solo el ancho (el texto se parte en más líneas); la esquina, el tamaño entero.
-                const text = CANVAS_TEXT.includes(it.type), side = mode === 'left' ? -1 : 1;
+                const text = CANVAS_TEXT.includes(it.type);
                 const min = text ? 40 : 24;
-                let w = Math.round(Math.max(min, p0.w + side * (dx * cos + dy * sin)));
+                // El borde que se estira también se engancha a los demás (girado no: sus lados no van rectos)
+                if (!it.r && !ev.altKey) {
+                    dx += nearestLine('x', id, [(sx > 0 ? p0.x + p0.w : p0.x) + dx])?.d || 0;
+                    if (corner) dy += nearestLine('y', id, [(sy > 0 ? p0.y + p0.h : p0.y) + dy])?.d || 0;
+                }
+                let w = Math.round(Math.max(min, p0.w + sx * (dx * cos + dy * sin)));
                 let h = text ? h0 : p0.h;
-                if (mode === 'resize' && text) {
+                if (corner && text) {
                     const f = Math.min(260, Math.max(10, Math.floor(f0 * w / p0.w)));
                     w = Math.round(p0.w * f / f0);               // caja y letra crecen igual: las líneas no se parten de otra forma
                     if (deviceNow() === 'mobile') p.s = f; else it.size = f;
-                } else if (mode === 'resize') {
-                    h = CANVAS_LOCK.includes(it.type) !== ev.shiftKey ? w * p0.h / p0.w : Math.max(16, p0.h - dx * sin + dy * cos);
+                } else if (corner) {
+                    h = CANVAS_LOCK.includes(it.type) !== ev.shiftKey ? w * p0.h / p0.w : Math.max(16, p0.h + sy * (dy * cos - dx * sin));
                 }
                 p.w = w;
                 if (text) { place(it); h = els.get(id).offsetHeight; }
-                const ox = side * (w - p0.w) / 2, oy = (h - (text ? h0 : p0.h)) / 2;
+                const ox = sx * (w - p0.w) / 2, oy = sy * (h - (text ? h0 : p0.h)) / 2;
                 const cy0 = p0.y + (text ? h0 : p0.h) / 2;
                 p.h = Math.round(h);
                 p.x = Math.round(p0.x + p0.w / 2 + ox * cos - oy * sin - w / 2);
@@ -450,14 +557,15 @@ const profileCanvas = (() => {
             }
             place(it);
             paintSelection();
+            showGaps(id);
         };
         const onEnd = () => {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onEnd);
             window.removeEventListener('pointercancel', onEnd);
-            guides(null, null);
             stage.classList.remove('cv-dragging');
-            if (moved && edit) { measure(); edit.change(); }
+            if (moved && edit) { measure(); edit.change(); if (mode !== 'frame') showGaps(id); }
+            hideGapsSoon();
         };
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onEnd);
@@ -491,6 +599,8 @@ const profileCanvas = (() => {
             ownLayout();
             layout[selected].x += move[0]; layout[selected].y += move[1];
             edit.change();
+            showGaps(selected);
+            hideGapsSoon();
         } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); edit.remove(); }
         else if (e.key === 'Escape') { if (framing) setFraming(false); else select(null); }
     });
@@ -502,9 +612,10 @@ const profileCanvas = (() => {
     return {
         render, select, setFraming, measure, ownLayout,
         focus: id => els.get(id)?.focus({ preventScroll: true }),
+        showGaps: () => { if (selected) { showGaps(selected); hideGapsSoon(); } },
         fontSize: () => Math.round(fontOf(item(selected))),
         startEdit(hooks) { edit = hooks; device = window.innerWidth < 700 ? 'mobile' : 'desktop'; stage.classList.add('cv-editing'); },
-        stopEdit() { edit = null; device = null; selected = null; framing = false; stage.classList.remove('cv-editing', 'cv-framing'); paintSelection(); },
+        stopEdit() { edit = null; device = null; selected = null; framing = false; stage.classList.remove('cv-editing', 'cv-framing'); paintSelection(); showGaps(null); },
         setDevice(d) { device = d; stage.dataset.device = d; wrap.classList.toggle('cv-phone', d === 'mobile' && window.innerWidth >= 700); if (current) render(current); },
         device: deviceNow,
         selected: () => selected,
