@@ -1,5 +1,8 @@
 firebase-debug.log
 .firebase/
 Claude outputs/
+.claude/
+CLAUDE.md
+CLAUDE.local.md
 node_modules/
 *-1.*
