@@ -18,6 +18,20 @@
 <script src="js/core/header.js?v=dev"></script>
 
     <main>
+        <!-- Lienzo libre (js/pages/profile-canvas.js): cuando está activo sustituye a todo lo de abajo -->
+        <div class="cv-bar" id="cv-bar"></div>
+        <div class="cv-wrap hidden" id="profile-canvas">
+            <div class="cv-stage" id="cv-stage">
+                <div class="cv-guide cv-guide-x hidden" id="cv-guide-x"></div>
+                <div class="cv-guide cv-guide-y hidden" id="cv-guide-y"></div>
+                <div class="cv-selection hidden" id="cv-selection" aria-hidden="true">
+                    <span class="cv-handle cv-handle-rotate" data-handle="rotate"></span>
+                    <span class="cv-handle cv-handle-resize" data-handle="resize"></span>
+                </div>
+            </div>
+        </div>
+        <div id="cv-parking" hidden></div>
+
         <!-- Hero card -->
         <div class="profile-hero-card" id="profile-layout">
             <div class="profile-banner" id="profile-banner-view">
@@ -43,16 +57,7 @@
                     </div>
                     <p id="profile-bio-view" class="hidden"></p>
                     <textarea id="profile-bio-edit" class="profile-bio-edit hidden" placeholder="Escribe algo sobre ti..." maxlength="150" rows="2"></textarea>
-                    <div class="accent-picker hidden" id="accent-picker">
-                        <div class="accent-picker-label">Color de acento</div>
-                        <div class="accent-swatches" id="accent-swatches"></div>
-                    </div>
                 </div>
-            </div>
-
-            <div id="edit-actions" class="edit-actions-bar hidden">
-                <button id="btn-cancel-edit" class="edit-cancel-btn">Cancelar</button>
-                <button id="btn-save-edit" class="save-btn">Guardar cambios</button>
             </div>
         </div>
 
@@ -81,12 +86,84 @@
         </div>
 
         <!-- Activity -->
-        <div class="profile-section">
+        <div class="profile-section" id="section-activity">
             <div class="profile-section-title">Actividad reciente</div>
             <div id="activity-list"></div>
         </div>
     </main>
 
+    <!-- Panel de personalización (js/pages/profile-editor.js). Se abre con "Editar perfil" -->
+    <aside id="profile-editor" class="pf-editor hidden" aria-label="Personaliza tu perfil">
+        <div class="pf-editor-head">
+            <h2>Personaliza tu perfil</h2>
+            <p id="pf-editor-hint"></p>
+        </div>
+        <div class="pf-editor-body">
+            <section id="pf-item" class="pf-item hidden" aria-label="Elemento seleccionado"></section>
+            <details open>
+                <summary>Diseño</summary>
+                <div class="pf-seg" id="pf-mode" role="group" aria-label="Tipo de diseño"></div>
+                <div id="pf-canvas-tools">
+                    <div class="pf-label">Añadir</div>
+                    <div class="pf-seg" id="pf-add"></div>
+                    <div class="pf-label">Pantalla que estás colocando</div>
+                    <div class="pf-seg" id="pf-device" role="group" aria-label="Pantalla"></div>
+                    <p class="pf-hint" id="pf-device-hint"></p>
+                    <button type="button" class="pf-reset hidden" id="btn-pf-mobile-auto">Volver a colocar el móvil solo</button>
+                    <div class="pf-label">Empezar desde</div>
+                    <div class="pf-seg" id="pf-starters"></div>
+                    <button type="button" class="edit-btn pf-undo" id="btn-pf-undo">Deshacer</button>
+                </div>
+            </details>
+            <details>
+                <summary>Ambiente</summary>
+                <div class="pf-label">Color de acento</div>
+                <div class="accent-swatches" id="accent-swatches"></div>
+                <div class="pf-label">Fondo</div>
+                <div class="pf-seg" id="pf-bg-type" role="group" aria-label="Tipo de fondo"></div>
+                <div class="pf-row" id="pf-row-image"><button type="button" class="edit-btn" id="btn-pf-image">Elegir imagen</button></div>
+                <div id="pf-row-cover">
+                    <input type="search" class="pf-text" id="pf-cover-search" placeholder="Busca una portada..." aria-label="Buscar una portada para el fondo">
+                    <div class="pf-covers" id="pf-covers"></div>
+                </div>
+                <div class="pf-row" id="pf-row-c1"><label for="pf-c1" id="pf-c1-label">Color</label><input type="color" id="pf-c1"></div>
+                <div class="pf-row" id="pf-row-c2"><label for="pf-c2">Color final</label><input type="color" id="pf-c2"></div>
+                <div class="pf-row" id="pf-row-angle"><label for="pf-angle">Dirección</label><input type="range" id="pf-angle" min="0" max="360" step="5"><output id="pf-angle-out" for="pf-angle"></output></div>
+                <div class="pf-row" id="pf-row-blur"><label for="pf-blur">Desenfoque</label><input type="range" id="pf-blur" min="0" max="60" step="1"><output id="pf-blur-out" for="pf-blur"></output></div>
+                <div class="pf-row" id="pf-row-veil"><label for="pf-veil">Velo</label><input type="range" id="pf-veil" min="0" max="95" step="1"><output id="pf-veil-out" for="pf-veil"></output></div>
+                <label class="pf-check" id="pf-row-grain"><input type="checkbox" id="pf-grain"> Grano de película</label>
+                <label class="pf-check" id="pf-row-header"><input type="checkbox" id="pf-header"> Colorear también la cabecera de la web</label>
+                <p class="pf-warning" id="pf-contrast" aria-live="polite"></p>
+            </details>
+            <details>
+                <summary>Fuentes</summary>
+                <div class="pf-label">Títulos</div>
+                <div class="pf-fonts-grid" id="pf-font-title" role="group" aria-label="Fuente de los títulos"></div>
+                <div class="pf-label">Textos</div>
+                <div class="pf-fonts-grid" id="pf-font-text" role="group" aria-label="Fuente de los textos"></div>
+            </details>
+            <details id="pf-blocks-section">
+                <summary>Bloques</summary>
+                <p class="pf-hint">Ordena, oculta y ponles el título que quieras.</p>
+                <div class="pf-blocks" id="pf-blocks"></div>
+            </details>
+            <details>
+                <summary>Pestaña del navegador</summary>
+                <div class="pf-label">Icono</div>
+                <div class="pf-seg" id="pf-tab-icon" role="group" aria-label="Icono de la pestaña"></div>
+                <label class="pf-label" for="pf-tab-title">Título</label>
+                <input type="text" class="pf-text" id="pf-tab-title" maxlength="40" placeholder="El de siempre">
+            </details>
+            <button type="button" class="pf-reset" id="btn-pf-reset">Volver al estilo original</button>
+        </div>
+        <div id="edit-actions" class="pf-editor-actions hidden">
+            <button type="button" id="btn-cancel-edit" class="edit-cancel-btn">Cancelar</button>
+            <button type="button" id="btn-save-edit" class="save-btn">Guardar cambios</button>
+        </div>
+    </aside>
+
+    <input type="file" id="input-pf-item" accept="image/*" class="hidden">
+    <input type="file" id="input-pf-bg" accept="image/*" class="hidden">
     <input type="file" id="input-avatar" accept="image/*" class="hidden">
     <input type="file" id="input-banner" accept="image/*" class="hidden">
 
@@ -97,6 +174,9 @@
 <script src="js/core/auth-guard.js?v=dev"></script>
 <script src="js/core/bitrevs-ui.js?v=dev"></script>
 <script src="js/core/db.js?v=dev"></script>
+<script src="js/pages/profile-style.js?v=dev"></script>
+<script src="js/pages/profile-canvas.js?v=dev"></script>
+<script src="js/pages/profile-editor.js?v=dev"></script>
 <script src="js/pages/profile.js?v=dev"></script>
 </body>
 </html>

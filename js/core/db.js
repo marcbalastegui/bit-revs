@@ -384,7 +384,7 @@ async function deleteItemFromDB(storeName, id) {
 const IMAGE_FIELDS = {
     albums: ['coverBase64'], movies: ['coverBase64'], series: ['coverBase64'],
     artists: ['photo', 'banner'], directors: ['photo'], collections: ['banner'],
-    userProfile: ['avatarData', 'bannerData'], articleImages: ['data'],
+    userProfile: ['avatarData', 'bannerData', 'bgData'], articleImages: ['data'],
 };
 const COVER_STORES = ['albums', 'movies', 'series'];
 const isDataImage  = v => typeof v === 'string' && v.startsWith('data:image');
@@ -411,6 +411,14 @@ function imageSlots(storeName, item) {
     const slots = (IMAGE_FIELDS[storeName] || []).map(f => ({ key: f, get: () => item[f], set: v => { item[f] = v; } }));
     if (Array.isArray(item.scenes)) item.scenes.forEach((sc, i) => {
         if (sc && typeof sc === 'object') slots.push({ key: `scene${i}`, get: () => sc.image, set: v => { sc.image = v; } });
+    });
+    // Lienzo del perfil: solo las imágenes subidas desde él. Una escena traída de una ficha es de esa ficha: no se borra
+    if (storeName === 'userProfile' && Array.isArray(item.style?.canvas?.items)) item.style.canvas.items.forEach(it => {
+        if (it && 'image' in it) slots.push({
+            key: `cv${it.id}`,
+            get: () => (isDataImage(it.image) || (isStorageUrl(it.image) && it.image.includes('userProfile-')) ? it.image : null),
+            set: v => { it.image = v; },
+        });
     });
     return slots;
 }

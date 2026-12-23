@@ -30,7 +30,21 @@ function getDefaultBannerGradient(accentColor) {
     const r = parseInt(hex.slice(0, 2), 16);
     const g = parseInt(hex.slice(2, 4), 16);
     const b = parseInt(hex.slice(4, 6), 16);
-    return `linear-gradient(135deg, rgba(${r},${g},${b},0.22) 0%, rgba(235,235,235,0.7) 100%)`;
+    // Con fondo propio, el gris claro del final desentona: acaba en el color de las tarjetas
+    const end = document.documentElement.classList.contains('pf-custom-bg') ? 'var(--bg-card)' : 'rgba(235,235,235,0.7)';
+    return `linear-gradient(135deg, rgba(${r},${g},${b},0.22) 0%, ${end} 100%)`;
+}
+
+const profileAccent = () => (btnEditProfile.classList.contains('hidden') ? tempAccentColor : currentProfileData?.accentColor) || '#FF66CC';
+
+// Fondo, fuentes, bloques y pestaña (profile-style.js). Editando, con lo que haya en el panel sin guardar.
+function applyStyleFrom({ style, bgData, accentColor, avatarData, bannerData, userName, bio }) {
+    applyProfileStyle(style, { bgData, accent: accentColor || '#FF66CC', name: userName, bio, avatar: avatarData, banner: bannerData });
+}
+function previewStyle() {
+    applyStyleFrom({ ...profileEditor.result(), accentColor: tempAccentColor, avatarData: tempAvatarData, bannerData: tempBannerData,
+        userName: profileNameEdit.value.trim(), bio: document.getElementById('profile-bio-edit').value.trim() });
+    if (!tempBannerData) bannerView.style.backgroundImage = getDefaultBannerGradient(tempAccentColor);
 }
 
 // ── CARGA INICIAL ─────────────────────────────────────────────────────────
@@ -69,6 +83,11 @@ async function loadProfilePage() {
     renderScrollSection(allMovies, 'scroll-movies', 'movie');
     renderScrollSection(allSeries, 'scroll-series', 'series');
     renderActivity(allAlbums, allMovies, allSeries);
+
+    // El fondo de portada necesita los álbumes, que acaban de llegar
+    profileItems = { albums: allAlbums, movies: allMovies, series: allSeries };
+    if (btnEditProfile.classList.contains('hidden')) { profileEditor.refreshItems(); previewStyle(); }
+    else if (currentProfileData.style?.bg?.type === 'cover' || currentProfileData.style?.canvas?.on) applyStyleFrom(currentProfileData);
 }
 
 // @usuario bajo el nombre (perfil público). Sin @usuario, un enlace para elegirlo en Ajustes.
@@ -152,6 +171,7 @@ async function renderProfileArticles() {
 function applyProfileDataToUI(data) {
     const accent = data.accentColor || '#FF66CC';
     document.documentElement.style.setProperty('--profile-accent', accent);
+    applyStyleFrom(data);
 
     // Name
     profileNameView.textContent = data.userName;
@@ -321,23 +341,45 @@ function renderAccentPicker(currentAccent) {
 
     swatchesEl.innerHTML = '';
     ACCENT_COLORS.forEach(color => {
-        const sw = document.createElement('div');
+        const sw = document.createElement('button');
+        sw.type = 'button';
+        sw.setAttribute('aria-label', `Acento ${color}`);
+        sw.setAttribute('aria-pressed', color === currentAccent);
         sw.className = 'accent-swatch' + (color === currentAccent ? ' selected' : '');
         sw.style.background = color;
         sw.dataset.color = color;
         sw.addEventListener('click', () => {
-            document.querySelectorAll('.accent-swatch').forEach(s => s.classList.remove('selected'));
-            sw.classList.add('selected');
-            tempAccentColor = color;
-            // Live preview
-            document.documentElement.style.setProperty('--profile-accent', color);
-            avatarCircle.style.boxShadow = `0 0 0 3px ${color}`;
-            if (!tempBannerData) {
-                bannerView.style.backgroundImage = getDefaultBannerGradient(color);
-            }
+            pickAccent(color);
+            markSwatch(sw);
         });
         swatchesEl.appendChild(sw);
     });
+
+    // Cualquier otro color
+    const custom = document.createElement('input');
+    custom.type = 'color';
+    custom.className = 'accent-custom';
+    custom.title = 'Otro color';
+    custom.setAttribute('aria-label', 'Otro color de acento');
+    custom.value = currentAccent;
+    custom.classList.toggle('selected', !ACCENT_COLORS.includes(currentAccent));
+    custom.addEventListener('input', () => { pickAccent(custom.value); markSwatch(custom); });
+    swatchesEl.appendChild(custom);
+
+    function markSwatch(el) {
+        [...swatchesEl.children].forEach(s => {
+            s.classList.toggle('selected', s === el);
+            if (s !== custom) s.setAttribute('aria-pressed', s === el);
+        });
+    }
+}
+
+function pickAccent(color) {
+    tempAccentColor = color;
+    document.documentElement.style.setProperty('--profile-accent', color);
+    avatarCircle.style.boxShadow = `0 0 0 3px ${color}`;
+    previewStyle();
+    profileEditor.refreshHints();
 }
 
 // ── EDIT MODE ─────────────────────────────────────────────────────────────
@@ -345,7 +387,6 @@ function renderAccentPicker(currentAccent) {
 function toggleEditMode(isEditing) {
     const bioView = document.getElementById('profile-bio-view');
     const bioEdit = document.getElementById('profile-bio-edit');
-    const accentPicker = document.getElementById('accent-picker');
 
     if (isEditing) {
         btnEditProfile.classList.add('hidden');
@@ -356,9 +397,9 @@ function toggleEditMode(isEditing) {
         profileNameEdit.classList.remove('hidden');
         bioView.classList.add('hidden');
         bioEdit.classList.remove('hidden');
-        accentPicker.classList.remove('hidden');
         renderAccentPicker(tempAccentColor);
-        profileNameEdit.focus();
+        profileEditor.open(currentProfileData.style, currentProfileData.bgData, previewStyle);
+        if (!currentProfileData.style?.canvas?.on) profileNameEdit.focus();
     } else {
         btnEditProfile.classList.remove('hidden');
         editActionsBar.classList.add('hidden');
@@ -367,7 +408,7 @@ function toggleEditMode(isEditing) {
         profileNameView.classList.remove('hidden');
         profileNameEdit.classList.add('hidden');
         bioEdit.classList.add('hidden');
-        accentPicker.classList.add('hidden');
+        profileEditor.close();
         // Show bio only if non-empty
         if (currentProfileData && currentProfileData.bio) {
             bioView.classList.remove('hidden');
@@ -378,6 +419,7 @@ function toggleEditMode(isEditing) {
 }
 
 btnEditProfile.addEventListener('click', () => {
+    if (!currentProfileData) return;      // aún cargando
     tempAvatarData  = currentProfileData.avatarData  ?? null;
     tempBannerData  = currentProfileData.bannerData  ?? null;
     tempAccentColor = currentProfileData.accentColor ?? '#FF66CC';
@@ -400,12 +442,14 @@ btnSaveEdit.addEventListener('click', async () => {
     const newBio    = bioEditEl ? bioEditEl.value.trim() : '';
 
     const updatedProfile = {
+        ...currentProfileData,            // el documento se guarda entero: no perder otros campos
         key:         'config',
         userName:    newName,
         bio:         newBio,
         avatarData:  tempAvatarData,
         bannerData:  tempBannerData,
-        accentColor: tempAccentColor
+        accentColor: tempAccentColor,
+        ...profileEditor.result()         // style y bgData
     };
 
     btnSaveEdit.disabled    = true;
@@ -458,9 +502,11 @@ async function processImageFile(file, type) {
         avatarCircle.style.backgroundSize     = 'cover';
         avatarCircle.style.backgroundPosition = 'center';
         if (avatarFallbackChar) avatarFallbackChar.style.display = 'none';
+        previewStyle();                   // por si el icono de la pestaña es tu foto
     } else {
         tempBannerData = dataURL;
         bannerView.style.backgroundImage = `url(${dataURL})`;
+        previewStyle();                   // el banner también puede estar en el lienzo
     }
 }
 

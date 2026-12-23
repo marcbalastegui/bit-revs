@@ -659,7 +659,7 @@ async function optimizeStoredImages() {
         ['artists',     [['photo', IMAGE_SIZES.photo], ['banner', IMAGE_SIZES.banner, 0.82]]],
         ['directors',   [['photo', IMAGE_SIZES.photo]]],
         ['collections', [['banner', IMAGE_SIZES.banner, 0.82]]],
-        ['userProfile', [['avatarData', IMAGE_SIZES.avatar], ['bannerData', IMAGE_SIZES.banner, 0.82]]],
+        ['userProfile', [['avatarData', IMAGE_SIZES.avatar], ['bannerData', IMAGE_SIZES.banner, 0.82], ['bgData', IMAGE_SIZES.banner, 0.82]]],
     ];
 
     let before = 0, after = 0, updated = 0, failed = 0;

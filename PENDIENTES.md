@@ -102,6 +102,20 @@
   tenga que crearse una clave ni la nuestra quede a la vista. TMDB es gratis mientras el propósito principal no sea
   ganar dinero; con Patreon, confirmarlo con TMDB al lanzar.
 
+## Personalización completa del perfil (23 dic 2026)
+
+1. ✔ Base: panel "Personaliza tu perfil" con vista previa. Acento libre, fondo (color, degradado, imagen o portada, con
+   desenfoque, velo y grano), fuentes de títulos y textos, bloques que se ordenan, ocultan y renombran, y pestaña del
+   navegador (icono y título). Se guarda en `userProfile/config` (`style` y `bgData`); sin `style`, el perfil no cambia.
+   Lo que llega de otra persona pasa siempre por `normalizeProfileStyle()` (`js/pages/profile-style.js`).
+2. ✔ **Lienzo libre** (`js/pages/profile-canvas.js`): todo se arrastra, escala, gira y superpone. Portadas, frases, lyrics (6
+   líneas como mucho, por derechos de autor), escenas de tus fichas, imágenes, cajas, nombre, foto, bio, banner y los
+   bloques de siempre. Encuadre y zoom de cada imagen, deshacer, y tres puntos de partida (Cuaderno, Órbita, En blanco).
+   Se guarda en `style.canvas`. El móvil se coloca solo, o a mano si se retoca. El diseño clásico sigue siendo el de por defecto.
+3. Pendiente: más puntos de partida, copiar el estilo de un amigo, seleccionar varios elementos a la vez.
+
+Descartado: CSS libre (seguridad entre usuarios).
+
 ## Ideas para más adelante
 
 - **Artículos en la fase social**: compartirlos con enlace (en el feed de tus amigos ya salen al publicarlos).
