@@ -15,7 +15,7 @@ lo que ve en cada tarjeta y el orden de su Inicio. Por eso casi todo es configur
 
 ## Índice
 
-1. [Para quien lee esto (incluido otro Claude)](#1-para-quien-lee-esto-incluido-otro-claude)
+1. [Para quien lee esto](#1-para-quien-lee-esto)
 2. [Qué hace BitRevs](#2-qué-hace-bitrevs)
 3. [Tecnología](#3-tecnología)
 4. [Estructura del proyecto](#4-estructura-del-proyecto)
@@ -33,7 +33,7 @@ lo que ve en cada tarjeta y el orden de su Inicio. Por eso casi todo es configur
 
 ---
 
-## 1. Para quien lee esto (incluido otro Claude)
+## 1. Para quien lee esto
 
 Esta sección resume lo que hay que saber antes de tocar nada.
 
@@ -42,13 +42,8 @@ Esta sección resume lo que hay que saber antes de tocar nada.
   (como las paletas de color o Ajustes → Tarjetas).
 - **Sin build, sin frameworks, sin módulos.** Es HTML + CSS + JavaScript "vanilla". Los scripts son globales
   y dependen del **orden de carga** (sección 5). No introduzcas `import`/`export`, npm ni bundlers.
-- **Marc hace los commits y los push él mismo** desde VS Code. No hagas push. Después de **cada** cambio de código,
-  dale el **mensaje de commit listo para copiar**: *conventional commits* en castellano, como los últimos del repo
+- **Commits:** *conventional commits* en castellano, como los últimos del repo
   (`feat(home): ...`, `fix(header): ...`, `style(ui): ...`).
-- **Hay dos Claude trabajando en BitRevs**: *Kernel* (la cuenta original) y *Shell* (la cuenta nueva). Ninguno recuerda
-  lo que hace el otro. Se coordinan en la nota `Kernel y Shell` del vault de Obsidian de Marc: antes de tocar código,
-  léela; al terminar, deja una entrada con lo que has cambiado. Y trabaja siempre sobre la carpeta actual,
-  nunca sobre una copia vieja, o borrarás el trabajo del otro.
 - **No rompas datos existentes.** Los documentos de Firestore son del usuario real. Cualquier cambio de formato
   necesita ser compatible hacia atrás (leer el campo viejo si el nuevo no existe).
 - **Escapa siempre** el texto del usuario al meterlo en HTML con `esc()` (sección 10).
@@ -582,7 +577,7 @@ python -m http.server 8765
 
 - **Reproducciones en el álbum:** pastilla gris "▶ 130" junto a la nota (`.track-plays`, icono `icon-play`); al pasar
   el ratón, reproducciones, tiempo y fuente.
-- **Hosting:** `firebase.json` ya no publica `**/*.md`, `Claude outputs/**`, `**/*-1.*` ni `functions/**`.
+- **Hosting:** `firebase.json` ya no publica `**/*.md`, `**/*-1.*` ni `functions/**`.
 - **Spotify:** desde el 8 dic 2026 hay niveles **Personal** (el de BitRevs: 5 usuarios, dueño con Premium, uso no
   comercial) y **Business** (empresa registrada con verificación KYB; ya no pide 250.000 usuarios). En BitRevs solo
   necesita Spotify conectado el panel de "Nueva reseña" de Música; sin él, el álbum se añade a mano. Detalle en
