@@ -38,16 +38,17 @@ const profileEditor = (() => {
         show('pf-row-grain', bg.type !== 'none');
         show('pf-row-header', bg.type !== 'none');
         $('pf-c1-label').textContent = isPic ? 'Color del velo' : bg.type === 'gradient' ? 'Color inicial' : 'Color';
-        ['c1', 'c2', 'angle', 'blur', 'veil'].forEach(k => { $(`pf-${k}`).value = bg[k]; });
-        ['angle', 'blur', 'veil'].forEach(paintOutput);
-        $('pf-grain').checked  = bg.grain;
+        ['c1', 'c2', 'angle', 'blur', 'veil', 'grain'].forEach(k => { $(`pf-${k}`).value = bg[k]; });
+        ['angle', 'blur', 'veil', 'grain'].forEach(paintOutput);
+        $('pf-header-alpha').value = draft.headerAlpha;
+        $('pf-header-alpha-out').textContent = `${draft.headerAlpha} %`;
         $('pf-header').checked = draft.headerColors;
         $('btn-pf-image').textContent = bgData ? 'Cambiar imagen' : 'Elegir imagen';
         if (bg.type === 'cover') paintCovers();
     }
 
     function paintOutput(k) {
-        $(`pf-${k}-out`).textContent = draft.bg[k] + { angle: '°', blur: ' px', veil: ' %' }[k];
+        $(`pf-${k}-out`).textContent = draft.bg[k] + { angle: '°', blur: ' px', veil: ' %', grain: ' %' }[k];
     }
 
     function paintCovers() {
@@ -294,7 +295,7 @@ const profileEditor = (() => {
         }
         if (CANVAS_PICS.includes(it.type)) parts.push(rowSeg('shape', 'Forma', CANVAS_SHAPES),
             `<div class="pf-label">Encuadre</div><button type="button" class="edit-btn" data-do="frame">Mover la imagen dentro</button>`,
-            rowRange('zoom', 'Zoom', 100, 400, ' %'), rowRange('fx', 'Horizontal', 0, 100, ' %'), rowRange('fy', 'Vertical', 0, 100, ' %'));
+            rowRange('zoom', 'Zoom', 100, 400, ' %'), rowRange('fx', 'Horizontal', 0, 100, ' %'), rowRange('fy', 'Vertical', 0, 100, ' %'), rowRange('alpha', 'Opacidad', 5, 100, ' %'));
         if (it.type === 'box') parts.push(rowSeg('shape', 'Forma', { square: 'Recta', soft: 'Suave', circle: 'Círculo' }), rowRange('alpha', 'Opacidad', 5, 100, ' %'));
         if ('shadow' in it) parts.push(rowCheck('shadow', 'Sombra'));
         if ('badge' in it) parts.push(rowCheck('badge', 'Enseñar la nota'));
@@ -483,10 +484,14 @@ const profileEditor = (() => {
     pick('pf-tab-icon',   v => { draft.tab.icon = v; });
 
     ['c1', 'c2'].forEach(k => $(`pf-${k}`).addEventListener('input', e => { draft.bg[k] = e.target.value; changed(); }));
-    ['angle', 'blur', 'veil'].forEach(k => $(`pf-${k}`).addEventListener('input', e => {
+    ['angle', 'blur', 'veil', 'grain'].forEach(k => $(`pf-${k}`).addEventListener('input', e => {
         draft.bg[k] = Number(e.target.value); paintOutput(k); changed();
     }));
-    $('pf-grain').addEventListener('change',  e => { draft.bg.grain = e.target.checked; changed(); });
+    $('pf-header-alpha').addEventListener('input', e => {
+        draft.headerAlpha = Number(e.target.value);
+        $('pf-header-alpha-out').textContent = `${draft.headerAlpha} %`;
+        changed();
+    });
     $('pf-header').addEventListener('change', e => { draft.headerColors = e.target.checked; changed(); });
     $('pf-tab-title').addEventListener('input', e => { draft.tab.title = e.target.value; changed(); });
 

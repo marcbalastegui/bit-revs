@@ -68,7 +68,7 @@ async function loadProfilePage() {
     currentProfileData = viewing ? await getViewedUserProfile() : await getUserProfileFromDB();
     if (!currentProfileData.userName && viewing) currentProfileData.userName = viewing.profile.displayName || viewing.profile.username;
     applyProfileDataToUI(currentProfileData);
-    if (viewing) brViewShown();
+    brViewShown();                        // ya con su diseño (clásico o lienzo): fuera el "Cargando…"
     renderProfileHandle();
     renderProfileArticles();
 

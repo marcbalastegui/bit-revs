@@ -1443,7 +1443,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const page = pageOf(window.location.pathname);
     const main = document.querySelector('main');
     // El perfil se enseña él solo cuando ya tiene su nombre y su foto; álbum y artículo, al siguiente paso
-    if (page !== 'profile' || !view || view.blocked) setTimeout(brViewShown, 0);
+    if (page !== 'profile' || view?.blocked) setTimeout(brViewShown, 0);
     if (!main) return;
     if (!VIEW_PAGES.includes(page)) return;
     const selfHandled = ['profile', 'album', 'article'].includes(page);

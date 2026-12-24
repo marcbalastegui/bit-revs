@@ -438,13 +438,17 @@
    Los colores son las variables de siempre, puestas en <main> y <header>: menús y ventanas siguen con tu tema */
 html.pf-custom-bg body { background: none; }
 html.pf-custom-bg main { color: var(--text-main); }
+html.pf-custom-bg header input::placeholder { color: var(--text-muted); opacity: 1; }
 #pf-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 #pf-bg > div { position: absolute; inset: 0; }
 #pf-bg .pf-bg-img { background-size: cover; background-position: center; }
 #pf-bg .pf-bg-grain {
-    opacity: 0.16; mix-blend-mode: overlay;
+    mix-blend-mode: overlay;          /* la opacidad la pone paintProfileBackground */
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+/* Barra de arriba translúcida. El cristal va en ::before: en la propia barra atraparía los menús que se abren desde ella */
+header.pf-header-clear { background: none; border-bottom-color: color-mix(in srgb, var(--border-color) var(--pf-header-alpha), transparent); }
+header.pf-header-clear::before { content: ''; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--bg-card) var(--pf-header-alpha), transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .pf-block-off { display: none !important; }
 main.pf-fonts { font-family: var(--pf-text); }
 main.pf-fonts #profile-name-view, main.pf-fonts .profile-name-input, main.pf-fonts .profile-section-title,

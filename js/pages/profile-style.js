@@ -44,10 +44,11 @@ const PROFILE_STYLE_DEFAULTS = {
         c1: '#14121f', c2: '#3a1c4a', angle: 160,
         cover: null,                // { store: 'albums' | 'movies' | 'series', id }; null = tu mejor álbum
         blur: 24, veil: 70,         // solo imagen y portada: desenfoque (px) y velo del color c1 (%)
-        grain: false,
+        grain: 0,                   // grano de película (%)
     },
     fonts: { title: 'inter', text: 'inter' },
     headerColors: true,             // la cabecera de la web también coge los colores
+    headerAlpha: 100,               // opacidad de esa cabecera (%)
     tab: { icon: 'default', title: '' },
     blocks: PROFILE_BLOCKS.map(([id]) => ({ id, visible: true, title: '' })),
 };
@@ -84,13 +85,14 @@ function normalizeProfileStyle(raw) {
                 ? { store: cover.store, id: String(cover.id) } : null,
             blur:  num(bg.blur, 0, 60, D.bg.blur),
             veil:  num(bg.veil, 0, 95, D.bg.veil),
-            grain: bg.grain === true,
+            grain: bg.grain === true ? 16 : num(bg.grain, 0, 100, D.bg.grain),      // antes era sí o no
         },
         fonts: {
             title: one(fonts.title, fontKeys, D.fonts.title),
             text:  one(fonts.text, fontKeys.filter(k => PROFILE_FONTS[k][4]), D.fonts.text),
         },
         headerColors: s.headerColors !== false,
+        headerAlpha: num(s.headerAlpha, 0, 100, D.headerAlpha),
         tab: { icon: one(tab.icon, PROFILE_TAB_ICONS, 'default'), title: text(tab.title, 40) },
         blocks,
         canvas: normalizeCanvas(s.canvas),
@@ -199,6 +201,7 @@ function paintProfileBackground(bg, bgData) {
     veil.style.background = url ? bg.c1 : 'none';
     veil.style.opacity    = bg.veil / 100;
     grain.style.display   = bg.grain ? '' : 'none';
+    grain.style.opacity   = bg.grain / 100;
 }
 
 // ── PESTAÑA DEL NAVEGADOR ─────────────────────────────────────────────────
@@ -254,7 +257,10 @@ function applyProfileStyle(raw, ctx = {}) {
 
     document.documentElement.classList.toggle('pf-custom-bg', !!colors);
     pfSetVars(main, colors);
-    pfSetVars(document.querySelector('header'), s.headerColors ? colors : null);
+    const header = document.querySelector('header');
+    pfSetVars(header, s.headerColors ? colors : null);
+    header.classList.toggle('pf-header-clear', s.headerAlpha < 100);
+    header.style.setProperty('--pf-header-alpha', `${s.headerAlpha}%`);
     paintProfileBackground(s.bg, ctx.bgData);
 
     loadProfileFonts([s.fonts.title, s.fonts.text]);

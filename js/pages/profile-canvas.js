@@ -109,7 +109,7 @@ function normalizeCanvas(raw) {
             o.shape  = one(it.shape, Object.keys(CANVAS_SHAPES), 'soft');
             o.shadow = it.shadow === true;
         }
-        if (o.type === 'box') o.alpha = num(it.alpha, 5, 100, 100);
+        if (CANVAS_PICS.includes(o.type) || o.type === 'box') o.alpha = num(it.alpha, 5, 100, 100);
         if (o.type === 'block') { o.block = it.block; blocksUsed.add(it.block); }
         items.push(o);
     });
@@ -225,7 +225,7 @@ const profileCanvas = (() => {
     function picHtml(it, url, extra = '') {
         const pos = `${it.fx}% ${it.fy}%`;
         const img = url ? `<img src="${url}" alt="" draggable="false" style="object-position:${pos};transform-origin:${pos};transform:scale(${it.zoom / 100})">` : '';
-        return `<div class="cv-pic cv-${it.shape}${it.shadow ? ' cv-shadow' : ''}${url ? '' : ' cv-empty'}"><div class="cv-frame">${img}${extra}</div></div>`;
+        return `<div class="cv-pic cv-${it.shape}${it.shadow ? ' cv-shadow' : ''}${url ? '' : ' cv-empty'}"${it.alpha < 100 ? ` style="opacity:${it.alpha / 100}"` : ''}><div class="cv-frame">${img}${extra}</div></div>`;
     }
     function textHtml(it, text, tag = 'div') {
         const [, family, , heavy] = PROFILE_FONTS[it.font || 'inter'];

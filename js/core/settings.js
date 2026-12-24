@@ -23,11 +23,13 @@
 // Viendo el BitRevs de un amigo (?u=): hasta saber de quién es, la página no se enseña (sale "Cargando…").
 // Si no, se vería 1 segundo tu Música con tus botones y luego se recolocaría todo. db.js lo quita
 // (brViewShown) en cuanto la página ya es la suya; por si algo falla, a los 8 s se quita solo.
+// El perfil espera siempre, también el tuyo: si no, se vería un instante el diseño clásico antes del lienzo.
 (function hideUntilViewReady() {
     const page = ((window.location.pathname.split('/').pop() || 'index').toLowerCase()).replace(/\.html$/, '') || 'index';
     const pages = ['profile', 'album', 'article', 'music', 'movies', 'series', 'media-detail', 'top', 'wrapped',
         'artist', 'lists', 'collections', 'articles', 'genre', 'country', 'director', 'movie-genre'];   // = VIEW_PAGES (db.js)
-    if (!new URLSearchParams(window.location.search).get('u') || !pages.includes(page)) return;
+    const viewingOther = new URLSearchParams(window.location.search).get('u') && pages.includes(page);
+    if (page !== 'profile' && !viewingOther) return;
     document.documentElement.classList.add('br-view-pending');
     setTimeout(() => document.documentElement.classList.remove('br-view-pending'), 8000);
 })();
